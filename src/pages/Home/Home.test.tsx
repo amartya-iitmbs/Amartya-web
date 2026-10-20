@@ -40,10 +40,12 @@ describe('HomePage', () => {
     );
 
     // The form is shown, not the links.
-    expect(screen.getByLabelText('Full name')).toBeInTheDocument();
-    expect(screen.getByLabelText('Student ID')).toBeInTheDocument();
-    expect(screen.getByLabelText('Level')).toBeInTheDocument();
-    expect(screen.getByLabelText('Programme')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Student Email ID/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Contact/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Level/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/House/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Residential State/i)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Get the links/i })
     ).toBeInTheDocument();

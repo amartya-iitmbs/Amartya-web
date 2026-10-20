@@ -9,6 +9,7 @@ import {
   Menu,
   X,
   ArrowUpRight,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 
@@ -17,6 +18,10 @@ const NAV = [
   { to: '/dashboard/sessions', label: 'Sessions', Icon: CalendarDays, end: false },
   { to: '/dashboard/events', label: 'Events & bootcamps', Icon: GraduationCap, end: false },
   { to: '/dashboard/resources', label: 'Resources', Icon: BookOpen, end: false },
+];
+
+const ADMIN_NAV = [
+  { to: '/dashboard/admin', label: 'Admin', Icon: ShieldCheck, end: false },
 ];
 
 function initialsOf(name: string) {
@@ -40,6 +45,7 @@ export function DashboardShell({
   aside?: ReactNode;
 }) {
   const { user, signOut } = useAuth();
+  const isAdmin = user?.role === 'owner' || user?.role === 'editor';
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
@@ -50,26 +56,36 @@ export function DashboardShell({
     timeZone: 'Asia/Kolkata',
   }).format(new Date());
 
+  function NavItem({ to, label, Icon, end }: { to: string; label: string; Icon: typeof LayoutDashboard; end: boolean }) {
+    return (
+      <NavLink
+        to={to}
+        end={end}
+        onClick={() => setMenuOpen(false)}
+        className={({ isActive }) =>
+          `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium transition-colors ${
+            isActive
+              ? 'bg-white/12 text-white'
+              : 'text-white/60 hover:bg-white/8 hover:text-white'
+          }`
+        }
+      >
+        <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+        {label}
+      </NavLink>
+    );
+  }
+
   const nav = (
     <nav className="flex flex-col gap-1" aria-label="Dashboard">
-      {NAV.map(({ to, label, Icon, end }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          onClick={() => setMenuOpen(false)}
-          className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium transition-colors ${
-              isActive
-                ? 'bg-white/12 text-white'
-                : 'text-white/60 hover:bg-white/8 hover:text-white'
-            }`
-          }
-        >
-          <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-          {label}
-        </NavLink>
-      ))}
+      {NAV.map((item) => <NavItem key={item.to} {...item} />)}
+
+      {isAdmin && (
+        <>
+          <div className="mx-3 my-2 border-t border-white/10" />
+          {ADMIN_NAV.map((item) => <NavItem key={item.to} {...item} />)}
+        </>
+      )}
     </nav>
   );
 

@@ -1,15 +1,7 @@
-import type { SocietyRegistration } from '@/content/programs';
+import type { SocietyRegistration, IitmProgram } from '@/content/programs';
 
 const STORAGE_KEY = 'amartya.registration.v1';
 
-/**
- * Where completed registrations are sent.
- *
- * Until the backend exists this is unset, and `submitRegistration` keeps the
- * record in the browser only so the member still gets their links. Set
- * `VITE_REGISTRATION_ENDPOINT` (a Supabase Edge Function or RPC URL) to start
- * capturing submissions for real — no other change is needed here.
- */
 const ENDPOINT = import.meta.env.VITE_REGISTRATION_ENDPOINT as string | undefined;
 
 export type SubmitResult =
@@ -20,14 +12,19 @@ export interface RegistrationErrors {
   fullName?: string;
   studentId?: string;
   email?: string;
+  contact?: string;
   level?: string;
+  residentialState?: string;
+  house?: string;
+  financeInterests?: string;
+  suggestions?: string;
+  codeOfConduct?: string;
   program?: string;
   consent?: string;
 }
 
-/** IITM student IDs look like 21f1001234 / 23F2000987. */
-const STUDENT_ID_RE = /^[0-9]{2}[a-z][0-9]{7}$/i;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_STUDY_RE = /^[a-zA-Z0-9._%+-]+@([a-zA-Z0-9.-]+\.)?study\.iitm\.ac\.in$/i;
+const PHONE_RE = /^[0-9+ \-()]{10,16}$/;
 
 export function validateRegistration(
   values: SocietyRegistration
@@ -38,21 +35,37 @@ export function validateRegistration(
     errors.fullName = 'Enter your full name.';
   }
 
-  if (!values.studentId.trim()) {
-    errors.studentId = 'Enter your student ID.';
-  } else if (!STUDENT_ID_RE.test(values.studentId.trim())) {
-    errors.studentId = 'That does not look like an IITM ID (e.g. 23f1001234).';
-  }
-
   if (!values.email.trim()) {
-    errors.email = 'Enter your email.';
-  } else if (!EMAIL_RE.test(values.email.trim())) {
-    errors.email = 'Enter a valid email address.';
+    errors.email = 'Enter your student email ID.';
+  } else if (!EMAIL_STUDY_RE.test(values.email.trim())) {
+    errors.email = 'Use your official IITM BS email (@ds, @es, @mg, or @study.iitm.ac.in).';
   }
 
-  if (!values.level) errors.level = 'Choose your level.';
-  if (!values.program) errors.program = 'Choose your programme.';
-  if (!values.consent) errors.consent = 'Tick this so we can store your details.';
+  if (!values.contact.trim()) {
+    errors.contact = 'Enter your WhatsApp contact number.';
+  } else if (!PHONE_RE.test(values.contact.trim())) {
+    errors.contact = 'Enter a valid 10-digit phone number.';
+  }
+
+  if (!values.level) {
+    errors.level = 'Select your level (Foundation, Diploma, BSc, BS).';
+  }
+
+  if (!values.residentialState) {
+    errors.residentialState = 'Select your residential state.';
+  }
+
+  if (!values.house) {
+    errors.house = 'Select your IITM BS student house.';
+  }
+
+  if (!values.financeInterests || values.financeInterests.length === 0) {
+    errors.financeInterests = 'Select at least one area of interest.';
+  }
+
+  if (!values.codeOfConduct) {
+    errors.codeOfConduct = 'You must agree to the Code of Conduct to join.';
+  }
 
   return errors;
 }
@@ -69,12 +82,16 @@ export interface StoredRegistration {
   fullName: string;
   studentId: string;
   email: string;
+  contact: string;
   level: string;
+  residentialState: string;
+  house: string;
+  financeInterests: string[];
+  suggestions: string;
   program: string;
   consentAt: string;
 }
 
-/** The member's own stored join-form details, if they have registered. */
 export function getRegistration(): StoredRegistration | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -94,20 +111,51 @@ export function getRegisteredName(): string | null {
   }
 }
 
+function deriveProgramFromEmail(email: string): IitmProgram {
+  const lower = email.toLowerCase();
+  if (lower.includes('@es.')) return 'Electronic Systems';
+  if (lower.includes('@mg.')) return 'Management';
+  return 'Data Science & Applications';
+}
+
 export async function submitRegistration(
   values: SocietyRegistration
 ): Promise<SubmitResult> {
+  const cleanEmail = values.email.trim().toLowerCase();
+  const rollNumber = (values.studentId || cleanEmail.split('@')[0]).trim().toLowerCase();
+  const program = values.program || deriveProgramFromEmail(cleanEmail);
+
   const payload = {
+    timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
     fullName: values.fullName.trim(),
-    studentId: values.studentId.trim().toLowerCase(),
-    email: values.email.trim().toLowerCase(),
+    email: cleanEmail,
+    studentId: rollNumber,
+    contact: values.contact.trim(),
     level: values.level,
-    program: values.program,
+    year: values.level, // mapped to sheet's Year/Level column
+    residentialState: values.residentialState,
+    house: values.house,
+    financeInterests: values.financeInterests,
+    suggestions: values.suggestions?.trim() || '',
+    codeOfConductAgreed: values.codeOfConduct ? 'Yes, I agree' : 'Yes',
+    program,
     consentAt: new Date().toISOString(),
   };
 
   if (ENDPOINT) {
+    const isAppsScript = ENDPOINT.includes('script.google.com');
     try {
+      if (isAppsScript) {
+        await fetch(ENDPOINT, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+        });
+        persist(payload);
+        return { ok: true, stored: 'remote' };
+      }
+
       const res = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -131,6 +179,6 @@ function persist(payload: Record<string, unknown>) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {
-    /* private mode — the member still gets their links this session */
+    /* private mode */
   }
 }

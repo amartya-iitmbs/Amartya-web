@@ -75,51 +75,56 @@ export default function HomePage() {
               aria-hidden="true"
             >
               <FloatCard
-                className="left-0 top-[2.5rem] -rotate-[7deg]"
-                delay="0.55"
-                title="Finance Bootcamp"
-                meta="5 weeks · Online"
-                mark="candles"
+                className="left-0 top-[2rem] -rotate-[7deg]"
+                delay="0.5"
+                title="Corporate Finance"
+                meta="Capital structure · M&A"
+                mark="ledger"
               />
               <FloatCard
                 className="right-0 top-[1.5rem] rotate-[6deg]"
-                delay="0.7"
-                title="Valuation basics"
-                meta="Peer-led session"
+                delay="0.62"
+                title="Equity Research"
+                meta="Sector deep dives"
+                mark="candles"
+              />
+              <FloatCard
+                className="left-[0.5rem] top-1/2 -translate-y-1/2 rotate-[3deg]"
+                delay="0.74"
+                title="Investment Banking"
+                meta="Deal structuring"
                 mark="curve"
               />
               <FloatCard
-                className="left-[1.5rem] bottom-[1.5rem] rotate-[4deg]"
-                delay="0.85"
-                title="Markets this week"
-                meta="Member note"
+                className="right-[0.5rem] top-1/2 -translate-y-1/2 -rotate-[4deg]"
+                delay="0.86"
+                title="Fixed Income"
+                meta="Bonds · credit markets"
                 mark="sparkline"
               />
               <FloatCard
-                className="right-[2rem] bottom-[2.5rem] -rotate-[5deg]"
-                delay="1"
-                title="Case study circle"
-                meta="Fortnightly"
-                mark="ledger"
+                className="left-[2rem] bottom-[1.5rem] -rotate-[4deg]"
+                delay="0.98"
+                title="Derivatives"
+                meta="Options · futures"
+                mark="candles"
+              />
+              <FloatCard
+                className="right-[1.5rem] bottom-[2rem] rotate-[5deg]"
+                delay="1.1"
+                title="Wealth Management"
+                meta="Personal portfolios"
+                mark="curve"
               />
             </div>
 
             {/* Centred hero column — sits above the floating cards */}
             <div className="relative z-10 mx-auto max-w-[40rem] text-center">
-              <span
-                className="inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-paper/70 px-4 py-1.5 text-[13px] font-medium text-teal-700 backdrop-blur-sm"
-                data-reveal
-                data-reveal-delay="0.05"
-              >
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500" />
-                Official finance society · IITM BS
-              </span>
-
               <h1
-                className="font-display font-normal text-default leading-[1.0] tracking-[-0.025em] mt-7"
+                className="font-display font-normal text-default leading-[1.0] tracking-[-0.025em]"
                 style={{ fontSize: 'clamp(2.25rem, 4.6vw, 3.75rem)' }}
                 data-reveal
-                data-reveal-delay="0.15"
+                data-reveal-delay="0.05"
               >
                 From curiosity to value
               </h1>

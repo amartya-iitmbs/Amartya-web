@@ -7,6 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
 
 export interface AuthUser {
   id: string;
@@ -29,12 +31,6 @@ interface AuthState {
 const STORAGE_KEY = 'amartya.session.v1';
 const REGISTRATION_KEY = 'amartya.registration.v1';
 
-/**
- * Set VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY to switch this from
- * preview mode to real Google OAuth. See docs/dashboard-backend.md §2.
- */
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-
 const AuthContext = createContext<AuthState | null>(null);
 
 function readStoredUser(): AuthUser | null {
@@ -46,7 +42,7 @@ function readStoredUser(): AuthUser | null {
   }
 }
 
-/** Reuse the join-form details when they exist, so the session is the member's own. */
+/** Reuse the join-form details when they exist, so the preview session is the member's own. */
 function userFromRegistration(): AuthUser | null {
   try {
     const raw = window.localStorage.getItem(REGISTRATION_KEY);
@@ -68,29 +64,101 @@ function userFromRegistration(): AuthUser | null {
   }
 }
 
+async function fetchUserRole(userId: string): Promise<AuthUser['role']> {
+  if (!supabase) return 'participant';
+  try {
+    const { data, error } = await supabase
+      .from('staff_roles')
+      .select('role')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error || !data) return 'participant';
+    return (data.role as AuthUser['role']) || 'participant';
+  } catch {
+    return 'participant';
+  }
+}
+
+function mapSupabaseUser(sbUser: User, role: AuthUser['role'] = 'participant'): AuthUser {
+  const meta = sbUser.user_metadata || {};
+  return {
+    id: sbUser.id,
+    name:
+      (meta.full_name as string) ||
+      (meta.name as string) ||
+      sbUser.email?.split('@')[0] ||
+      'Member',
+    email: sbUser.email || '',
+    avatarUrl: (meta.avatar_url as string) || (meta.picture as string),
+    role,
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const previewMode = !SUPABASE_URL;
+  const previewMode = !supabase;
 
   useEffect(() => {
-    setUser(readStoredUser());
-    setLoading(false);
+    if (!supabase) {
+      setUser(readStoredUser());
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    const syncUser = async (sbUser: User | null | undefined) => {
+      if (!sbUser) {
+        if (active) {
+          setUser(null);
+          setLoading(false);
+        }
+        return;
+      }
+
+      const role = await fetchUserRole(sbUser.id);
+      if (active) {
+        setUser(mapSupabaseUser(sbUser, role));
+        setLoading(false);
+      }
+    };
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (active) {
+        syncUser(session?.user);
+      }
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        syncUser(session?.user);
+      }
+    );
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    if (!previewMode) {
-      // Real implementation once Supabase is configured:
-      //   const { supabase } = await import('@/lib/supabase');
-      //   await supabase.auth.signInWithOAuth({
-      //     provider: 'google',
-      //     options: { redirectTo: `${window.location.origin}/dashboard` },
-      //   });
-      throw new Error('Supabase is configured but the OAuth call is not wired yet.');
+    if (supabase) {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/dashboard`,
+        },
+      });
+      if (error) {
+        console.error('Google sign-in error:', error);
+        throw error;
+      }
+      return;
     }
 
-    // Preview mode: no identity provider, so the session comes from the member's
-    // own join-form details. Nothing is sent anywhere.
+    // Preview mode fallback
     const next =
       userFromRegistration() ?? {
         id: 'preview-member',
@@ -102,12 +170,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
-      /* private mode — the session lasts for this tab only */
+      /* private mode */
     }
     setUser(next);
-  }, [previewMode]);
+  }, []);
 
-  const signOut = useCallback(() => {
+  const signOut = useCallback(async () => {
+    if (supabase) {
+      try {
+        await supabase.auth.signOut();
+      } catch (err) {
+        console.error('Sign-out error:', err);
+      }
+    }
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {

@@ -27,7 +27,7 @@ describe('EventsPage', () => {
   it('shows the Winter Finance Bootcamp when the Past filter is selected', () => {
     render(<EventsPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: /^Past/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Past/ }));
 
     expect(screen.getByText('Winter Finance Bootcamp')).toBeInTheDocument();
     expect(
@@ -39,11 +39,13 @@ describe('EventsPage', () => {
   it('filters by event kind', () => {
     render(<EventsPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: /^Past/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Past/ }));
     expect(screen.getByText('Winter Finance Bootcamp')).toBeInTheDocument();
 
     // A kind with no events falls through to the no-match empty state.
-    fireEvent.click(screen.getByRole('button', { name: 'Competition' }));
+    fireEvent.change(screen.getByLabelText('Filter by kind'), {
+      target: { value: 'competition' },
+    });
     expect(
       screen.getByText('Nothing matches those filters.')
     ).toBeInTheDocument();

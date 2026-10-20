@@ -8,6 +8,7 @@ const Overview = lazy(() => import('./Overview'));
 const SessionsTab = lazy(() => import('./SessionsTab'));
 const EventsTab = lazy(() => import('./EventsTab'));
 const ResourcesTab = lazy(() => import('./ResourcesTab'));
+const AdminTab = lazy(() => import('./AdminTab'));
 
 /**
  * The dashboard is a signed-in app area, not a public page: it renders its own
@@ -30,6 +31,7 @@ export default function Dashboard() {
         <Route path="sessions" element={<SessionsTab />} />
         <Route path="events" element={<EventsTab />} />
         <Route path="resources" element={<ResourcesTab />} />
+        <Route path="admin" element={<AdminTab />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Suspense>

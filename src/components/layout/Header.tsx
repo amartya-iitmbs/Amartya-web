@@ -1,21 +1,64 @@
-import { useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, ChevronDown, LayoutDashboard, Users, Lightbulb, MessageSquare, UserPlus } from 'lucide-react';
 import { Container } from './Container';
 import { getNavRoutes } from '@/config/routes';
 
+const SOCIETY_EMAIL = 'finance.society@study.iitm.ac.in';
+
+const contactItems = [
+  {
+    label: 'Collaborate',
+    desc: 'Partnerships & external projects',
+    href: `mailto:${SOCIETY_EMAIL}?subject=Collaboration%20Inquiry`,
+    Icon: Users,
+  },
+  {
+    label: 'Join the society',
+    desc: 'Fill the one-time member form',
+    href: '/#join',
+    Icon: UserPlus,
+    internal: true,
+  },
+  {
+    label: 'Propose an event',
+    desc: 'Speaker, workshop or competition idea',
+    href: `mailto:${SOCIETY_EMAIL}?subject=Event%20Proposal`,
+    Icon: Lightbulb,
+  },
+  {
+    label: 'Suggestion',
+    desc: 'Feedback for the core team',
+    href: `mailto:${SOCIETY_EMAIL}?subject=Suggestion`,
+    Icon: MessageSquare,
+  },
+];
+
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const location = useLocation();
   const navRoutes = getNavRoutes();
+  const contactRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!contactOpen) return;
+    function handleClick(e: MouseEvent) {
+      if (contactRef.current && !contactRef.current.contains(e.target as Node)) {
+        setContactOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [contactOpen]);
 
   const handleNavClick = () => {
     setMobileMenuOpen(false);
+    setContactOpen(false);
   };
 
   return (
     <>
-      {/* Skip to main content link for keyboard accessibility */}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-brand focus:text-on-brand focus:font-semibold focus:rounded-md focus:shadow-md focus:outline-2 focus:outline-focus"
@@ -28,7 +71,7 @@ export function Header() {
         style={{ background: 'rgba(255,255,255,0.97)' }}
       >
         <Container className="flex items-center justify-between h-16">
-          {/* Logo / Wordmark */}
+          {/* Logo */}
           <Link
             to="/"
             className="flex items-center gap-3 no-underline text-default focus-visible:ring-2 focus-visible:ring-focus rounded-md py-1 shrink-0"
@@ -52,7 +95,7 @@ export function Header() {
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
+          {/* Desktop nav */}
           <nav
             className="hidden md:flex items-center gap-6 lg:gap-8 h-full shrink-0"
             aria-label="Main Navigation"
@@ -62,7 +105,6 @@ export function Header() {
                 route.path === '/'
                   ? location.pathname === '/'
                   : location.pathname.startsWith(route.path);
-
               return (
                 <Link
                   key={route.id}
@@ -82,21 +124,67 @@ export function Header() {
               );
             })}
 
-            {/* Contact Nav Item (scrolls to footer #contact) */}
-            <a
-              href="#contact"
-              className="text-sm font-medium text-muted hover:text-default transition-colors no-underline h-full flex items-center whitespace-nowrap"
-              style={{ borderBottom: '2px solid transparent' }}
-            >
-              Contact
-            </a>
+            {/* Contact dropdown */}
+            <div className="relative h-full flex items-center" ref={contactRef}>
+              <button
+                type="button"
+                onClick={() => setContactOpen((v) => !v)}
+                className="flex cursor-pointer items-center gap-1 text-sm font-medium text-muted hover:text-default transition-colors h-full"
+                style={{ borderBottom: '2px solid transparent' }}
+                aria-expanded={contactOpen}
+                aria-haspopup="true"
+              >
+                Contact
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                    contactOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {contactOpen && (
+                <div className="absolute top-[calc(100%+0.25rem)] right-0 w-[17rem] rounded-2xl border border-hairline bg-paper shadow-[0_18px_40px_-12px_rgb(11_46_51_/_0.18)] overflow-hidden z-50">
+                  {contactItems.map(({ label, desc, href, Icon, internal }) => (
+                    <a
+                      key={label}
+                      href={href}
+                      target={internal ? undefined : '_blank'}
+                      rel={internal ? undefined : 'noopener noreferrer'}
+                      onClick={() => setContactOpen(false)}
+                      className="flex items-start gap-3.5 px-4 py-3.5 transition-colors hover:bg-mist"
+                    >
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-mint-100 text-teal-700">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[13.5px] font-semibold text-default">
+                          {label}
+                        </span>
+                        <span className="block text-[12px] text-muted leading-snug">
+                          {desc}
+                        </span>
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
 
-          {/* Mobile Menu Button */}
-          <div className="flex md:hidden">
+          {/* Right side: Dashboard button + mobile toggle */}
+          <div className="flex items-center gap-3">
+            <Link
+              to="/dashboard"
+              className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-paper px-3.5 py-2 text-[13px] font-medium text-default shadow-xs transition-all no-underline hover:border-teal-500/50 hover:shadow-[0_6px_16px_-6px_rgb(11_46_51_/_0.14)]"
+            >
+              <LayoutDashboard className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+              Dashboard
+            </Link>
+
             <button
               type="button"
-              className="inline-flex items-center justify-center p-2 rounded-md text-default hover:text-brand min-w-[44px] min-h-[44px] transition-colors focus-visible:ring-2 focus-visible:ring-focus"
+              className="flex md:hidden items-center justify-center p-2 rounded-md text-default hover:text-brand min-w-[44px] min-h-[44px] transition-colors focus-visible:ring-2 focus-visible:ring-focus"
               aria-controls="mobile-navigation"
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'Close main menu' : 'Open main menu'}
@@ -111,45 +199,69 @@ export function Header() {
           </div>
         </Container>
 
-        {/* Mobile Dropdown Menu */}
+        {/* Mobile menu */}
         {mobileMenuOpen && (
           <nav
             id="mobile-navigation"
-            className="md:hidden border-t border-subtle px-4 py-3 space-y-1 shadow-lg"
+            className="md:hidden border-t border-subtle px-4 py-3 shadow-lg"
             style={{ background: 'rgba(255,255,255,0.98)' }}
             aria-label="Mobile Navigation"
           >
-            {navRoutes.map((route) => {
-              const isActive =
-                route.path === '/'
-                  ? location.pathname === '/'
-                  : location.pathname.startsWith(route.path);
+            <div className="space-y-1">
+              {navRoutes.map((route) => {
+                const isActive =
+                  route.path === '/'
+                    ? location.pathname === '/'
+                    : location.pathname.startsWith(route.path);
+                return (
+                  <Link
+                    key={route.id}
+                    to={route.path}
+                    className="block py-2.5 text-base font-medium min-h-[44px] flex items-center no-underline transition-colors border-l-2 pl-3"
+                    style={{
+                      color: isActive ? 'var(--c-orange)' : 'var(--c-ink-mid)',
+                      fontWeight: isActive ? 600 : 500,
+                      borderLeftColor: isActive ? 'var(--c-orange)' : 'transparent',
+                    }}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={handleNavClick}
+                  >
+                    {route.label}
+                  </Link>
+                );
+              })}
 
-              return (
-                <Link
-                  key={route.id}
-                  to={route.path}
-                  className="block py-2.5 text-base font-medium min-h-[44px] flex items-center no-underline transition-colors border-l-2 pl-3"
-                  style={{
-                    color: isActive ? 'var(--c-orange)' : 'var(--c-ink-mid)',
-                    fontWeight: isActive ? 600 : 500,
-                    borderLeftColor: isActive ? 'var(--c-orange)' : 'transparent',
-                  }}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={handleNavClick}
-                >
-                  {route.label}
-                </Link>
-              );
-            })}
-            <a
-              href="#contact"
-              className="block py-2.5 text-base font-medium min-h-[44px] flex items-center no-underline transition-colors border-l-2 pl-3 border-transparent"
-              style={{ color: 'var(--c-ink-mid)' }}
-              onClick={handleNavClick}
-            >
-              Contact
-            </a>
+              {/* Contact sub-items in mobile */}
+              <div className="pt-1 pb-1">
+                <span className="block pl-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  Contact
+                </span>
+                {contactItems.map(({ label, href, Icon, internal }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target={internal ? undefined : '_blank'}
+                    rel={internal ? undefined : 'noopener noreferrer'}
+                    className="flex items-center gap-3 py-2.5 pl-3 text-[15px] font-medium min-h-[44px] no-underline border-l-2 border-transparent transition-colors"
+                    style={{ color: 'var(--c-ink-mid)' }}
+                    onClick={handleNavClick}
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+                    {label}
+                  </a>
+                ))}
+              </div>
+
+              <Link
+                to="/dashboard"
+                className="flex items-center gap-2 py-2.5 pl-3 text-[15px] font-semibold min-h-[44px] no-underline border-l-2 border-teal-500 transition-colors"
+                style={{ color: 'var(--c-teal)' }}
+                onClick={handleNavClick}
+              >
+                <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Dashboard
+              </Link>
+            </div>
           </nav>
         )}
       </header>

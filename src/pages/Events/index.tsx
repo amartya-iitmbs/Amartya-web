@@ -3,7 +3,6 @@ import { Calendar, Globe, ArrowUpRight } from 'lucide-react';
 import { Container } from '@/components/layout/Container';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Chip, ChipRow } from '@/components/ui/Chip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { StatusBadge, KindBadge } from '@/components/ui/Badge';
@@ -63,32 +62,67 @@ export default function EventsPage() {
 
       <Container as="section">
         <div className="pb-24 md:pb-32 -mt-8">
-          {/* Filters */}
-          <div className="flex flex-col gap-4">
-            <ChipRow>
-              {timeframes.map((t) => (
-                <Chip
-                  key={t.id}
-                  active={timeframe === t.id}
-                  onClick={() => setTimeframe(t.id)}
-                  count={t.count}
-                >
-                  {t.label}
-                </Chip>
-              ))}
-            </ChipRow>
+          {/* Filter toolbar */}
+          <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-paper p-2 shadow-[0_1px_2px_rgb(11_46_51_/_0.05)] sm:flex-row sm:items-center sm:justify-between">
+            {/* Timeframe — segmented */}
+            <div
+              className="grid grid-cols-3 gap-1"
+              role="tablist"
+              aria-label="Timeframe"
+            >
+              {timeframes.map((t) => {
+                const active = timeframe === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTimeframe(t.id)}
+                    className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-[14px] font-semibold transition-colors ${
+                      active
+                        ? 'bg-ink-900 text-white'
+                        : 'text-muted hover:bg-mist hover:text-default'
+                    }`}
+                  >
+                    {t.label}
+                    <span
+                      className={`text-[12px] tabular-nums ${
+                        active ? 'text-white/70' : 'text-subtle-ink'
+                      }`}
+                    >
+                      {t.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-            <ChipRow label="Kind">
-              {KIND_FILTERS.map((k) => (
-                <Chip
-                  key={k.id}
-                  active={kind === k.id}
-                  onClick={() => setKind(k.id)}
+            {/* Kind — dropdown */}
+            <label className="flex items-center gap-2.5 px-2 sm:pr-1">
+              <span className="text-[13.5px] text-subtle-ink">Kind</span>
+              <div className="relative">
+                <select
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value as EventKind | 'all')}
+                  aria-label="Filter by kind"
+                  className="w-full cursor-pointer appearance-none rounded-xl border border-hairline bg-paper py-2 pl-3.5 pr-10 text-[14px] font-medium text-default transition-colors hover:border-teal-500/40 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-focus/30 sm:w-48"
+                  style={{
+                    backgroundImage:
+                      "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d5a5e' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+                    backgroundRepeat: 'no-repeat',
+                    backgroundPosition: 'right 0.85rem center',
+                    backgroundSize: '1rem',
+                  }}
                 >
-                  {k.label}
-                </Chip>
-              ))}
-            </ChipRow>
+                  {KIND_FILTERS.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </label>
           </div>
 
           {/* Results */}

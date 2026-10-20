@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { ArrowUpRight, Check, Lock } from 'lucide-react';
+import { ArrowUpRight, Check, Lock, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { InstagramIcon } from '@/components/ui/Icons';
 import { MessageCircle, Calendar, Mail } from 'lucide-react';
@@ -7,7 +7,9 @@ import { siteConfig } from '@/config/site';
 import {
   EMPTY_REGISTRATION,
   IITM_LEVELS,
-  IITM_PROGRAMS,
+  IITM_HOUSES,
+  RESIDENTIAL_STATES,
+  FINANCE_INTERESTS,
   type SocietyRegistration,
 } from '@/content/programs';
 import {
@@ -52,6 +54,11 @@ const unlockedLinks = [
 const fieldBase =
   'w-full rounded-2xl border bg-paper px-4 py-3 text-[15px] text-default placeholder:text-subtle-ink transition-colors focus:outline-none focus:ring-2 focus:ring-focus/40 focus:border-teal-500';
 
+const selectStyle = {
+  backgroundImage:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d5a5e' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+};
+
 export function JoinSection() {
   const uid = useId();
   const [values, setValues] = useState<SocietyRegistration>(EMPTY_REGISTRATION);
@@ -76,6 +83,14 @@ export function JoinSection() {
     if (errors[key as keyof RegistrationErrors]) {
       setErrors((e) => ({ ...e, [key]: undefined }));
     }
+  }
+
+  function toggleInterest(interest: string) {
+    const exists = values.financeInterests.includes(interest);
+    const updated = exists
+      ? values.financeInterests.filter((item) => item !== interest)
+      : [...values.financeInterests, interest];
+    update('financeInterests', updated);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -128,6 +143,17 @@ export function JoinSection() {
               No prior finance background needed. Curiosity and commitment matter
               more.
             </p>
+
+            <div className="mt-8 rounded-2xl border border-hairline bg-paper/60 p-5 backdrop-blur-xs">
+              <div className="flex items-center gap-2.5 text-[13px] font-medium text-teal-700">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>IIT Madras Non-Discrimination Policy</span>
+              </div>
+              <p className="mt-2 text-[13px] text-muted leading-relaxed">
+                Amartya strictly adheres to IITM&rsquo;s code of conduct and
+                equality principles. Every student in good standing is welcome.
+              </p>
+            </div>
           </div>
 
           {/* Form / unlocked links */}
@@ -144,7 +170,7 @@ export function JoinSection() {
                   </h3>
                   <p className="text-muted text-[15px] mb-7">
                     Here is everything the society runs. Start with WhatsApp —
-                    that&rsquo;s where announcements go out.
+                    that&rsquo;s where announcements and session invites go out.
                   </p>
 
                   <ul className="flex flex-col gap-3" role="list">
@@ -183,9 +209,10 @@ export function JoinSection() {
               ) : (
                 <form onSubmit={handleSubmit} noValidate>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {/* Full Name */}
                     <Field
                       id={`${uid}-fullName`}
-                      label="Full name"
+                      label="Name"
                       error={errors.fullName}
                       className="sm:col-span-2"
                     >
@@ -194,7 +221,6 @@ export function JoinSection() {
                         name="fullName"
                         type="text"
                         autoComplete="name"
-                        placeholder="Ananya Sharma"
                         value={values.fullName}
                         onChange={(e) => update('fullName', e.target.value)}
                         className={`${fieldBase} ${
@@ -203,36 +229,19 @@ export function JoinSection() {
                       />
                     </Field>
 
-                    <Field
-                      id={`${uid}-studentId`}
-                      label="Student ID"
-                      hint="e.g. 23f1001234"
-                      error={errors.studentId}
-                    >
-                      <input
-                        id={`${uid}-studentId`}
-                        name="studentId"
-                        type="text"
-                        placeholder="23f1001234"
-                        value={values.studentId}
-                        onChange={(e) => update('studentId', e.target.value)}
-                        className={`${fieldBase} ${
-                          errors.studentId ? 'border-danger-600' : 'border-hairline'
-                        }`}
-                      />
-                    </Field>
-
+                    {/* Student Email */}
                     <Field
                       id={`${uid}-email`}
                       label="Email"
                       error={errors.email}
+                      className="sm:col-span-2"
                     >
                       <input
                         id={`${uid}-email`}
                         name="email"
                         type="email"
                         autoComplete="email"
-                        placeholder="you@study.iitm.ac.in"
+                        placeholder="xxxxxxxxxx@ds.study.iitm.ac.in"
                         value={values.email}
                         onChange={(e) => update('email', e.target.value)}
                         className={`${fieldBase} ${
@@ -241,6 +250,27 @@ export function JoinSection() {
                       />
                     </Field>
 
+                    {/* Contact (WhatsApp) */}
+                    <Field
+                      id={`${uid}-contact`}
+                      label="Phone"
+                      error={errors.contact}
+                    >
+                      <input
+                        id={`${uid}-contact`}
+                        name="contact"
+                        type="tel"
+                        autoComplete="tel"
+                        placeholder="+91 98765 43210"
+                        value={values.contact}
+                        onChange={(e) => update('contact', e.target.value)}
+                        className={`${fieldBase} ${
+                          errors.contact ? 'border-danger-600' : 'border-hairline'
+                        }`}
+                      />
+                    </Field>
+
+                    {/* Level */}
                     <Field
                       id={`${uid}-level`}
                       label="Level"
@@ -256,76 +286,151 @@ export function JoinSection() {
                         className={`${fieldBase} appearance-none bg-[length:1rem] bg-[right_1rem_center] bg-no-repeat pr-10 ${
                           errors.level ? 'border-danger-600' : 'border-hairline'
                         } ${values.level ? 'text-default' : 'text-subtle-ink'}`}
-                        style={{
-                          backgroundImage:
-                            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d5a5e' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-                        }}
+                        style={selectStyle}
                       >
-                        <option value="">Select level</option>
-                        {IITM_LEVELS.map((l) => (
-                          <option key={l} value={l}>
-                            {l}
+                        <option value="">Select your level</option>
+                        {IITM_LEVELS.map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            {lvl}
                           </option>
                         ))}
                       </select>
                     </Field>
 
+                    {/* Residential State */}
                     <Field
-                      id={`${uid}-program`}
-                      label="Programme"
-                      error={errors.program}
+                      id={`${uid}-residentialState`}
+                      label="Residential State"
+                      error={errors.residentialState}
                     >
                       <select
-                        id={`${uid}-program`}
-                        name="program"
-                        value={values.program}
-                        onChange={(e) =>
-                          update(
-                            'program',
-                            e.target.value as SocietyRegistration['program']
-                          )
-                        }
+                        id={`${uid}-residentialState`}
+                        name="residentialState"
+                        value={values.residentialState}
+                        onChange={(e) => update('residentialState', e.target.value)}
                         className={`${fieldBase} appearance-none bg-[length:1rem] bg-[right_1rem_center] bg-no-repeat pr-10 ${
-                          errors.program ? 'border-danger-600' : 'border-hairline'
-                        } ${values.program ? 'text-default' : 'text-subtle-ink'}`}
-                        style={{
-                          backgroundImage:
-                            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d5a5e' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-                        }}
+                          errors.residentialState ? 'border-danger-600' : 'border-hairline'
+                        } ${values.residentialState ? 'text-default' : 'text-subtle-ink'}`}
+                        style={selectStyle}
                       >
-                        <option value="">Select programme</option>
-                        {IITM_PROGRAMS.map((p) => (
-                          <option key={p} value={p}>
-                            {p}
+                        <option value="">Select state / UT</option>
+                        {RESIDENTIAL_STATES.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+
+                    {/* House */}
+                    <Field
+                      id={`${uid}-house`}
+                      label="House"
+                      error={errors.house}
+                    >
+                      <select
+                        id={`${uid}-house`}
+                        name="house"
+                        value={values.house}
+                        onChange={(e) => update('house', e.target.value)}
+                        className={`${fieldBase} appearance-none bg-[length:1rem] bg-[right_1rem_center] bg-no-repeat pr-10 ${
+                          errors.house ? 'border-danger-600' : 'border-hairline'
+                        } ${values.house ? 'text-default' : 'text-subtle-ink'}`}
+                        style={selectStyle}
+                      >
+                        <option value="">Select your house</option>
+                        {IITM_HOUSES.map((h) => (
+                          <option key={h} value={h}>
+                            {h}
                           </option>
                         ))}
                       </select>
                     </Field>
                   </div>
 
-                  {/* Consent */}
+                  {/* Areas of interest in finance */}
+                  <div className="mt-6">
+                    <div className="mb-2.5">
+                      <label className="text-[14px] font-medium text-default">
+                        Finance interests
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {FINANCE_INTERESTS.map((interest) => {
+                        const selected = values.financeInterests.includes(interest);
+                        return (
+                          <button
+                            key={interest}
+                            type="button"
+                            onClick={() => toggleInterest(interest)}
+                            className={`cursor-pointer rounded-xl px-3.5 py-2 text-[13px] font-medium transition-all duration-150 border ${
+                              selected
+                                ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
+                                : 'bg-paper text-muted border-hairline hover:border-teal-500/50 hover:text-default'
+                            }`}
+                          >
+                            {selected ? `✓ ${interest}` : interest}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {errors.financeInterests && (
+                      <p className="mt-2 text-[13px] text-danger-600">
+                        {errors.financeInterests}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Suggestions / Expectations */}
+                  <div className="mt-6">
+                    <Field
+                      id={`${uid}-suggestions`}
+                      label="Any suggestions or expectations from the society?"
+                      hint="Optional"
+                      error={errors.suggestions}
+                    >
+                      <textarea
+                        id={`${uid}-suggestions`}
+                        name="suggestions"
+                        rows={3}
+                        placeholder="Topics you'd like covered, projects, study sessions, speaker suggestions..."
+                        value={values.suggestions}
+                        onChange={(e) => update('suggestions', e.target.value)}
+                        className={`${fieldBase} resize-none`}
+                      />
+                    </Field>
+                  </div>
+
+                  {/* Code of Conduct */}
                   <div className="mt-6">
                     <label
-                      htmlFor={`${uid}-consent`}
+                      htmlFor={`${uid}-codeOfConduct`}
                       className="flex items-start gap-3 cursor-pointer"
                     >
                       <input
-                        id={`${uid}-consent`}
-                        name="consent"
+                        id={`${uid}-codeOfConduct`}
+                        name="codeOfConduct"
                         type="checkbox"
-                        checked={values.consent}
-                        onChange={(e) => update('consent', e.target.checked)}
-                        className="mt-0.5 h-5 w-5 shrink-0 rounded-md border-hairline accent-teal-700 focus:ring-2 focus:ring-focus/40"
+                        checked={values.codeOfConduct}
+                        onChange={(e) => update('codeOfConduct', e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded accent-teal-700 focus:ring-2 focus:ring-focus/40"
                       />
-                      <span className="text-[14px] text-muted leading-relaxed">
-                        Amartya can store these details to manage membership and
-                        tell me about sessions. I can ask for them to be removed
-                        at any time.
+                      <span className="text-[13px] text-muted leading-snug">
+                        I agree to the{' '}
+                        <a
+                          href={`mailto:${siteConfig.contacts.email}?subject=Code%20of%20Conduct%20query`}
+                          className="text-link underline-offset-2 hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          Amartya Code of Conduct
+                        </a>{' '}
+                        and IITM non-discrimination policy.
                       </span>
                     </label>
-                    {errors.consent && (
-                      <p className="mt-2 text-[13px] text-danger-600">
-                        {errors.consent}
+                    {errors.codeOfConduct && (
+                      <p className="mt-1.5 text-[13px] text-danger-600">
+                        {errors.codeOfConduct}
                       </p>
                     )}
                   </div>
@@ -345,7 +450,7 @@ export function JoinSection() {
                     </Button>
                     <span className="inline-flex items-center gap-1.5 text-[13px] text-subtle-ink">
                       <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                      Shared only with the Amartya core team
+                      Shared only with Amartya core team
                     </span>
                   </div>
                 </form>
@@ -375,8 +480,6 @@ function Field({
 }) {
   return (
     <div className={className}>
-      {/* The hint sits beside the label, not inside it, so the field's
-          accessible name stays exactly the label text. */}
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-[14px] font-medium text-default">
           {label}

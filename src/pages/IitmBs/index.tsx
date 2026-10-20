@@ -1,49 +1,68 @@
 import { useState, useMemo } from 'react';
 import {
-  GraduationCap,
+  BookOpen,
+  ClipboardList,
+  BarChart3,
+  FileText,
+  FileCheck2,
+  Calendar,
+  MessagesSquare,
+  Ticket,
   ExternalLink,
   Copy,
   Check,
-  Lock,
+  ArrowRight,
   PlusCircle,
 } from 'lucide-react';
 import { Container } from '@/components/layout/Container';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Chip, ChipRow } from '@/components/ui/Chip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { SearchField } from '@/components/ui/SearchField';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Badge } from '@/components/ui/Badge';
 import { SEO } from '@/lib/seo';
 import { siteConfig } from '@/config/site';
-import { iitmBsLinks, IITM_CATEGORIES, type IitmBsLink } from '@/content/iitmLinks';
+import {
+  iitmResources,
+  PROGRAMS,
+  type IitmProgram,
+  type IitmResource,
+  type IitmIcon,
+} from '@/content/iitmLinks';
 
-/** Portals the directory is ready to list once their URLs are confirmed. */
-const PLANNED = [
-  { name: 'IITM BS Discourse forum', domain: 'discourse.study.iitm.ac.in' },
-  { name: 'Exam & hall ticket portal', domain: 'exam.study.iitm.ac.in' },
-  { name: 'Academic calendar & grading policy', domain: 'study.iitm.ac.in' },
-];
+const ICONS: Record<IitmIcon, typeof BookOpen> = {
+  book: BookOpen,
+  exam: ClipboardList,
+  chart: BarChart3,
+  doc: FileText,
+  'doc-check': FileCheck2,
+  calendar: Calendar,
+  forum: MessagesSquare,
+  ticket: Ticket,
+};
 
 export default function IitmBsPage() {
+  const [program, setProgram] = useState<IitmProgram>('ds');
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<string>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
+  const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return iitmBsLinks.filter((link) => {
-      const matchesCategory = category === 'all' || link.category === category;
-      const matchesQuery =
+    return iitmResources.filter((r) => {
+      const inProgram = r.programs.includes(program);
+      const inQuery =
         !q ||
-        link.title.toLowerCase().includes(q) ||
-        link.description.toLowerCase().includes(q) ||
-        link.domain.toLowerCase().includes(q) ||
-        link.highlights.some((h) => h.toLowerCase().includes(q));
-      return matchesCategory && matchesQuery;
+        r.title.toLowerCase().includes(q) ||
+        r.description.toLowerCase().includes(q) ||
+        (r.badge?.toLowerCase().includes(q) ?? false);
+      return inProgram && inQuery;
     });
-  }, [query, category]);
+  }, [program, query]);
+
+  const portals = matches.filter((r) => r.type === 'portal');
+  const docs = matches.filter((r) => r.type === 'doc');
+
+  // Does this programme have any links at all (ignoring the search box)?
+  const programHasLinks = iitmResources.some((r) => r.programs.includes(program));
 
   async function handleCopy(url: string, id: string) {
     try {
@@ -51,7 +70,7 @@ export default function IitmBsPage() {
       setCopiedId(id);
       window.setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      /* clipboard blocked — the link is still visible and clickable */
+      /* clipboard blocked — the link is still clickable */
     }
   }
 
@@ -59,189 +78,294 @@ export default function IitmBsPage() {
     <>
       <SEO
         title="BS Corner | Amartya Finance Society"
-        description="A curated directory of official IIT Madras BS Degree portals, academic tools and student resources."
+        description="A curated directory of official IIT Madras BS Degree portals, academic tools and policy documents."
         canonicalPath="/bs-corner"
       />
 
       <PageHeader
         title="BS Corner"
-        intro="A curated directory of the official IIT Madras BS Degree portals, academic tools and student resources — all verified, all in one place."
-      />
+        intro="Your study zone — every official IIT Madras BS Degree portal, tool and policy document, verified and in one place."
+      >
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder="Search portals, tools, keywords…"
+          label="Search links"
+          className="mx-auto max-w-xl"
+        />
+      </PageHeader>
 
       <Container as="section">
-        <div className="pb-24 md:pb-32 -mt-8">
-          {/* Filters */}
-          <div className="flex flex-col gap-5">
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              placeholder="Search portals, tools, keywords…"
-              label="Search links"
-              className="max-w-xl"
-            />
-            <ChipRow>
-              {IITM_CATEGORIES.map((c) => (
-                <Chip
-                  key={c.id}
-                  active={category === c.id}
-                  onClick={() => setCategory(c.id)}
+        <div className="pb-24 md:pb-32 -mt-10">
+          {/* Programme toggle */}
+          <div
+            className="mx-auto mb-12 grid w-full max-w-2xl grid-cols-2 gap-1 rounded-[1.25rem] border border-hairline bg-paper p-1 shadow-[0_1px_2px_rgb(11_46_51_/_0.05)] sm:grid-cols-4 sm:rounded-full"
+            role="tablist"
+            aria-label="Choose programme"
+          >
+            {PROGRAMS.map((p) => {
+              const active = program === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setProgram(p.id)}
+                  className={`cursor-pointer rounded-full px-4 py-2.5 text-[13.5px] font-semibold transition-colors ${
+                    active ? 'bg-ink-900 text-white' : 'text-muted hover:text-default'
+                  }`}
                 >
-                  {c.label}
-                </Chip>
-              ))}
-            </ChipRow>
+                  {p.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Links */}
-          <div className="mt-12" data-reveal-group>
-            {filtered.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                {filtered.map((link: IitmBsLink) => (
-                  <Card
-                    key={link.id}
-                    as="article"
-                    tone="paper"
-                    interactive
-                    className="flex flex-col p-7 sm:p-8"
-                    data-reveal
-                  >
-                    <div className="flex items-start gap-4">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-mint-100 text-teal-700">
-                        <GraduationCap className="h-6 w-6" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="accent">{link.badge}</Badge>
-                          {link.isOfficial && <Badge>SSO required</Badge>}
-                        </div>
-                        <p className="mt-2 flex items-center gap-1.5 text-[13px] text-subtle-ink">
-                          <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                          {link.domain}
-                        </p>
-                      </div>
-                    </div>
-
-                    <h2 className="mt-5 font-display text-[1.375rem] leading-snug text-default">
-                      {link.title}
-                    </h2>
-
-                    <p className="mt-3 text-[15px] leading-relaxed text-muted">
-                      {link.description}
-                    </p>
-
-                    {link.highlights.length > 0 && (
-                      <ul
-                        className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2"
-                        role="list"
-                      >
-                        {link.highlights.map((h) => (
-                          <li
-                            key={h}
-                            className="flex items-start gap-2 text-[14px] text-default"
-                          >
-                            <Check
-                              className="mt-1 h-3.5 w-3.5 shrink-0 text-teal-700"
-                              aria-hidden="true"
-                            />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <div className="mt-auto flex flex-wrap items-center gap-3 pt-7">
-                      <Button href={link.url} size="md">
-                        Open portal
-                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="md"
-                        onClick={() => handleCopy(link.url, link.id)}
-                      >
-                        {copiedId === link.id ? (
-                          <>
-                            <Check
-                              className="h-4 w-4 text-teal-700"
-                              aria-hidden="true"
-                            />
-                            Copied
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-4 w-4" aria-hidden="true" />
-                            Copy link
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </Card>
-                ))}
-
-                {/* What's queued to be added */}
-                <Card
-                  as="article"
-                  tone="recessed"
-                  className="flex flex-col p-7 sm:p-8"
-                  data-reveal
-                >
-                  <h2 className="font-display text-[1.375rem] leading-snug text-default">
-                    More portals are being added
-                  </h2>
-                  <p className="mt-3 text-[15px] leading-relaxed text-muted">
-                    This directory is built to hold the full set of BS Degree
-                    resources. These are next, once their URLs are confirmed.
-                  </p>
-
-                  <ul className="mt-5 flex flex-col gap-2.5" role="list">
-                    {PLANNED.map((p) => (
-                      <li
-                        key={p.domain}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-paper px-4 py-3"
-                      >
-                        <span className="text-[14px] font-medium text-default">
-                          {p.name}
-                        </span>
-                        <span className="text-[13px] text-subtle-ink">
-                          {p.domain}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-auto pt-7">
-                    <Button
-                      href={`mailto:${siteConfig.contacts.email}?subject=Suggest%20a%20link%20for%20BS%20Corner`}
-                      variant="secondary"
-                      size="md"
-                    >
-                      <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                      Suggest a link
-                    </Button>
-                  </div>
-                </Card>
-              </div>
-            ) : (
-              <EmptyState
-                mark="ledger"
-                title="No links match that search."
-                body="Try a different keyword, or clear the filters to see the whole directory."
+          {!programHasLinks ? (
+            <EmptyState
+              mark="curve"
+              title="Links coming soon."
+              body="We're gathering the official portals and documents for this programme. Switch to Data Science or Electronic Systems in the meantime."
+            >
+              <Button
+                href={`mailto:${siteConfig.contacts.email}?subject=Links%20for%20this%20programme`}
+                variant="secondary"
+                size="md"
               >
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => {
-                    setQuery('');
-                    setCategory('all');
-                  }}
-                >
-                  Clear filters
-                </Button>
-              </EmptyState>
-            )}
+                Help us add them
+              </Button>
+            </EmptyState>
+          ) : portals.length === 0 && docs.length === 0 ? (
+            <EmptyState
+              mark="ledger"
+              title="No links match that search."
+              body="Try a different keyword, or switch programme to see its portals and documents."
+            >
+              <Button variant="secondary" size="md" onClick={() => setQuery('')}>
+                Clear search
+              </Button>
+            </EmptyState>
+          ) : (
+            <div className="grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-2 lg:items-start">
+              {/* Core academic portals */}
+              <div data-reveal-group>
+                <ColumnHeading dot="teal" label="Core academic portals" />
+                <ul className="mt-6 flex flex-col gap-4" role="list">
+                  {portals.map((r) => (
+                    <PortalCard
+                      key={r.id}
+                      resource={r}
+                      Icon={ICONS[r.icon]}
+                      copied={copiedId === r.id}
+                      onCopy={() => handleCopy(r.url, r.id)}
+                    />
+                  ))}
+                  {portals.length === 0 && (
+                    <PlaceholderNote text="Portal links for this programme are being added." />
+                  )}
+                </ul>
+              </div>
+
+              {/* Guides & policy docs */}
+              <div data-reveal-group>
+                <ColumnHeading dot="orange" label="Guides & policy docs" />
+                <ul className="mt-6 flex flex-col gap-4" role="list">
+                  {docs.map((r) => (
+                    <DocCard key={r.id} resource={r} Icon={ICONS[r.icon]} />
+                  ))}
+                  {docs.length === 0 && (
+                    <PlaceholderNote text="Policy documents for this programme are being added." />
+                  )}
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {/* Suggest a link */}
+          <div className="mt-16 flex flex-col items-center gap-4 rounded-[1.75rem] border border-hairline bg-mist/70 px-6 py-10 text-center">
+            <h2 className="font-display text-[1.375rem] text-default">
+              Missing an official link?
+            </h2>
+            <p className="max-w-[46ch] text-[15px] leading-relaxed text-muted">
+              BS Corner is curated by students, for students. Tell us which
+              portal or document you want added.
+            </p>
+            <Button
+              href={`mailto:${siteConfig.contacts.email}?subject=Suggest%20a%20link%20for%20BS%20Corner`}
+              variant="secondary"
+              size="md"
+            >
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              Suggest a link
+            </Button>
           </div>
         </div>
       </Container>
     </>
+  );
+}
+
+function ColumnHeading({
+  dot,
+  label,
+  className = '',
+}: {
+  dot: 'teal' | 'orange';
+  label: string;
+  className?: string;
+}) {
+  return (
+    <h2
+      className={`flex items-center gap-2.5 font-display text-[1.25rem] text-default ${className}`}
+    >
+      <span
+        className={`h-2.5 w-2.5 rounded-full ${
+          dot === 'teal' ? 'bg-teal-500' : 'bg-orange-500'
+        }`}
+        aria-hidden="true"
+      />
+      {label}
+    </h2>
+  );
+}
+
+function PortalCard({
+  resource,
+  Icon,
+  copied,
+  onCopy,
+}: {
+  resource: IitmResource;
+  Icon: typeof BookOpen;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  const live = !resource.pending;
+
+  return (
+    <li
+      className="group relative flex items-start gap-4 rounded-2xl border border-hairline bg-paper p-5 shadow-[0_1px_2px_rgb(11_46_51_/_0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-500/40 hover:shadow-[0_14px_30px_-14px_rgb(11_46_51_/_0.18)]"
+      data-reveal
+    >
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-mint-100 text-teal-700">
+        <Icon className="h-[22px] w-[22px]" aria-hidden="true" />
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h3 className="font-display text-[1.125rem] leading-snug text-default">
+            {resource.title}
+          </h3>
+          {resource.badge && (
+            <span className="rounded-full bg-mint-100 px-2.5 py-0.5 text-[12px] font-medium text-teal-700">
+              {resource.badge}
+            </span>
+          )}
+        </div>
+        <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
+          {resource.description}
+        </p>
+
+        {live ? (
+          <div className="mt-3.5 flex flex-wrap items-center gap-4">
+            <a
+              href={resource.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-link hover:text-teal-500"
+            >
+              Open portal
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">(opens in new tab)</span>
+            </a>
+            <button
+              type="button"
+              onClick={onCopy}
+              className="inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] font-medium text-subtle-ink hover:text-default"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copy link
+                </>
+              )}
+            </button>
+          </div>
+        ) : (
+          <p className="mt-3.5 text-[13px] font-medium text-orange-700">
+            Link coming soon
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function DocCard({
+  resource,
+  Icon,
+}: {
+  resource: IitmResource;
+  Icon: typeof BookOpen;
+}) {
+  const live = !resource.pending;
+  const Wrapper = live ? 'a' : 'div';
+
+  return (
+    <li>
+      <Wrapper
+        {...(live
+          ? {
+              href: resource.url,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            }
+          : {})}
+        className={`group flex flex-col rounded-2xl border border-hairline bg-paper p-6 shadow-[0_1px_2px_rgb(11_46_51_/_0.05)] no-underline transition-all duration-200 ${
+          live
+            ? 'hover:-translate-y-0.5 hover:border-orange-500/40 hover:shadow-[0_14px_30px_-14px_rgb(11_46_51_/_0.18)]'
+            : ''
+        }`}
+        data-reveal
+      >
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500/12 text-orange-700">
+          <Icon className="h-[22px] w-[22px]" aria-hidden="true" />
+        </span>
+        <h3 className="mt-4 font-display text-[1.125rem] leading-snug text-default">
+          {resource.title}
+        </h3>
+        <p className="mt-2 text-[14px] leading-relaxed text-muted">
+          {resource.description}
+        </p>
+        {live ? (
+          <span className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold uppercase tracking-wide text-orange-700">
+            View document
+            <ArrowRight
+              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+            <span className="sr-only">(opens in new tab)</span>
+          </span>
+        ) : (
+          <span className="mt-4 text-[13px] font-medium text-orange-700">
+            Document coming soon
+          </span>
+        )}
+      </Wrapper>
+    </li>
+  );
+}
+
+function PlaceholderNote({ text }: { text: string }) {
+  return (
+    <li className="rounded-2xl border border-dashed border-hairline bg-mist/50 px-5 py-6 text-[14px] text-muted">
+      {text}
+    </li>
   );
 }

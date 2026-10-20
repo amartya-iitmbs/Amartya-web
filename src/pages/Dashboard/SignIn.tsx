@@ -113,7 +113,7 @@ export default function SignIn() {
             )}
 
             <p className="mt-6 text-[13px] leading-relaxed text-subtle-ink">
-              Use your IITM email so we can match you to your registration.
+              Use your official IITM BS student email (<code className="font-mono text-[12px]">@ds</code>, <code className="font-mono text-[12px]">@es</code>, <code className="font-mono text-[12px]">@mg</code>, or <code className="font-mono text-[12px]">@study.iitm.ac.in</code>).
             </p>
           </div>
         </div>
