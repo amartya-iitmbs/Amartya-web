@@ -1,0 +1,221 @@
+@import "tailwindcss";
+@import "./fonts.css";
+
+@theme {
+  /* ─── Brand primitives ─── */
+  --color-orange-500: #ff9f1c;
+  --color-orange-400: #ffb347;
+  --color-apricot-300: #ffbf69;
+  --color-mint-100: #cbf3f0;
+  --color-mint-200: #a7e8e1;
+  --color-teal-500: #2ec4b6;
+
+  /* Text-safe tones */
+  --color-ink-900: #0b2e33;
+  --color-ink-700: #1d4a4f;
+  --color-ink-600: #3d5a5e;
+  --color-ink-400: #7d9397;
+  --color-teal-700: #0f6b66;
+  --color-orange-700: #a85a00;
+  --color-danger-600: #b42318;
+
+  /* Neutrals (reference: Paper / Mist / Hairline) */
+  --color-paper: #ffffff;
+  --color-mist: #f4f8f8;
+  --color-hairline: #e3ecec;
+
+  /* Semantic aliases */
+  --color-page: #ffffff;
+  --color-section-alt: var(--color-mist);
+  --color-surface: #ffffff;
+  --color-brand: var(--color-orange-500);
+  --color-brand-hover: var(--color-orange-400);
+  --color-accent: var(--color-teal-500);
+  --color-inverse: var(--color-ink-900);
+  --color-default: var(--color-ink-900);
+  --color-muted: var(--color-ink-600);
+  --color-subtle-ink: var(--color-ink-400);
+  --color-link: var(--color-teal-700);
+  --color-focus: var(--color-teal-700);
+  --color-subtle: var(--color-hairline);
+  /* Ink on orange = 7:1. White on orange is 2.05:1 and is never used. */
+  --color-on-brand: var(--color-ink-900);
+  --color-on-inverse: #ffffff;
+
+  /* ─── Typography: serif display + geometric sans ─── */
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-serif: var(--font-display);
+
+  /* ─── Shape: soft, premium ─── */
+  --radius-card: 1rem;       /* 16px */
+  --radius-lg-card: 1.75rem; /* 28px */
+  --radius-input: 1rem;
+  --radius-pill: 9999px;
+
+  /* ─── Elevation: whisper-light, never above 0.1 ─── */
+  --shadow-hairline: 0 1px 2px rgb(11 46 51 / 0.05);
+  --shadow-card: 0 1px 2px rgb(11 46 51 / 0.05);
+  --shadow-float: 0 10px 15px -3px rgb(11 46 51 / 0.1), 0 4px 6px -4px rgb(11 46 51 / 0.07);
+  --shadow-lift: 0 18px 40px -12px rgb(11 46 51 / 0.14);
+}
+
+/* ─── Native custom properties ─── */
+:root {
+  --c-orange: #ff9f1c;
+  --c-apricot: #ffbf69;
+  --c-mint: #cbf3f0;
+  --c-mint-deep: #a7e8e1;
+  --c-teal: #2ec4b6;
+  --c-teal-dark: #0f6b66;
+  --c-ink: #0b2e33;
+  --c-ink-mid: #3d5a5e;
+
+  /* Environmental gradients — applied to the page and whole sections only,
+     never to cards, buttons or inputs. */
+  /* Fades to fully transparent (not white) so the hero dissolves into the page
+     ambient instead of ending on a visible seam. */
+  --bg-sky: linear-gradient(
+    180deg,
+    rgba(185, 236, 230, 0.95) 0%,
+    rgba(212, 245, 242, 0.75) 24%,
+    rgba(233, 251, 249, 0.45) 48%,
+    rgba(247, 253, 253, 0.18) 72%,
+    rgba(255, 255, 255, 0) 100%
+  );
+
+  --bg-ink-field: linear-gradient(135deg, #0b2e33 0%, #15434a 55%, #1d4a4f 100%);
+
+  /* Ambient radial wash that sits behind the whole app */
+  --bg-ambient: radial-gradient(
+      60rem 40rem at 50% -10%,
+      rgba(167, 232, 225, 0.55) 0%,
+      rgba(203, 243, 240, 0.28) 38%,
+      rgba(255, 255, 255, 0) 70%
+    ),
+    radial-gradient(
+      44rem 30rem at 92% 8%,
+      rgba(46, 196, 182, 0.14) 0%,
+      rgba(255, 255, 255, 0) 60%
+    ),
+    radial-gradient(
+      40rem 28rem at 4% 22%,
+      rgba(255, 191, 105, 0.12) 0%,
+      rgba(255, 255, 255, 0) 62%
+    );
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-quint: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ─── Global base ─── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: #ffffff;
+  color: #0b2e33;
+  font-family: var(--font-sans);
+  /* clip (not hidden) so the window stays the scroll container */
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
+  min-width: 320px;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Lenis drives scrolling; it sets html.lenis-smooth */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-teal-dark);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--c-mint);
+  color: var(--c-ink);
+}
+
+/* Display type: Fraunces reads best slightly tightened and optically sized */
+.font-display {
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 0, "WONK" 0;
+}
+
+/* ─── Reveal system: staggered, smooth micro-animations ───
+   Scoped to html.reveal-ready, which the script adds once it is running. Without
+   JS (or if it fails) nothing is ever hidden, so content can never disappear. */
+.reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 1.75rem, 0);
+  transition:
+    opacity 0.9s var(--ease-out-quint),
+    transform 0.9s var(--ease-out-quint);
+  will-change: opacity, transform;
+}
+
+.reveal-ready [data-reveal='fade'] {
+  transform: none;
+}
+
+.reveal-ready [data-reveal='scale'] {
+  transform: translate3d(0, 1.25rem, 0) scale(0.97);
+}
+
+.reveal-ready [data-reveal='left'] {
+  transform: translate3d(-1.5rem, 0, 0);
+}
+
+.reveal-ready [data-reveal='right'] {
+  transform: translate3d(1.5rem, 0, 0);
+}
+
+.reveal-ready [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
