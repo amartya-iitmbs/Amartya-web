@@ -1,154 +1,198 @@
 # Connect the join form to Google Sheets
 
-The "Join the society" form on the home page can write every registration
-straight into a Google Sheet — the same way a Google Form would, but inside your
-own site and design. No backend server, no cost.
-
-**How it fits together**
+The "Join the society" form on the home page writes every registration into a
+Google Sheet. No backend server, no cost.
 
 ```
-Join form  ──POST──►  Apps Script web app  ──►  your Google Sheet (append a row)
+Join form  ──POST──►  Apps Script web app  ──►  your Google Sheet (adds a row)
 ```
 
-The site already does the POST. You add the small script and paste its URL into
-one environment variable. That's the whole job.
+## What the form sends
 
----
+| Form field | Sent as | A column whose header contains… |
+|---|---|---|
+| (time of submit) | `timestamp` | *timestamp* |
+| Name | `fullName` | *name* |
+| Email | `email` | *email* |
+| (email prefix) | `studentId` | *student id*, *roll no* |
+| Phone | `contact` | *contact*, *phone*, *whatsapp*, *mobile* |
+| Level | `level` | *level*, *year* |
+| Residential State | `residentialState` | *state* |
+| House | `house` | *house* |
+| Finance interests | `financeInterests` (joined with commas) | *interest* |
+| Suggestions | `suggestions` | *suggestion*, *expectation* |
+| Code of Conduct | `codeOfConductAgreed` | *conduct* |
+| (derived from email) | `program` | *program*, *degree* |
 
-## 1. Prepare the sheet
+The script matches columns **by their header text, not their position**. So you
+can keep your existing sheet exactly as it is (for example the old Google Form
+columns "Student Email ID", "Contact (WhatsApp)", "Year/Level", "Areas of
+interest in finance"...) and rows land in the right columns. A column that
+matches nothing is left blank; a form value with no column is simply not saved.
 
-1. Open your existing Google Sheet (the one connected to your Google Form).
-2. The headers match your Google Form columns:
+## 1. Pick the sheet
 
-   | Column | Header |
-   |---|---|
-   | A | Timestamp |
-   | B | Name |
-   | C | Student Email ID |
-   | D | Contact (WhatsApp prefered) |
-   | E | Year |
-   | F | Residential State |
-   | G | House |
-   | H | Areas of interest in finance |
-   | I | Any suggestions or expectations from the society? |
-   | J | Code of conduct: ... |
-
-3. Note your **tab name** (at the bottom of the sheet, e.g. `Form Responses 1` or `Sheet1`).
-
----
+- **Existing sheet:** open it and note the exact **tab name** (bottom of the
+  window), e.g. `Form Responses 1`. Row 1 must be the headers.
+- **New sheet:** create a blank sheet and leave the tab empty. The script writes
+  the headers for you the first time.
 
 ## 2. Add the Apps Script
 
 1. In the sheet: **Extensions → Apps Script**.
-2. Delete whatever is there and paste this:
+2. Delete whatever is there and paste:
 
 ```javascript
-// Appends one registration per POST from the Amartya website join form.
-const SHEET_NAME = 'Form Responses 1'; // ← change this to your tab name if different
+// Amartya join form → Google Sheet.
+const SHEET_NAME = 'Form Responses 1'; // ← your tab name
+
+const DEFAULT_HEADERS = [
+  'Timestamp', 'Name', 'Email', 'Student ID', 'Contact', 'Level',
+  'Residential State', 'House', 'Finance interests', 'Suggestions',
+  'Code of conduct', 'Programme',
+];
+
+// Which form value goes in which column. A column matches when its header
+// (lower-cased, letters and digits only) contains one of the words.
+// First match wins, so keep the loosest word ('name') last.
+const COLUMNS = [
+  ['timestamp', ['timestamp']],
+  ['email', ['email']],
+  ['studentId', ['studentid', 'rollno', 'rollnumber', 'enrollment']],
+  ['contact', ['contact', 'phone', 'whatsapp', 'mobile']],
+  ['level', ['level', 'year']],
+  ['residentialState', ['state']],
+  ['house', ['house']],
+  ['financeInterests', ['interest']],
+  ['suggestions', ['suggestion', 'expectation']],
+  ['codeOfConductAgreed', ['conduct']],
+  ['program', ['program', 'degree']],
+  ['fullName', ['name']],
+];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000); // avoid two submissions clobbering each other
+  lock.waitLock(20000); // two submissions at once must not clobber each other
   try {
     const data = JSON.parse(e.postData.contents);
+    if (!isValid(data)) return reply({ ok: false, error: 'invalid' });
+
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    if (!sheet) return reply({ ok: false, error: 'tab not found: ' + SHEET_NAME });
+    if (sheet.getLastRow() === 0) sheet.appendRow(DEFAULT_HEADERS);
 
-    // Matches your exact 10 columns:
-    sheet.appendRow([
-      data.timestamp || new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
-      data.fullName || '',
-      data.email || '',
-      data.contact || '',
-      data.level || data.year || '',
-      data.residentialState || '',
-      data.house || '',
-      Array.isArray(data.financeInterests) ? data.financeInterests.join(', ') : (data.financeInterests || ''),
-      data.suggestions || '',
-      data.codeOfConductAgreed || 'Yes, I agree'
-    ]);
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const fields = headers.map(fieldFor);
 
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: true }))
-      .setMimeType(ContentService.MimeType.JSON);
+    // One row per email: a repeat submission is ignored, not duplicated.
+    const emailCol = fields.indexOf('email');
+    if (emailCol !== -1 && sheet.getLastRow() > 1) {
+      const existing = sheet
+        .getRange(2, emailCol + 1, sheet.getLastRow() - 1, 1)
+        .getValues()
+        .map((r) => String(r[0]).trim().toLowerCase());
+      if (existing.indexOf(data.email.trim().toLowerCase()) !== -1) {
+        return reply({ ok: true, duplicate: true });
+      }
+    }
+
+    sheet.appendRow(fields.map((field) => valueFor(field, data)));
+    return reply({ ok: true });
   } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return reply({ ok: false, error: String(err) });
   } finally {
     lock.releaseLock();
   }
 }
+
+function isValid(data) {
+  return (
+    data &&
+    typeof data.fullName === 'string' && data.fullName.trim() !== '' &&
+    typeof data.email === 'string' && data.email.indexOf('@') > 0
+  );
+}
+
+function fieldFor(header) {
+  const key = String(header).toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const [field, words] of COLUMNS) {
+    if (words.some((w) => key.indexOf(w) !== -1)) return field;
+  }
+  return '';
+}
+
+function valueFor(field, data) {
+  if (!field) return '';
+  if (field === 'timestamp') return new Date();
+  let value = data[field];
+  if (Array.isArray(value)) value = value.join(', ');
+  const text = String(value == null ? '' : value).slice(0, 1000);
+  // The endpoint is public: stop values being run as spreadsheet formulas.
+  // (Also keeps phone numbers like +91… as text.)
+  return /^[=+\-@]/.test(text) ? "'" + text : text;
+}
+
+function reply(body) {
+  return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(
+    ContentService.MimeType.JSON
+  );
+}
 ```
 
-3. If your tab name is different, change `SHEET_NAME` to match it.
-4. Save (💾 disk icon or `Ctrl+S`).
-
----
+3. Set `SHEET_NAME` to your tab name, then **Save** (disk icon).
+4. **Project Settings** (gear, left) → set **Time zone** to `Asia/Kolkata` so
+   timestamps are in IST.
 
 ## 3. Deploy it as a web app
 
-1. **Deploy → New deployment**.
-2. Gear icon → **Web app**.
-3. Settings:
-   - **Execute as:** Me (your Google account — it owns the sheet)
-   - **Who has access:** **Anyone**
-     *(This exposes only the append endpoint, not the sheet. People still can't
-     read your data — the script only writes.)*
-4. **Deploy**. Approve the permission prompt the first time.
-5. Copy the **Web app URL**. It ends in `/exec`, like
-   `https://script.google.com/macros/s/AKfy…/exec`.
+1. **Deploy → New deployment** → gear icon → **Web app**.
+2. **Execute as:** Me. **Who has access:** Anyone.
+   *(This only exposes the "add a row" endpoint. People cannot read your sheet
+   through it.)*
+3. **Deploy**, approve the permission prompt, and copy the **Web app URL**. It
+   ends in `/exec`.
 
-> Every time you **edit** the script you must **Deploy → Manage deployments →
-> edit → Version: New version** for the change to go live. A fresh "New
-> deployment" gives a *different* URL — avoid that unless you mean to.
-
----
+> When you later **edit** the script, use **Deploy → Manage deployments → pencil
+> → Version: New version → Deploy**. "New deployment" creates a *different* URL
+> and the site would keep posting to the old script.
 
 ## 4. Point the site at it
 
-Add the URL to your environment (local `.env.local`, and your Cloudflare/Vercel
-project settings for production):
+The variable is `VITE_REGISTRATION_ENDPOINT`.
+
+- **Local:** put it in `.env.local` and restart `npm run dev`.
+- **Vercel:** Project → **Settings → Environment Variables** → add it for
+  Production (and Preview if you want test submissions), then **redeploy**.
+  Vite bakes variables into the build, so changing one needs a new deployment.
 
 ```
 VITE_REGISTRATION_ENDPOINT=https://script.google.com/macros/s/AKfy…/exec
 ```
 
-Restart `npm run dev` (Vite only reads env vars at startup). Done — every
-submission now appends a row.
-
-The site already handles the Google-specific quirk: Apps Script doesn't send
-CORS headers, so the form posts in `no-cors` mode and treats a completed request
-as success. That means **the form can't see a server-side error** from Apps
-Script — if a row ever fails to write, the member still sees success. For a
-simple sign-up sheet that trade-off is fine; if you later need guaranteed
-delivery and error reporting, move to the Supabase path in
-`dashboard-backend.md` §5.
-
----
+The site posts in `no-cors` mode (Apps Script sends no CORS headers), so the
+form cannot read the script's reply: a member always sees success once the
+request is sent. That is fine for a sign-up sheet.
 
 ## 5. Test it
 
-1. With the endpoint set, open the site, fill the join form, submit.
-2. Check the sheet — a new row should appear within a second or two.
-3. In the browser dev tools **Network** tab you'll see the POST to
-   `script.google.com` return (opaque, status 0 — that's expected with
-   `no-cors`).
+1. Submit the form on the live (or local) site with a test email.
+2. A row appears within a couple of seconds, in the right columns.
+3. Submit the same email again: no second row (by design).
 
-If no row appears:
-- The tab name in the script doesn't match `SHEET_NAME`.
-- You edited the script but didn't deploy a **new version**.
-- "Who has access" isn't set to **Anyone**.
+No row?
 
----
+- `SHEET_NAME` doesn't match the tab name exactly.
+- You edited the script but didn't deploy a **New version**.
+- **Who has access** isn't **Anyone**.
+- On Vercel: the env var is set but you haven't redeployed.
+- In Apps Script, **Executions** (left sidebar) shows each request and any error.
 
-## 6. Keep it clean
+## 6. Keep it safe
 
-- **Don't** commit the `/exec` URL to git if the sheet is sensitive — treat it
-  like a secret and set it only in the host's env settings. (It's a write-only
-  endpoint, but anyone with it can append rows, i.e. spam you.)
-- To cut spam, add **Cloudflare Turnstile** to the form later and verify the
-  token inside `doPost` before appending (there's a `VITE_TURNSTILE_SITE_KEY`
-  slot already in `.env.example`).
-- This sheet and the dashboard's Supabase database are independent. Many
-  societies run exactly this: **Google Sheet for the open sign-up**, Supabase
-  only for the signed-in dashboard. You can keep both.
+- The sheet holds phone numbers and house/state, so keep it shared with the core
+  team only. The `/exec` URL only lets people add rows, but treat it as semi-secret:
+  set it in the host's env settings rather than committing it.
+- To cut spam later, add **Cloudflare Turnstile** to the form and verify the
+  token inside `doPost` (`VITE_TURNSTILE_SITE_KEY` is already in `.env.example`).
+- This sheet and the dashboard's Supabase database are independent: the sheet is
+  the open sign-up list, Supabase powers the signed-in dashboard.

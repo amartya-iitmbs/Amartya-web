@@ -1,7 +1,6 @@
 /index.html           /           301
 /pages/events.html    /events     301
-/pages/contact.html   /#contact   301
-/contact              /#contact   301
+/pages/contact.html   /contact    301
 /iitm-bs-side        /bs-corner  301
 /iitm-bs             /bs-corner  301
 /assets/icons/favicon.svg /favicon.svg 301
