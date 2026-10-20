@@ -15,6 +15,8 @@ export const siteConfig = {
   },
   contacts: {
     email: 'amartyafinance@study.iitm.ac.in',
+    /** Where collaboration, event proposals and suggestions are sent. */
+    societyEmail: 'finance.society@study.iitm.ac.in',
     instagramUrl: 'https://www.instagram.com/amartya_iitmbs',
     instagramHandle: '@amartya_iitmbs',
     whatsappCommunityUrl: 'https://chat.whatsapp.com/LFjEpYoRepQ5TZbIe8NVdj',

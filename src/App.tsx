@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router';
 import { RootLayout } from '@/components/layout/RootLayout';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
 import { AuthProvider } from '@/lib/auth';
@@ -9,6 +9,8 @@ const HomePage = lazy(() => import('@/pages/Home'));
 const EventsPage = lazy(() => import('@/pages/Events'));
 const IitmBsPage = lazy(() => import('@/pages/IitmBs'));
 const NotFoundPage = lazy(() => import('@/pages/NotFound'));
+const ContactPage = lazy(() => import('@/pages/Contact'));
+const ContactTopicPage = lazy(() => import('@/pages/Contact/TopicPage'));
 
 // Conditional imports for hidden pages to ensure dead-code elimination in production bundle
 const ArticlesPage = __LAUNCH_ARTICLES__
@@ -22,20 +24,6 @@ const ResourcesPage = __LAUNCH_RESOURCES__
 const DashboardPage = __LAUNCH_DASHBOARD__
   ? lazy(() => import('@/pages/Dashboard'))
   : null;
-
-function ContactRedirect() {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    navigate('/#contact', { replace: true });
-    const elem = document.getElementById('contact');
-    if (elem) {
-      elem.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [navigate]);
-
-  return null;
-}
 
 export function App() {
   return (
@@ -58,8 +46,8 @@ export function App() {
             <Route path="iitm-bs" element={<IitmBsPage />} />
             <Route path="iitm-bs-side" element={<IitmBsPage />} />
 
-            {/* Legacy redirect for contact */}
-            <Route path="contact" element={<ContactRedirect />} />
+            <Route path="contact" element={<ContactPage />} />
+            <Route path="contact/:topic" element={<ContactTopicPage />} />
 
             {/* Launch-gated routes (render 404 if hidden) */}
             {ArticlesPage ? (

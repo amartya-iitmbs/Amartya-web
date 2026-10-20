@@ -8,9 +8,9 @@ import { StatusBadge, KindBadge } from '@/components/ui/Badge';
 import { JoinSection } from '@/components/join/JoinSection';
 import { SEO } from '@/lib/seo';
 import { siteConfig } from '@/config/site';
-import { eventsData } from '@/content/events';
 import { getEventStatus, formatDateRange } from '@/lib/dates';
 import { smoothScrollTo } from '@/lib/animations';
+import { useCatalog } from '@/lib/useCatalog';
 
 const pillars = [
   {
@@ -36,6 +36,7 @@ const pillars = [
 ];
 
 export default function HomePage() {
+  const { events: eventsData } = useCatalog();
   const computed = eventsData.map((e) => ({ ...e, status: getEventStatus(e) }));
   const upcoming = computed.filter(
     (e) => e.status === 'upcoming' || e.status === 'live'

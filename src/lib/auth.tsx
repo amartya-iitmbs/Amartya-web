@@ -15,8 +15,11 @@ export interface AuthUser {
   name: string;
   email: string;
   avatarUrl?: string;
-  /** Society role. Everyone is a participant until staff roles come from the backend. */
-  role: 'participant' | 'mentor' | 'editor' | 'owner';
+  /**
+   * Society role, read from the staff_roles table. Owners are seeded in the
+   * database (supabase/migrations), never decided in the browser.
+   */
+  role: 'participant' | 'viewer' | 'mentor' | 'editor' | 'owner';
 }
 
 interface AuthState {
@@ -158,14 +161,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // Preview mode fallback
-    const next =
-      userFromRegistration() ?? {
-        id: 'preview-member',
-        name: 'Preview member',
-        email: 'preview@study.iitm.ac.in',
-        role: 'participant' as const,
-      };
+    // Preview mode (no Supabase) exists only for local development; the dev
+    // session is an owner so the admin screens can be worked on. Production
+    // builds always have Supabase and take the role from the database.
+    const base = userFromRegistration() ?? {
+      id: 'preview-member',
+      name: 'Preview member',
+      email: 'preview@study.iitm.ac.in',
+      role: 'participant' as const,
+    };
+    const next: AuthUser = import.meta.env.DEV ? { ...base, role: 'owner' } : base;
 
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

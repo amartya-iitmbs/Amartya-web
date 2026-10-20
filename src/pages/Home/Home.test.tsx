@@ -41,8 +41,8 @@ describe('HomePage', () => {
 
     // The form is shown, not the links.
     expect(screen.getByLabelText(/Name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Student Email ID/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Contact/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Phone/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Level/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/House/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Residential State/i)).toBeInTheDocument();

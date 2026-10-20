@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/Button';
 import { Chip, ChipRow } from '@/components/ui/Chip';
 import { StatusBadge, KindBadge } from '@/components/ui/Badge';
 import { SEO } from '@/lib/seo';
-import { siteConfig } from '@/config/site';
-import { eventsData, type EventKind } from '@/content/events';
+import type { EventKind } from '@/content/events';
 import { getEventStatus, formatDateRange } from '@/lib/dates';
-import { sessionsData, getSessionStatus } from '@/content/sessions';
+import { getSessionStatus } from '@/content/sessions';
+import { useCatalog } from '@/lib/useCatalog';
 
 const KINDS: { id: EventKind | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -22,6 +22,7 @@ const KINDS: { id: EventKind | 'all'; label: string }[] = [
 
 export default function EventsTab() {
   const [kind, setKind] = useState<EventKind | 'all'>('all');
+  const { events: eventsData, sessions: sessionsData } = useCatalog();
 
   const events = eventsData
     .map((e) => ({ ...e, status: getEventStatus(e) }))
@@ -213,11 +214,7 @@ export default function EventsTab() {
               core team what you want to run.
             </p>
             <div className="mt-5">
-              <Button
-                href={`mailto:${siteConfig.contacts.email}?subject=Session%20proposal`}
-                variant="secondary"
-                size="sm"
-              >
+              <Button to="/contact/propose-event" variant="secondary" size="sm">
                 Propose a session
               </Button>
             </div>

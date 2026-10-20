@@ -1,38 +1,9 @@
 import { useRef, useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Menu, X, ChevronDown, LayoutDashboard, Users, Lightbulb, MessageSquare, UserPlus } from 'lucide-react';
+import { Menu, X, ChevronDown, LayoutDashboard, ArrowRight } from 'lucide-react';
 import { Container } from './Container';
 import { getNavRoutes } from '@/config/routes';
-
-const SOCIETY_EMAIL = 'finance.society@study.iitm.ac.in';
-
-const contactItems = [
-  {
-    label: 'Collaborate',
-    desc: 'Partnerships & external projects',
-    href: `mailto:${SOCIETY_EMAIL}?subject=Collaboration%20Inquiry`,
-    Icon: Users,
-  },
-  {
-    label: 'Join the society',
-    desc: 'Fill the one-time member form',
-    href: '/#join',
-    Icon: UserPlus,
-    internal: true,
-  },
-  {
-    label: 'Propose an event',
-    desc: 'Speaker, workshop or competition idea',
-    href: `mailto:${SOCIETY_EMAIL}?subject=Event%20Proposal`,
-    Icon: Lightbulb,
-  },
-  {
-    label: 'Suggestion',
-    desc: 'Feedback for the core team',
-    href: `mailto:${SOCIETY_EMAIL}?subject=Suggestion`,
-    Icon: MessageSquare,
-  },
-];
+import { contactOptions } from '@/content/contact';
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -40,6 +11,7 @@ export function Header() {
   const location = useLocation();
   const navRoutes = getNavRoutes();
   const contactRef = useRef<HTMLDivElement>(null);
+  const contactActive = location.pathname.startsWith('/contact');
 
   useEffect(() => {
     if (!contactOpen) return;
@@ -48,8 +20,15 @@ export function Header() {
         setContactOpen(false);
       }
     }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setContactOpen(false);
+    }
     document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClick);
+      document.removeEventListener('keydown', handleKey);
+    };
   }, [contactOpen]);
 
   const handleNavClick = () => {
@@ -129,8 +108,14 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => setContactOpen((v) => !v)}
-                className="flex cursor-pointer items-center gap-1 text-sm font-medium text-muted hover:text-default transition-colors h-full"
-                style={{ borderBottom: '2px solid transparent' }}
+                className="flex cursor-pointer items-center gap-1 text-sm font-medium transition-colors h-full"
+                style={{
+                  color: contactActive ? 'var(--c-ink)' : 'var(--c-ink-mid)',
+                  fontWeight: contactActive ? 600 : 500,
+                  borderBottom: contactActive
+                    ? '2px solid var(--c-orange)'
+                    : '2px solid transparent',
+                }}
                 aria-expanded={contactOpen}
                 aria-haspopup="true"
               >
@@ -145,14 +130,12 @@ export function Header() {
 
               {contactOpen && (
                 <div className="absolute top-[calc(100%+0.25rem)] right-0 w-[17rem] rounded-2xl border border-hairline bg-paper shadow-[0_18px_40px_-12px_rgb(11_46_51_/_0.18)] overflow-hidden z-50">
-                  {contactItems.map(({ label, desc, href, Icon, internal }) => (
-                    <a
-                      key={label}
-                      href={href}
-                      target={internal ? undefined : '_blank'}
-                      rel={internal ? undefined : 'noopener noreferrer'}
+                  {contactOptions.map(({ label, blurb, path, icon: Icon }) => (
+                    <Link
+                      key={path}
+                      to={path}
                       onClick={() => setContactOpen(false)}
-                      className="flex items-start gap-3.5 px-4 py-3.5 transition-colors hover:bg-mist"
+                      className="flex items-start gap-3.5 px-4 py-3.5 no-underline transition-colors hover:bg-mist"
                     >
                       <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-mint-100 text-teal-700">
                         <Icon className="h-4 w-4" aria-hidden="true" />
@@ -162,11 +145,19 @@ export function Header() {
                           {label}
                         </span>
                         <span className="block text-[12px] text-muted leading-snug">
-                          {desc}
+                          {blurb}
                         </span>
                       </span>
-                    </a>
+                    </Link>
                   ))}
+                  <Link
+                    to="/contact"
+                    onClick={() => setContactOpen(false)}
+                    className="flex items-center justify-between border-t border-hairline px-4 py-3 text-[13px] font-medium text-link no-underline transition-colors hover:bg-mist"
+                  >
+                    All contact options
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
                 </div>
               )}
             </div>
@@ -236,19 +227,17 @@ export function Header() {
                 <span className="block pl-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Contact
                 </span>
-                {contactItems.map(({ label, href, Icon, internal }) => (
-                  <a
-                    key={label}
-                    href={href}
-                    target={internal ? undefined : '_blank'}
-                    rel={internal ? undefined : 'noopener noreferrer'}
+                {contactOptions.map(({ label, path, icon: Icon }) => (
+                  <Link
+                    key={path}
+                    to={path}
                     className="flex items-center gap-3 py-2.5 pl-3 text-[15px] font-medium min-h-[44px] no-underline border-l-2 border-transparent transition-colors"
                     style={{ color: 'var(--c-ink-mid)' }}
                     onClick={handleNavClick}
                   >
                     <Icon className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
                     {label}
-                  </a>
+                  </Link>
                 ))}
               </div>
 

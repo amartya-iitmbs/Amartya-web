@@ -7,17 +7,14 @@ import { Chip, ChipRow } from '@/components/ui/Chip';
 import { Badge } from '@/components/ui/Badge';
 import { SEO } from '@/lib/seo';
 import { siteConfig } from '@/config/site';
-import {
-  sessionsData,
-  getSessionStatus,
-  formatSessionTime,
-  type Session,
-} from '@/content/sessions';
+import { getSessionStatus, formatSessionTime, type Session } from '@/content/sessions';
+import { useCatalog } from '@/lib/useCatalog';
 
 type Tab = 'upcoming' | 'past';
 
 export default function SessionsTab() {
   const [tab, setTab] = useState<Tab>('upcoming');
+  const { sessions: sessionsData } = useCatalog();
 
   const withStatus = sessionsData.map((s) => ({ ...s, status: getSessionStatus(s) }));
   const upcoming = withStatus

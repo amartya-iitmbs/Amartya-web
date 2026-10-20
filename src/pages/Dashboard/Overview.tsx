@@ -7,17 +7,18 @@ import { StatusBadge, KindBadge } from '@/components/ui/Badge';
 import { useAuth } from '@/lib/auth';
 import { getRegistration } from '@/lib/registration';
 import { siteConfig } from '@/config/site';
-import { eventsData } from '@/content/events';
 import { getEventStatus, formatDateRange } from '@/lib/dates';
-import { sessionsData, getSessionStatus, formatSessionTime } from '@/content/sessions';
+import { getSessionStatus, formatSessionTime } from '@/content/sessions';
+import { useCatalog } from '@/lib/useCatalog';
 import { SEO } from '@/lib/seo';
 
 export default function Overview() {
   const { user } = useAuth();
+  const { events: catalogEvents, sessions: sessionsData } = useCatalog();
   const registration = getRegistration();
   const firstName = user?.name?.split(' ')[0] ?? 'there';
 
-  const events = eventsData.map((e) => ({ ...e, status: getEventStatus(e) }));
+  const events = catalogEvents.map((e) => ({ ...e, status: getEventStatus(e) }));
   const upcomingEvents = events.filter(
     (e) => e.status === 'upcoming' || e.status === 'live'
   );

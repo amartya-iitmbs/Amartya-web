@@ -8,8 +8,9 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { StatusBadge, KindBadge } from '@/components/ui/Badge';
 import { SEO } from '@/lib/seo';
 import { siteConfig } from '@/config/site';
-import { eventsData, type EventKind } from '@/content/events';
+import type { EventKind } from '@/content/events';
 import { getEventStatus, formatDateRange } from '@/lib/dates';
+import { useCatalog } from '@/lib/useCatalog';
 
 type Timeframe = 'upcoming' | 'past' | 'all';
 
@@ -25,10 +26,11 @@ const KIND_FILTERS: { id: EventKind | 'all'; label: string }[] = [
 export default function EventsPage() {
   const [timeframe, setTimeframe] = useState<Timeframe>('upcoming');
   const [kind, setKind] = useState<EventKind | 'all'>('all');
+  const { events: eventsData } = useCatalog();
 
   const computed = useMemo(
     () => eventsData.map((e) => ({ ...e, status: getEventStatus(e) })),
-    []
+    [eventsData]
   );
 
   const upcomingList = computed.filter(

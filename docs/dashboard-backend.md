@@ -188,6 +188,38 @@ create index on public.attendance (user_id);
 
 ---
 
+## 3a. The owner admin area
+
+Owners (and only owners) see an **Admin** section in the dashboard sidebar:
+
+- **Manage content** — create, edit and delete events, bootcamps and sessions.
+  Members see these immediately in their Overview, Sessions and Events tabs.
+- **Members** — the people who have signed in, with search, level/programme
+  filters and a CSV export (spreadsheet-formula–safe).
+- **Access** — who holds which staff role (read-only; roles are granted in the
+  database, never from the browser).
+- **Activity** — the recent admin changes, from `audit_log`.
+
+Two things make this work beyond `0001_init.sql`:
+
+1. Run **`supabase/migrations/0002_admin.sql`** as well. It lets a signed-in user
+   read their *own* `staff_roles` row (so the app can tell an owner apart), lets
+   editors manage cohorts (sessions hang off a cohort), and lets staff write
+   audit rows.
+2. Owners are seeded in `0001_init.sql` by email
+   (`25f2000634@ds.study.iitm.ac.in`, `finance.society@study.iitm.ac.in`). Edit
+   that list to match your leadership before running it. The admin screens are a
+   UI convenience; the real gate is the RLS below.
+
+Without Supabase (local `npm run dev` with no `VITE_SUPABASE_URL`) the admin area
+runs in preview mode: the dev session is treated as an owner and content is
+saved to `localStorage` so the screens can be built and tried.
+
+Run **`supabase/migrations/0003_public_events.sql`** too: it lets anonymous
+visitors read `events`, `cohorts` and `sessions`, so owner-created events show on
+the public `/events` page and the home page — not only in the signed-in
+dashboard. Student data (`profiles`, `enrollments`, `attendance`) stays private.
+
 ## 4. Row-level security — the part that actually protects students
 
 RLS is the security boundary. Hiding a route protects nothing; the
