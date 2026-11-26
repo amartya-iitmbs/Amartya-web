@@ -10,10 +10,10 @@ import { siteConfig } from '@/config/site';
 import { getSessionStatus, formatSessionTime, type Session } from '@/content/sessions';
 import { useCatalog } from '@/lib/useCatalog';
 
-type Tab = 'upcoming' | 'past';
+type Tab = 'all' | 'upcoming' | 'past';
 
 export default function SessionsTab() {
-  const [tab, setTab] = useState<Tab>('upcoming');
+  const [tab, setTab] = useState<Tab>('all');
   const { sessions: sessionsData } = useCatalog();
 
   const withStatus = sessionsData.map((s) => ({ ...s, status: getSessionStatus(s) }));
@@ -24,7 +24,7 @@ export default function SessionsTab() {
     .filter((s) => s.status === 'past')
     .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
 
-  const list = tab === 'upcoming' ? upcoming : past;
+  const list = tab === 'upcoming' ? upcoming : tab === 'past' ? past : [...upcoming, ...past];
 
   return (
     <>
@@ -36,6 +36,13 @@ export default function SessionsTab() {
       >
         <div className="flex flex-col gap-6">
           <ChipRow>
+            <Chip
+              active={tab === 'all'}
+              onClick={() => setTab('all')}
+              count={withStatus.length}
+            >
+              All
+            </Chip>
             <Chip
               active={tab === 'upcoming'}
               onClick={() => setTab('upcoming')}
@@ -55,7 +62,7 @@ export default function SessionsTab() {
                   <SessionRow key={s.id} session={s} status={s.status} />
                 ))}
               </ul>
-            ) : tab === 'upcoming' ? (
+            ) : tab !== 'past' ? (
               <PanelEmpty
                 mark="curve"
                 title="No sessions scheduled yet"

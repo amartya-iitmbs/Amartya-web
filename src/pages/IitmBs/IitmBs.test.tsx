@@ -51,11 +51,10 @@ describe('IitmBsPage', () => {
     expect(screen.queryByText('DS Student Handbook')).not.toBeInTheDocument();
   });
 
-  it('shows a no-match state for a search with no results', () => {
+  it('has no search box (all links shown by default)', () => {
     renderPage();
-    fireEvent.change(screen.getByLabelText('Search links'), {
-      target: { value: 'zzzznomatch' },
-    });
-    expect(screen.getByText('No links match that search.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Search links')).not.toBeInTheDocument();
+    // DS links are visible immediately, with no filtering step.
+    expect(screen.getByText('Official Study Portal')).toBeInTheDocument();
   });
 });

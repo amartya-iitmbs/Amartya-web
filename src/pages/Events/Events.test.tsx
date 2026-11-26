@@ -13,15 +13,16 @@ describe('EventsPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders the Upcoming empty state by default', () => {
+  it('shows all events by default', () => {
     render(<EventsPage />);
 
-    expect(
-      screen.getByText('The next season is being planned.')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: /Join the community/i })
-    ).toBeInTheDocument();
+    // 'All' is the default timeframe, so every event is listed up front.
+    expect(screen.getByRole('tab', { name: /^All/ })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByText('Winter Finance Bootcamp')).toBeInTheDocument();
+    expect(screen.getByText('2 Jan – 5 Feb 2026')).toBeInTheDocument();
   });
 
   it('shows the Winter Finance Bootcamp when the Past filter is selected', () => {

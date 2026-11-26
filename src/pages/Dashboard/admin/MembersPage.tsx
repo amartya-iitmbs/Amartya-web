@@ -105,7 +105,7 @@ export default function MembersPage() {
                     aria-label="Filter by level"
                     value={level}
                     onChange={(e) => setLevel(e.target.value)}
-                    className="rounded-full py-2.5"
+                    className="rounded-full py-2 text-[13.5px]"
                   >
                     <option value="">All levels</option>
                     {IITM_LEVELS.map((l) => (
@@ -118,7 +118,7 @@ export default function MembersPage() {
                     aria-label="Filter by programme"
                     value={program}
                     onChange={(e) => setProgram(e.target.value)}
-                    className="rounded-full py-2.5"
+                    className="rounded-full py-2 text-[13.5px]"
                   >
                     <option value="">All programmes</option>
                     {IITM_PROGRAMS.map((p) => (

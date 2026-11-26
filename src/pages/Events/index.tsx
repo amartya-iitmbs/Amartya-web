@@ -24,7 +24,7 @@ const KIND_FILTERS: { id: EventKind | 'all'; label: string }[] = [
 ];
 
 export default function EventsPage() {
-  const [timeframe, setTimeframe] = useState<Timeframe>('upcoming');
+  const [timeframe, setTimeframe] = useState<Timeframe>('all');
   const [kind, setKind] = useState<EventKind | 'all'>('all');
   const { events: eventsData } = useCatalog();
 

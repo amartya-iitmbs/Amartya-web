@@ -11,11 +11,16 @@ export interface PageHeaderProps {
 /**
  * Page masthead. Carries the same sky gradient as the home hero and fades to
  * transparent, so the page reads as one continuous surface with no divider.
+ *
+ * Deliberately NOT position:relative. A positioned masthead paints above the
+ * static page content that follows and is pulled up under it (`-mt-*`), so the
+ * header's padding box swallowed clicks on the top of the filter controls
+ * beneath it. Left static, the later content paints on top and stays clickable.
  */
 export function PageHeader({ title, intro, children }: PageHeaderProps) {
   return (
     <section
-      className="relative w-screen ml-[calc(50%-50vw)]"
+      className="w-screen ml-[calc(50%-50vw)]"
       style={{ background: 'var(--bg-sky)' }}
     >
       <Container>

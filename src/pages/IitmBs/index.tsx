@@ -17,7 +17,6 @@ import {
 import { Container } from '@/components/layout/Container';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { SearchField } from '@/components/ui/SearchField';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SEO } from '@/lib/seo';
 import { siteConfig } from '@/config/site';
@@ -42,27 +41,16 @@ const ICONS: Record<IitmIcon, typeof BookOpen> = {
 
 export default function IitmBsPage() {
   const [program, setProgram] = useState<IitmProgram>('ds');
-  const [query, setQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return iitmResources.filter((r) => {
-      const inProgram = r.programs.includes(program);
-      const inQuery =
-        !q ||
-        r.title.toLowerCase().includes(q) ||
-        r.description.toLowerCase().includes(q) ||
-        (r.badge?.toLowerCase().includes(q) ?? false);
-      return inProgram && inQuery;
-    });
-  }, [program, query]);
+  const matches = useMemo(
+    () => iitmResources.filter((r) => r.programs.includes(program)),
+    [program]
+  );
 
   const portals = matches.filter((r) => r.type === 'portal');
   const docs = matches.filter((r) => r.type === 'doc');
-
-  // Does this programme have any links at all (ignoring the search box)?
-  const programHasLinks = iitmResources.some((r) => r.programs.includes(program));
+  const programHasLinks = matches.length > 0;
 
   async function handleCopy(url: string, id: string) {
     try {
@@ -85,15 +73,7 @@ export default function IitmBsPage() {
       <PageHeader
         title="BS Corner"
         intro="Your study zone — every official IIT Madras BS Degree portal, tool and policy document, verified and in one place."
-      >
-        <SearchField
-          value={query}
-          onChange={setQuery}
-          placeholder="Search portals, tools, keywords…"
-          label="Search links"
-          className="mx-auto max-w-xl"
-        />
-      </PageHeader>
+      />
 
       <Container as="section">
         <div className="pb-24 md:pb-32 -mt-10">
@@ -134,16 +114,6 @@ export default function IitmBsPage() {
                 size="md"
               >
                 Help us add them
-              </Button>
-            </EmptyState>
-          ) : portals.length === 0 && docs.length === 0 ? (
-            <EmptyState
-              mark="ledger"
-              title="No links match that search."
-              body="Try a different keyword, or switch programme to see its portals and documents."
-            >
-              <Button variant="secondary" size="md" onClick={() => setQuery('')}>
-                Clear search
               </Button>
             </EmptyState>
           ) : (
