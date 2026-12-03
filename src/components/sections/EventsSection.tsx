@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { MaskLines, TextCta } from '@/components/fx/primitives';
 import type { AmartyaEvent, EventBanner, EventKind, EventStatus } from '@/content/events';
 import { formatDateRange, getEventStatus } from '@/lib/dates';
@@ -325,8 +325,6 @@ export function EventsSection() {
     [events]
   );
 
-  const [active, setActive] = useState<number | null>(null);
-
   return (
     <section
       id="events"
@@ -437,57 +435,39 @@ export function EventsSection() {
       {/* ── Formats index ──────────────────────────────────────── */}
       <div className="mt-[clamp(88px,12vw,180px)]">
         <div className="flex items-end justify-between gap-6">
-          <h3 data-reveal="fade" className="font-display text-[clamp(22px,2vw,28px)] font-light italic text-ink">
+          <h3 className="font-display text-[clamp(22px,2vw,28px)] font-light italic text-ink">
             What we run
           </h3>
         </div>
 
-        <div className="relative mt-6" onPointerLeave={() => setActive(null)}>
-          <ul className="border-b border-line" data-reveal-group>
-            {FORMATS.map((f, i) => {
-              const dim = active !== null && active !== i;
-              const on = active === i;
-              return (
-                <li
-                  key={f.kind}
-                  data-reveal
-                  onPointerEnter={() => setActive(i)}
-                  className={`group relative border-t border-line transition-opacity duration-500 ease-[var(--ease-editorial)] ${dim ? 'md:opacity-40' : ''}`}
-                >
-                  <div className="grid grid-cols-1 items-center gap-x-6 py-6 sm:grid-cols-[1fr_auto] md:py-8">
-                    <div className="min-w-0">
-                      <h3
-                        className={`t-display text-[clamp(28px,3.4vw,48px)] transition-[translate,color] duration-[600ms] ease-[var(--ease-editorial)] ${on ? 'text-green md:translate-x-4' : 'text-ink'}`}
-                      >
-                        {f.title}
-                      </h3>
-                      <p
-                        className={`t-body mt-2 max-w-[34rem] text-graphite transition-[translate,color] duration-[600ms] ease-[var(--ease-editorial)] ${on ? 'md:translate-x-4' : ''}`}
-                      >
-                        {f.body}
-                      </p>
-                    </div>
-                    <div className="mt-3 flex items-center gap-5 sm:mt-0 sm:justify-end">
-                      <span className="text-[13px] text-mute">{f.meta}</span>
-                      {/* icon sits still on the right; it only fades in on hover */}
-                      <span
-                        aria-hidden="true"
-                        className={`hidden h-16 w-16 shrink-0 items-center justify-center rounded-full border transition-[opacity,border-color] duration-500 ease-[var(--ease-editorial)] md:flex ${
-                          on ? 'border-green/40 opacity-100' : 'border-line opacity-0'
-                        }`}
-                      >
-                        <FormatGlyph kind={f.kind} className="h-9 w-9 text-green" />
-                      </span>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+        <ul className="mt-6 border-b border-line">
+          {FORMATS.map((f) => (
+            <li key={f.kind} className="group border-t border-line">
+              <div className="grid grid-cols-1 items-center gap-x-6 py-6 sm:grid-cols-[1fr_auto] md:py-8">
+                <div className="min-w-0">
+                  {/* hover: slide right, turn green, underline draws in — CSS only, no re-render */}
+                  <h3 className="t-display text-[clamp(28px,3.4vw,48px)] text-ink transition-[translate,color] duration-500 ease-[var(--ease-editorial)] group-hover:translate-x-3 group-hover:text-green motion-reduce:transition-none">
+                    <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-1 transition-[background-size] duration-500 ease-[var(--ease-editorial)] group-hover:bg-[length:100%_1px]">
+                      {f.title}
+                    </span>
+                  </h3>
+                  <p className="t-body mt-2 max-w-[34rem] text-graphite">{f.body}</p>
+                </div>
+                <div className="mt-3 flex items-center gap-5 sm:mt-0 sm:justify-end">
+                  <span className="text-[13px] text-mute">{f.meta}</span>
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-16 w-16 shrink-0 items-center justify-center rounded-full border border-line opacity-0 transition-[opacity,border-color] duration-500 ease-[var(--ease-editorial)] group-hover:border-green/40 group-hover:opacity-100 md:flex"
+                  >
+                    <FormatGlyph kind={f.kind} className="h-9 w-9 text-green" />
+                  </span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
 
-        </div>
-
-        <div className="mt-12 flex justify-end md:mt-16" data-reveal="fade">
+        <div className="mt-12 flex justify-end md:mt-16">
           <TextCta to="/events">Explore all events</TextCta>
         </div>
       </div>

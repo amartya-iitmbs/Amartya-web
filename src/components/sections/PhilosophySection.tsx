@@ -1,9 +1,9 @@
 import { smoothScrollTo } from '@/lib/animations';
-import { AmartyaLogo } from '@/components/ui/AmartyaLogo';
+import { AmartyaEmblem } from '@/components/ui/AmartyaLogo';
 
 /**
  * Our approach — a short centred statement under the hero, in the manner of
- * the reference site's introduction: one mark, two short paragraphs, one link.
+ * the reference site's introduction: the society's logo, two short paragraphs, one link.
  */
 export function PhilosophySection() {
   return (
@@ -16,8 +16,8 @@ export function PhilosophySection() {
         <h2 id="philosophy-title" className="sr-only">
           Our approach
         </h2>
-        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-ink/15 bg-white">
-          <AmartyaLogo className="h-6 w-6" />
+        <span className="flex aspect-square w-[clamp(148px,13vw,184px)] items-center justify-center rounded-full border border-ink/15 bg-white shadow-[inset_0_0_0_6px_#fff,inset_0_0_0_7px_rgba(10,12,11,0.06)]">
+          <AmartyaEmblem className="w-[70%] translate-y-[2%]" />
         </span>
         <p className="mt-8 font-display text-[clamp(20px,1.7vw,24px)] font-light leading-[1.45] text-ink">
           Amartya exists to make finance make sense. Markets move on information, incentives and judgement, and

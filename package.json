@@ -11,8 +11,7 @@
     "test": "vitest run",
     "preview": "vite preview",
     "check-budgets": "node scripts/check-budgets.mjs",
-    "db:init": "node scripts/init-db.mjs",
-    "db:sync": "node scripts/sync-from-db.mjs"
+    "content:migration": "node scripts/build-content-migration.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",

@@ -7,9 +7,9 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/Badge';
 import { SEO } from '@/lib/seo';
-import { siteConfig } from '@/config/site';
 import { formatDate } from '@/lib/dates';
 import { articlesData, type ArticlePlatform } from '@/content/articles';
+import { useContacts } from '@/lib/content';
 
 const PLATFORM_LABELS: Record<ArticlePlatform, string> = {
   substack: 'Substack',
@@ -20,6 +20,7 @@ const PLATFORM_LABELS: Record<ArticlePlatform, string> = {
 };
 
 export default function ArticlesPage() {
+  const contacts = useContacts();
   const [platform, setPlatform] = useState<ArticlePlatform | 'all'>('all');
   const [tag, setTag] = useState<string>('all');
 
@@ -102,7 +103,7 @@ export default function ArticlesPage() {
                 title="The first pieces are being written."
                 body="Members are working on sector research, valuation breakdowns and macro notes. Follow along and you'll see them first."
               >
-                <Button href={siteConfig.contacts.instagramUrl} size="md">
+                <Button href={contacts.instagramUrl} size="md">
                   Follow on Instagram
                 </Button>
               </EmptyState>

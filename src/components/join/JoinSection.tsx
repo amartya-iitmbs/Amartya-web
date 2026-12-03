@@ -2,7 +2,6 @@ import { useId, useState } from 'react';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { MaskLines } from '@/components/fx/primitives';
 import { Select } from '@/components/ui/Select';
-import { siteConfig } from '@/config/site';
 import {
   EMPTY_REGISTRATION,
   IITM_LEVELS,
@@ -18,31 +17,32 @@ import {
   validateRegistration,
   type RegistrationErrors,
 } from '@/lib/registration';
+import { useContacts, type Contacts } from '@/lib/content';
 
-const unlockedLinks = [
+const buildUnlockedLinks = (contacts: Contacts) => [
   {
     id: 'whatsapp',
     label: 'WhatsApp community',
     description: 'Discussions, study circles and event alerts',
-    url: siteConfig.contacts.whatsappCommunityUrl,
+    url: contacts.whatsappCommunityUrl,
   },
   {
     id: 'instagram',
     label: 'Instagram',
     description: 'Announcements and society life',
-    url: siteConfig.contacts.instagramUrl,
+    url: contacts.instagramUrl,
   },
   {
     id: 'bootcamp',
     label: 'Bootcamp schedule',
     description: 'Curriculum, timeline and session archive',
-    url: siteConfig.contacts.bootcampScheduleUrl,
+    url: contacts.bootcampScheduleUrl,
   },
   {
     id: 'email',
     label: 'Email the core team',
     description: 'Collaborations, speakers and contributions',
-    url: `mailto:${siteConfig.contacts.email}`,
+    url: `mailto:${contacts.email}`,
   },
 ];
 
@@ -66,6 +66,7 @@ function describedBy(id: string, error?: string, hint?: boolean) {
 }
 
 export function JoinSection() {
+  const contacts = useContacts();
   const uid = useId();
   const [values, setValues] = useState<SocietyRegistration>(EMPTY_REGISTRATION);
   const [errors, setErrors] = useState<RegistrationErrors>({});
@@ -159,15 +160,15 @@ export function JoinSection() {
               <ul className="mt-5 space-y-3 text-[15px]" role="list">
                 <li>
                   <a
-                    href={`mailto:${siteConfig.contacts.email}`}
+                    href={`mailto:${contacts.email}`}
                     className="link-sweep text-white/85 transition-colors hover:text-green-glow [overflow-wrap:anywhere]"
                   >
-                    {siteConfig.contacts.email}
+                    {contacts.email}
                   </a>
                 </li>
                 <li>
                   <a
-                    href={siteConfig.contacts.instagramUrl}
+                    href={contacts.instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group inline-flex items-center gap-1.5 text-white/85 transition-colors hover:text-green-glow"
@@ -179,7 +180,7 @@ export function JoinSection() {
                 </li>
                 <li>
                   <a
-                    href={siteConfig.contacts.whatsappCommunityUrl}
+                    href={contacts.whatsappCommunityUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group inline-flex items-center gap-1.5 text-white/85 transition-colors hover:text-green-glow"
@@ -224,7 +225,7 @@ export function JoinSection() {
                   </p>
 
                   <ul className="mt-10 border-b border-white/15" role="list">
-                    {unlockedLinks.map(({ id, label, description, url }, i) => {
+                    {buildUnlockedLinks(contacts).map(({ id, label, description, url }, i) => {
                       const isMail = url.startsWith('mailto:');
                       return (
                         <li key={id} className="border-t border-white/15">
@@ -394,7 +395,7 @@ export function JoinSection() {
                       <span className="text-[13.5px] leading-snug text-white/60">
                         I agree to the{' '}
                         <a
-                          href={`mailto:${siteConfig.contacts.email}?subject=Code%20of%20Conduct%20query`}
+                          href={`mailto:${contacts.email}?subject=Code%20of%20Conduct%20query`}
                           className="text-white underline decoration-white/30 underline-offset-4 transition-colors hover:text-green-glow hover:decoration-green-glow"
                           onClick={(e) => e.stopPropagation()}
                         >

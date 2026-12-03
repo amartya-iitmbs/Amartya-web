@@ -7,10 +7,10 @@ import {
   StatusMark,
 } from '@/components/sections/EventsSection';
 import { SEO } from '@/lib/seo';
-import { siteConfig } from '@/config/site';
 import type { AmartyaEvent, EventKind, EventStatus } from '@/content/events';
 import { getEventStatus, formatDateRange } from '@/lib/dates';
 import { useCatalog } from '@/lib/useCatalog';
+import { useContacts } from '@/lib/content';
 
 type Timeframe = 'all' | 'upcoming' | 'past';
 type ComputedEvent = AmartyaEvent & { status: EventStatus };
@@ -158,6 +158,7 @@ const quietButton =
 /* ─── Page ──────────────────────────────────────────────────────────── */
 
 export default function EventsPage() {
+  const contacts = useContacts();
   const [timeframe, setTimeframe] = useState<Timeframe>('all');
   const [kind, setKind] = useState<EventKind | 'all'>('all');
   const filterId = useId();
@@ -293,7 +294,7 @@ export default function EventsPage() {
               title="The next season is being planned."
               body="Market sessions, valuation workshops and guest lectures are in the works. Join the society and you'll hear first."
             >
-              <TextCta to={siteConfig.contacts.whatsappCommunityUrl} external className="text-green">
+              <TextCta to={contacts.whatsappCommunityUrl} external className="text-green">
                 Join the community<span className="sr-only"> (opens in new tab)</span>
               </TextCta>
               {pastList.length > 0 && (

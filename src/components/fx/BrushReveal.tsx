@@ -3,7 +3,7 @@ import { prefersReducedMotion } from '@/lib/animations';
 
 /**
  * BrushReveal — cursor-driven ink-brush mask that uncovers a hidden layer of
- * money: rupee and dollar coins, bitcoin, ancient punch-marked karshapanas,
+ * money: rupee and dollar coins, bitcoin, gold bars,
  * banknotes, share certificates, candlestick and line charts.
  *
  * Pipeline per frame (2D canvas, DPR capped):
@@ -89,41 +89,26 @@ const bitcoin: Glyph = (c, s, p) => {
   c.fillText('₿', 0, R * 0.04);
 };
 
-/* Ancient punch-marked karshapana: irregular slab with sun, wheel and hill marks */
-const karshapana: Glyph = (c, s, p, r) => {
-  const R = s / 2;
-  c.lineWidth = 1.3; c.strokeStyle = p.ink; c.fillStyle = p.accentFill;
-  c.beginPath();
-  const n = 9;
-  for (let i = 0; i <= n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const rr = R * (0.82 + r() * 0.18);
-    const x = Math.cos(a) * rr * 1.1, y = Math.sin(a) * rr * 0.85;
-    if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
-  }
-  c.closePath(); c.fill(); c.stroke();
-  c.lineWidth = 1;
-  // sun: circle with rays
-  c.beginPath(); c.arc(-R * 0.35, -R * 0.15, R * 0.14, 0, Math.PI * 2); c.stroke();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
+/* Gold bars: a small stack of ingots */
+const goldBars: Glyph = (c, s, p) => {
+  const w = s * 0.62, h = s * 0.26, inset = w * 0.16;
+  c.lineWidth = 1.2; c.strokeStyle = p.ink; c.fillStyle = p.accentFill;
+  const bar = (cx: number, cy: number) => {
     c.beginPath();
-    c.moveTo(-R * 0.35 + Math.cos(a) * R * 0.2, -R * 0.15 + Math.sin(a) * R * 0.2);
-    c.lineTo(-R * 0.35 + Math.cos(a) * R * 0.3, -R * 0.15 + Math.sin(a) * R * 0.3);
-    c.stroke();
-  }
-  // six-armed wheel
-  c.beginPath(); c.arc(R * 0.35, -R * 0.1, R * 0.17, 0, Math.PI * 2); c.stroke();
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    c.beginPath(); c.moveTo(R * 0.35, -R * 0.1);
-    c.lineTo(R * 0.35 + Math.cos(a) * R * 0.17, -R * 0.1 + Math.sin(a) * R * 0.17); c.stroke();
-  }
-  // three-arched hill (chaitya)
-  for (let i = -1; i <= 1; i++) {
-    c.beginPath(); c.arc(i * R * 0.16, R * 0.38, R * 0.08, Math.PI, 0); c.stroke();
-  }
-  c.beginPath(); c.moveTo(-R * 0.3, R * 0.38); c.lineTo(R * 0.3, R * 0.38); c.stroke();
+    c.moveTo(cx - w / 2, cy + h / 2);
+    c.lineTo(cx + w / 2, cy + h / 2);
+    c.lineTo(cx + w / 2 - inset, cy - h / 2);
+    c.lineTo(cx - w / 2 + inset, cy - h / 2);
+    c.closePath(); c.fill(); c.stroke();
+    // bevel line on the top face
+    c.beginPath();
+    c.moveTo(cx - w / 2 + inset * 1.6, cy - h / 2 + h * 0.32);
+    c.lineTo(cx + w / 2 - inset * 1.6, cy - h / 2 + h * 0.32);
+    c.lineWidth = 0.7; c.stroke(); c.lineWidth = 1.2;
+  };
+  bar(-w * 0.52, h * 0.55);
+  bar(w * 0.52, h * 0.55);
+  bar(0, -h * 0.5);
 };
 
 /* Banknote: rectangle with guilloche oval, denomination and serial lines */
@@ -230,7 +215,7 @@ const GLYPHS: { g: Glyph; size: [number, number]; weight: number }[] = [
   { g: rupeeCoin, size: [54, 84], weight: 3 },
   { g: dollarCoin, size: [48, 72], weight: 2 },
   { g: bitcoin, size: [46, 66], weight: 2 },
-  { g: karshapana, size: [60, 84], weight: 2 },
+  { g: goldBars, size: [64, 88], weight: 2 },
   { g: banknote, size: [56, 72], weight: 2 },
   { g: certificate, size: [56, 72], weight: 1.5 },
   { g: candles, size: [64, 90], weight: 2 },

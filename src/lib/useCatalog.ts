@@ -1,15 +1,11 @@
-import { eventsData, type AmartyaEvent } from '@/content/events';
-import { sessionsData, type Session } from '@/content/sessions';
+import type { AmartyaEvent } from '@/content/events';
+import { useEvents } from '@/lib/content';
 
 interface Catalog {
   events: AmartyaEvent[];
-  sessions: Session[];
 }
 
-/** Public catalog derived directly from static typed content files. */
+/** Public catalog: events are live from the database (bundled data as fallback). */
 export function useCatalog(): Catalog {
-  return {
-    events: eventsData,
-    sessions: sessionsData,
-  };
+  return { events: useEvents() };
 }

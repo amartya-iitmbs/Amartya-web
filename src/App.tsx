@@ -3,8 +3,13 @@ import { BrowserRouter, Routes, Route } from 'react-router';
 import { RootLayout } from '@/components/layout/RootLayout';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
 import { Preloader } from '@/components/fx/Preloader';
+import { markIntroDone } from '@/lib/intro';
 
-const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+// The opening plays only when a visit starts on the home page. Any other first
+// page loads straight in, and the intro is marked done so the home hero still
+// animates if the visitor navigates there later.
+const startsOnHome = typeof window !== 'undefined' && window.location.pathname === '/';
+if (!startsOnHome) markIntroDone();
 
 const HomePage = lazy(() => import('@/pages/Home'));
 const EventsPage = lazy(() => import('@/pages/Events'));
@@ -23,7 +28,7 @@ export function App() {
   return (
     <BrowserRouter>
       {/* Opening sequence sits outside Suspense so it covers lazy loading */}
-      {!isAdminPath && <Preloader />}
+      {startsOnHome && <Preloader />}
       <Suspense fallback={<PageSkeleton />}>
         <Routes>
           {/* Super-admin route — no buttons or links anywhere on the site */}

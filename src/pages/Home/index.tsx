@@ -2,6 +2,7 @@ import { HeroSection } from '@/components/sections/HeroSection';
 import { PhilosophySection } from '@/components/sections/PhilosophySection';
 import { DomainsSection } from '@/components/sections/DomainsSection';
 import { EventsSection } from '@/components/sections/EventsSection';
+import { ResourcesSection } from '@/components/sections/ResourcesSection';
 import { CommunitySection } from '@/components/sections/CommunitySection';
 import { JoinSection } from '@/components/join/JoinSection';
 import { BrushReveal } from '@/components/fx/BrushReveal';
@@ -30,6 +31,7 @@ export default function HomePage() {
       <PhilosophySection />
       <DomainsSection />
       <EventsSection />
+      <ResourcesSection />
       <CommunitySection />
       <JoinSection />
     </>

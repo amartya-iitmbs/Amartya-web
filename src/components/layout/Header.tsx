@@ -4,6 +4,7 @@ import { getNavRoutes } from '@/config/routes';
 import { siteConfig } from '@/config/site';
 import { getLenis, smoothScrollTo } from '@/lib/animations';
 import { AmartyaLogo } from '@/components/ui/AmartyaLogo';
+import { useContacts } from '@/lib/content';
 
 const SECTION_LINKS = [
   { id: 'philosophy', label: 'Philosophy' },
@@ -12,26 +13,37 @@ const SECTION_LINKS = [
   { id: 'community', label: 'Community' },
 ]
 
+/** Three rising bars (a nod to the logo's candles) that fold into a cross. */
+function MenuGlyph({ open }: { open: boolean }) {
+  const bar =
+    'absolute left-0 h-[1.5px] rounded-full bg-current transition-[transform,width,opacity,top] duration-500 ease-[var(--ease-editorial)] motion-reduce:transition-none';
+  return (
+    <span aria-hidden="true" className="relative block h-[14px] w-[20px]">
+      <span className={`${bar} ${open ? 'top-[6px] w-[20px] rotate-45' : 'top-0 w-[20px] group-hover:w-[20px]'}`} />
+      <span className={`${bar} top-[6px] ${open ? 'w-0 opacity-0' : 'w-[13px] group-hover:w-[20px]'}`} />
+      <span className={`${bar} ${open ? 'top-[6px] w-[20px] -rotate-45' : 'top-[12px] w-[16px] group-hover:w-[20px]'}`} />
+    </span>
+  );
+}
+
 export function Header() {
+  const contacts = useContacts();
   const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const navRoutes = getNavRoutes();
 
-  // progress hairline + hide-on-scroll-down for the top bar
+  // progress hairline + glass bar once the page has scrolled
   useEffect(() => {
-    let lastY = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       setProgress(max > 0 ? Math.min(1, y / max) : 0);
-      setHidden(y > 240 && y > lastY + 2);
-      if (y < lastY - 2) setHidden(false);
-      lastY = y;
+      setScrolled(y > 40);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -67,6 +79,9 @@ export function Header() {
   };
 
   const label = 'text-[clamp(14px,0.9vw,17px)] font-medium';
+  const island = scrolled && !open;
+  // On the home page the wordmark would sit on the hero dial, so it waits until the page scrolls
+  const showBrand = location.pathname !== '/' || scrolled || open;
 
   return (
     <>
@@ -77,42 +92,50 @@ export function Header() {
         Skip to content
       </a>
 
-      {/* progress hairline */}
-      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-[61] h-px">
-        <div className="h-full origin-left bg-green" style={{ transform: `scaleX(${progress})` }} />
-      </div>
-
-      {/* Top bar — difference blend so it reads over paper and ink alike */}
+      {/* Navbar — floats over the hero (difference blend); once the page scrolls
+          it lifts into a deep-green glass "island" pill with white type and a
+          mint reading-progress line along its lower edge. */}
       <header
-        className={`fixed inset-x-0 top-0 z-[60] text-white mix-blend-difference transition-transform duration-700 ease-[var(--ease-editorial)] ${
-          hidden && !open ? '-translate-y-full' : 'translate-y-0'
+        className={`pointer-events-none fixed inset-x-0 top-0 z-[60] text-white ${
+          island ? '' : 'mix-blend-difference'
         }`}
       >
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center px-[var(--gutter)] pt-4 sm:pt-5">
+        <div
+          className={`pointer-events-auto relative mx-auto grid grid-cols-[1fr_auto_1fr] items-center transition-[max-width,margin,padding,border-radius,background-color,box-shadow] duration-500 ease-[var(--ease-editorial)] motion-reduce:transition-none ${
+            island
+              ? 'mt-2.5 max-w-[min(1080px,calc(100%-20px))] overflow-hidden rounded-full border border-white/12 bg-[rgba(15,61,47,0.94)] py-1 pl-4 pr-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_40px_-22px_rgba(15,61,47,0.7)] backdrop-blur-md backdrop-saturate-150 supports-[backdrop-filter]:bg-[rgba(15,61,47,0.8)] sm:mt-3 sm:pl-5 sm:pr-2'
+              : 'max-w-full px-[var(--gutter)] pt-4 sm:pt-5'
+          }`}
+        >
           <button
             ref={triggerRef}
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="site-menu"
+            aria-label={open ? 'Close menu' : 'Open menu'}
             className={`${label} group justify-self-start inline-flex min-h-[40px] items-center gap-3 cursor-pointer`}
           >
-            <span className="roll">
+            <MenuGlyph open={open} />
+            <span aria-hidden="true" className="roll hidden sm:inline-flex">
               <span>{open ? 'Close' : 'Menu'}</span>
-              <span aria-hidden="true">{open ? 'Close' : 'Menu'}</span>
-            </span>
-            <span aria-hidden="true" className="relative hidden h-px w-6 bg-current transition-all duration-500 group-hover:w-9 sm:inline-block">
-              <span className="absolute -right-px -top-[3px] h-[7px] w-[7px] rotate-45 border-r border-t border-current" />
+              <span>{open ? 'Close' : 'Menu'}</span>
             </span>
           </button>
 
           <Link
             to="/"
             aria-label={`${siteConfig.name} — home`}
-            className="justify-self-center inline-flex min-h-[40px] items-center gap-2.5 transition-opacity duration-300 hover:opacity-70"
+            className={`justify-self-center inline-flex min-h-[40px] items-center gap-2 transition-[opacity,visibility] duration-500 hover:opacity-70 sm:gap-2.5 ${
+              showBrand ? 'visible opacity-100' : 'invisible opacity-0'
+            }`}
           >
-            <AmartyaLogo mono className="h-7 w-7 -translate-y-px" />
-            <span className="hidden font-display text-[18px] font-normal leading-none tracking-[0.14em] min-[400px]:inline sm:text-[21px] sm:tracking-[0.16em]">
+            <AmartyaLogo mono className="h-6 w-6 -translate-y-px sm:h-7 sm:w-7" />
+            <span
+              className={`font-display font-normal leading-none tracking-[0.12em] transition-[font-size] duration-500 sm:tracking-[0.16em] ${
+                island ? 'text-[15px] min-[400px]:text-[16px] sm:text-[18px]' : 'text-[15px] min-[400px]:text-[17px] sm:text-[21px]'
+              }`}
+            >
               AMARTYA
             </span>
           </Link>
@@ -120,13 +143,24 @@ export function Header() {
           <button
             type="button"
             onClick={() => goSection('join')}
-            className={`${label} justify-self-end inline-flex min-h-[40px] items-center cursor-pointer`}
+            className={`${label} justify-self-end inline-flex min-h-[36px] items-center rounded-full border px-4 cursor-pointer transition-colors duration-300 ${
+              island
+                ? 'border-white/35 hover:border-white hover:bg-white hover:text-green-deep'
+                : 'border-current'
+            }`}
           >
             <span className="roll">
-              <span>[ Join ]</span>
-              <span aria-hidden="true">[ Join ]</span>
+              <span>Join</span>
+              <span aria-hidden="true">Join</span>
             </span>
           </button>
+
+          {/* reading progress */}
+          <span
+            aria-hidden="true"
+            className={`absolute bottom-0 left-6 right-6 h-px origin-left bg-green-glow transition-opacity duration-500 ${island ? 'opacity-100' : 'opacity-0'}`}
+            style={{ transform: `scaleX(${progress})` }}
+          />
         </div>
       </header>
 
@@ -142,7 +176,7 @@ export function Header() {
         className="fixed inset-0 z-[58] overflow-y-auto bg-white text-ink transition-[clip-path] duration-[900ms] ease-[var(--ease-in-out-expo)]"
         style={{ clipPath: open ? 'inset(0 0 0 0)' : 'inset(0 0 100% 0)' }}
       >
-        <div className="mx-auto grid min-h-full max-w-[1200px] gap-12 px-[var(--gutter)] pb-10 pt-28 md:grid-cols-[1.3fr_1fr] md:items-center md:pt-24">
+        <div className="mx-auto grid min-h-full max-w-[1200px] gap-8 px-[var(--gutter)] pb-8 pt-20 md:grid-cols-[1.3fr_1fr] md:items-center md:gap-12 md:pb-10 md:pt-24">
           <nav aria-label="Main">
             <ul className="space-y-1">
               {navRoutes.map((r, i) => {
@@ -200,17 +234,17 @@ export function Header() {
             </p>
             <ul className="space-y-2 text-[15px]">
               <li>
-                <a className="link-sweep text-graphite hover:text-ink" href={`mailto:${siteConfig.contacts.email}`}>
-                  {siteConfig.contacts.email}
+                <a className="link-sweep text-graphite hover:text-ink" href={`mailto:${contacts.email}`}>
+                  {contacts.email}
                 </a>
               </li>
               <li>
-                <a className="link-sweep text-graphite hover:text-ink" href={siteConfig.contacts.instagramUrl} target="_blank" rel="noopener noreferrer">
+                <a className="link-sweep text-graphite hover:text-ink" href={contacts.instagramUrl} target="_blank" rel="noopener noreferrer">
                   Instagram
                 </a>
               </li>
               <li>
-                <a className="link-sweep text-graphite hover:text-ink" href={siteConfig.contacts.whatsappCommunityUrl} target="_blank" rel="noopener noreferrer">
+                <a className="link-sweep text-graphite hover:text-ink" href={contacts.whatsappCommunityUrl} target="_blank" rel="noopener noreferrer">
                   WhatsApp community
                 </a>
               </li>

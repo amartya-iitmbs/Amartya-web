@@ -3,4 +3,3 @@
 
 declare const __LAUNCH_ARTICLES__: boolean;
 declare const __LAUNCH_RESOURCES__: boolean;
-declare const __LAUNCH_DASHBOARD__: boolean;

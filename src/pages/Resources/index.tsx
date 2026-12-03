@@ -1,78 +1,158 @@
-import { useState, useMemo } from 'react';
-import { ArrowUpRight, FileText, Video, Database, Code2, Link2 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Chip, ChipRow } from '@/components/ui/Chip';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { SearchField } from '@/components/ui/SearchField';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { Badge } from '@/components/ui/Badge';
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import { MaskLines } from '@/components/fx/primitives';
+import { Select } from '@/components/ui/Select';
+import { ResourceCard } from '@/components/resources/ResourceCard';
+import { KIND_META, LEVEL_LABEL, RESOURCE_KINDS, RESOURCE_LEVELS } from '@/components/resources/meta';
 import { SEO } from '@/lib/seo';
-import { siteConfig } from '@/config/site';
-import {
-  resourcesData,
-  type Resource,
-  type ResourceCategory,
-  type ResourceLevel,
-  type ResourceType,
-} from '@/content/resources';
+import { useResources } from '@/lib/content';
+import type { Resource, ResourceKind, ResourceLevel } from '@/content/resources';
 
-const CATEGORIES: ('All' | ResourceCategory)[] = [
-  'All',
-  'Fundamentals',
+/* ─── Filters ───────────────────────────────────────────────────────── */
+
+type KindFilter = ResourceKind | 'all';
+type LevelFilter = ResourceLevel | 'all';
+
+/** Topics shown first, in this order, whenever the data has them. */
+const LEAD_TOPICS = [
+  'Corporate finance',
   'Valuation',
+  'Quant',
+  'Investment banking',
+  'Private equity',
+  'Venture capital',
+  'Accounting',
   'Markets',
-  'Economics',
-  'Data & Analytics',
-  'Case Studies',
 ];
 
-const LEVELS: { id: 'all' | ResourceLevel; label: string }[] = [
-  { id: 'all', label: 'All levels' },
-  { id: 'beginner', label: 'Beginner' },
-  { id: 'intermediate', label: 'Intermediate' },
-  { id: 'advanced', label: 'Advanced' },
-];
-
-function TypeIcon({ type }: { type: ResourceType }) {
-  const cls = 'h-3.5 w-3.5 text-green';
-  switch (type) {
-    case 'video':
-      return <Video className={cls} aria-hidden="true" />;
-    case 'dataset':
-      return <Database className={cls} aria-hidden="true" />;
-    case 'notebook':
-      return <Code2 className={cls} aria-hidden="true" />;
-    case 'slides':
-    case 'notes':
-    case 'pdf':
-      return <FileText className={cls} aria-hidden="true" />;
-    default:
-      return <Link2 className={cls} aria-hidden="true" />;
-  }
+function matchesQuery(item: Resource, q: string) {
+  if (!q) return true;
+  const haystack = [
+    item.title,
+    item.provider,
+    item.description,
+    KIND_META[item.kind].label,
+    LEVEL_LABEL[item.level],
+    ...item.topics,
+  ]
+    .join(' ')
+    .toLowerCase();
+  return q
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
 }
 
+/** Every topic in the data with its item count: lead topics first, then by count. */
+function topicsOf(items: Resource[]) {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    for (const t of new Set(item.topics)) counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
+  const rank = (t: string) => {
+    const i = LEAD_TOPICS.indexOf(t);
+    return i === -1 ? LEAD_TOPICS.length : i;
+  };
+  return [...counts]
+    .map(([name, count]) => ({ name, count, lead: rank(name) < LEAD_TOPICS.length }))
+    .sort((a, b) => rank(a.name) - rank(b.name) || b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/* ─── Small parts ───────────────────────────────────────────────────── */
+
+const GRID =
+  'grid grid-cols-1 gap-x-[clamp(20px,2.6vw,40px)] gap-y-[clamp(48px,5vw,72px)] md:grid-cols-2 lg:grid-cols-3';
+
+const quietButton =
+  'link-under inline-flex min-h-[44px] cursor-pointer items-center text-[14px] font-medium tracking-[-0.01em] text-ink hover:text-green';
+
+function Group({
+  title,
+  blurb,
+  id,
+  children,
+}: {
+  title: string;
+  blurb?: string;
+  id: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className="border-t border-line pt-[clamp(28px,3.5vw,48px)] first:border-t-0 first:pt-0"
+    >
+      <div className="mb-[clamp(28px,3.5vw,48px)] flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-10">
+        <h2 id={id} className="t-display text-[clamp(32px,3.6vw,56px)] leading-[1.02] text-ink">
+          {title}
+        </h2>
+        {blurb && (
+          <p className="max-w-[26rem] text-[15px] leading-relaxed text-graphite md:text-right">{blurb}</p>
+        )}
+      </div>
+      <div className={GRID}>{children}</div>
+    </section>
+  );
+}
+
+/* ─── Page ──────────────────────────────────────────────────────────── */
+
 export default function ResourcesPage() {
+  const resourcesData = useResources();
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<'All' | ResourceCategory>('All');
-  const [level, setLevel] = useState<'all' | ResourceLevel>('all');
+  const [kind, setKind] = useState<KindFilter>('all');
+  const [level, setLevel] = useState<LevelFilter>('all');
+  const [topic, setTopic] = useState('all');
+  const uid = useId();
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return resourcesData.filter((item: Resource) => {
-      const matchesCategory = category === 'All' || item.category === category;
-      const matchesLevel = level === 'all' || item.level === level;
-      const matchesQuery =
-        !q ||
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        item.tags.some((t) => t.toLowerCase().includes(q));
-      return matchesCategory && matchesLevel && matchesQuery;
-    });
-  }, [query, category, level]);
+  const q = query.trim().toLowerCase();
+  const isDefault = !q && kind === 'all' && level === 'all' && topic === 'all';
 
-  const isEmptyLibrary = resourcesData.length === 0;
+  /** Only kinds that have at least one item — no empty Books option or section. */
+  const kinds = useMemo(
+    () => RESOURCE_KINDS.filter((k) => resourcesData.some((r) => r.kind === k.id)),
+    [resourcesData]
+  );
+  const topics = useMemo(() => topicsOf(resourcesData), [resourcesData]);
+  const topicOptions = [
+    { value: 'all', label: 'All topics' },
+    ...[...topics].sort((a, b) => a.name.localeCompare(b.name)).map((t) => ({ value: t.name, label: t.name })),
+  ];
+
+  const filtered = useMemo(
+    () =>
+      resourcesData.filter(
+        (item) =>
+          (kind === 'all' || item.kind === kind) &&
+          (level === 'all' || item.level === level) &&
+          (topic === 'all' || item.topics.includes(topic)) &&
+          matchesQuery(item, q)
+      ),
+    [resourcesData, kind, level, topic, q]
+  );
+
+  const featured = isDefault ? resourcesData.filter((r) => r.featured).slice(0, 3) : [];
+  const featuredIds = new Set(featured.map((r) => r.id));
+  const groups = kinds
+    .map((k) => ({ ...k, items: filtered.filter((r) => r.kind === k.id && !featuredIds.has(r.id)) }))
+    .filter((g) => g.items.length > 0);
+
+  const kindOptions = [
+    { value: 'all', label: 'All types' },
+    ...kinds.map((k) => ({ value: k.id, label: k.plural })),
+  ];
+  const levelOptions = [
+    { value: 'all', label: 'All levels' },
+    ...RESOURCE_LEVELS.map((l) => ({ value: l.id, label: l.label })),
+  ];
+
+  const clearFilters = () => {
+    setQuery('');
+    setKind('all');
+    setLevel('all');
+    setTopic('all');
+  };
+
+  const countText = `${filtered.length} ${filtered.length === 1 ? 'resource' : 'resources'}`;
 
   return (
     <>
@@ -82,139 +162,122 @@ export default function ResourcesPage() {
         canonicalPath="/resources"
       />
 
-      <PageHeader
-        title="Resources"
-        intro="Free learning material curated by Amartya — notes, models, datasets and reading, organised by topic and level."
-      />
+      {/* ── Hero ─────────────────────────────────────────────────── */}
+      <header className="relative px-[var(--gutter)] pb-[clamp(48px,6vw,88px)] pt-[clamp(120px,14vw,184px)]">
+        <div className="grid grid-cols-1 items-end gap-y-10 md:grid-cols-12 md:gap-x-10">
+          <div className="min-w-0 md:col-span-7 lg:col-span-8">
+            <MaskLines
+              as="h1"
+              lines={['Resources']}
+              className="t-display text-[clamp(48px,9.5vw,176px)] leading-[0.95] text-ink"
+            />
+          </div>
 
-      <section className="px-[var(--gutter)] pb-[clamp(96px,14vw,200px)]">
-        <div className="mx-auto max-w-[1200px]">
-          {!isEmptyLibrary && (
-            <div className="flex flex-col gap-5">
-              <SearchField
-                value={query}
-                onChange={setQuery}
-                placeholder="Search notes, models, datasets…"
-                label="Search resources"
-                className="max-w-xl"
-              />
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <ChipRow>
-                  {CATEGORIES.map((c) => (
-                    <Chip
-                      key={c}
-                      active={category === c}
-                      onClick={() => setCategory(c)}
-                    >
-                      {c}
-                    </Chip>
-                  ))}
-                </ChipRow>
-                <ChipRow label="Level">
-                  {LEVELS.map((l) => (
-                    <Chip
-                      key={l.id}
-                      active={level === l.id}
-                      onClick={() => setLevel(l.id)}
-                    >
-                      {l.label}
-                    </Chip>
-                  ))}
-                </ChipRow>
+          <div className="min-w-0 md:col-span-5 lg:col-span-4">
+            <p className="t-body max-w-[34rem] text-graphite">
+              Free learning material curated by Amartya. The best courses, playlists, reading and
+              tools we could find, grouped by type and topic.
+            </p>
+            <p className="mt-3 text-[15px] leading-relaxed text-ink">Everything here is free to use.</p>
+          </div>
+        </div>
+      </header>
+
+      {/* ── Library ──────────────────────────────────────────────── */}
+      <section aria-label="Resource library" className="px-[var(--gutter)] pb-[clamp(96px,14vw,200px)]">
+        <div
+          role="search"
+          aria-label="Filter resources"
+          className="grid grid-cols-1 items-end gap-x-[clamp(16px,3vw,40px)] gap-y-6 sm:grid-cols-2 md:grid-cols-12"
+        >
+          <div className="min-w-0 sm:col-span-2 md:col-span-12 lg:col-span-4">
+            <label htmlFor={`${uid}-search`} className="block text-[13px] leading-snug text-mute">
+              Search resources
+            </label>
+            <input
+              id={`${uid}-search`}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Valuation, Shiller, India…"
+              autoComplete="off"
+              className="block min-h-[48px] w-full rounded-none border-0 border-b border-line bg-transparent px-0 py-3 text-[16px] text-ink transition-[border-color,box-shadow] duration-300 placeholder:text-mute-2 hover:border-ink/40 focus:border-green focus:shadow-[0_1px_0_0_var(--color-green)] focus:outline-none"
+            />
+          </div>
+          <Select
+            id={`${uid}-type`}
+            label="Type"
+            value={kind}
+            options={kindOptions}
+            onChange={(v) => setKind(v as KindFilter)}
+            className="min-w-0 md:col-span-4 lg:col-span-3"
+          />
+          <Select
+            id={`${uid}-topic`}
+            label="Topic"
+            value={topic}
+            options={topicOptions}
+            onChange={setTopic}
+            className="min-w-0 md:col-span-4 lg:col-span-3"
+          />
+          <Select
+            id={`${uid}-level`}
+            label="Level"
+            value={level}
+            options={levelOptions}
+            onChange={(v) => setLevel(v as LevelFilter)}
+            className="min-w-0 sm:col-span-2 md:col-span-4 lg:col-span-2"
+          />
+        </div>
+
+        {!isDefault && filtered.length > 0 && (
+          <div className="flex min-h-[44px] items-center justify-end pt-3">
+            <button type="button" className={`${quietButton} text-[13px]`} onClick={clearFilters}>
+              Clear filters
+            </button>
+          </div>
+        )}
+        <p className="sr-only" aria-live="polite">
+          {countText} shown
+        </p>
+
+        <div className="mt-[clamp(40px,5vw,72px)] flex flex-col gap-[clamp(72px,9vw,140px)]">
+          {filtered.length === 0 ? (
+            <div className="py-[clamp(40px,6vw,96px)]">
+              <h2 className="t-display text-[clamp(28px,3.2vw,48px)] leading-[1.05] text-ink">
+                Nothing matches those filters.
+              </h2>
+              <p className="t-body mt-4 max-w-[34rem] text-graphite">
+                Try a broader word, another topic, or a different type or level.
+              </p>
+              <div className="mt-6">
+                <button type="button" className={quietButton} onClick={clearFilters}>
+                  Clear filters
+                </button>
               </div>
             </div>
-          )}
-
-          <div className={isEmptyLibrary ? '' : 'mt-12'} data-reveal-group>
-            {isEmptyLibrary ? (
-              <EmptyState
-                mark="ledger"
-                title="The library is being built."
-                body="We're organising study decks, statement models, valuation templates and reading lists. Join the community to get them as soon as they land."
-              >
-                <Button href={siteConfig.contacts.whatsappCommunityUrl} size="md">
-                  Join the community
-                </Button>
-              </EmptyState>
-            ) : filtered.length > 0 ? (
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {filtered.map((item) => (
-                  <Card
-                    key={item.id}
-                    as="article"
-                    interactive
-                    className="flex flex-col p-7"
-                    data-reveal
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge>
-                        <TypeIcon type={item.type} />
-                        {item.category}
-                      </Badge>
-                      <Badge variant={item.level === 'advanced' ? 'brand' : 'accent'}>
-                        {item.level}
-                      </Badge>
-                    </div>
-
-                    <h2 className="t-display mt-5 text-[clamp(22px,2vw,28px)] leading-[1.1] text-ink">
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-inherit transition-colors duration-300 hover:text-green"
-                      >
-                        {item.title}
-                      </a>
-                    </h2>
-
-                    <p className="mt-2.5 text-[15px] leading-relaxed text-graphite">
-                      {item.description}
-                    </p>
-
-                    {item.tags.length > 0 && (
-                      <p className="t-label mt-5 text-mute">
-                        {item.tags.join(' · ')}
-                      </p>
-                    )}
-
-                    <div className="mt-auto pt-6">
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="link-under group inline-flex items-center gap-1.5 text-[14px] font-medium text-ink transition-colors hover:text-green"
-                      >
-                        Open resource
-                        <ArrowUpRight
-                          className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                          aria-hidden="true"
-                        />
-                        <span className="sr-only">(opens in new tab)</span>
-                      </a>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                mark="sparkline"
-                title="Nothing matches that search."
-                body="Try a different word, or clear the filters to see the whole library."
-              >
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => {
-                    setQuery('');
-                    setCategory('All');
-                    setLevel('all');
-                  }}
+          ) : (
+            <>
+              {featured.length > 0 && (
+                <Group
+                  id={`${uid}-start`}
+                  title="Start here"
+                  blurb="New to finance? Begin with these, then branch out by type below."
                 >
-                  Clear filters
-                </Button>
-              </EmptyState>
-            )}
-          </div>
+                  {featured.map((item) => (
+                    <ResourceCard key={item.id} item={item} />
+                  ))}
+                </Group>
+              )}
+              {groups.map((g) => (
+                <Group key={g.id} id={`${uid}-${g.id}`} title={g.plural} blurb={g.blurb}>
+                  {g.items.map((item) => (
+                    <ResourceCard key={item.id} item={item} />
+                  ))}
+                </Group>
+              ))}
+            </>
+          )}
         </div>
       </section>
     </>

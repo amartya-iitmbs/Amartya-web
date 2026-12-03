@@ -1,39 +1,77 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { SEO } from '@/lib/seo';
-import { eventsData } from '@/content/events';
-import { statsData } from '@/content/stats';
-import { getRegistration } from '@/lib/registration';
+import { adminRequest } from './adminApi';
+import { AdminConsole } from './AdminConsole';
 
 /**
  * Super-Admin route (/admin).
  * Reachable solely via direct URL entry — zero links or buttons point here.
- * Runs locally without any dashboard backend. Renders outside RootLayout.
+ * The key is checked on the server (api/admin.ts against ADMIN_KEY); the
+ * browser only ever holds an HttpOnly session cookie. Renders outside RootLayout.
+ * Once unlocked, <AdminConsole> edits events, resources and site settings.
  */
+
+type AuthState = 'checking' | 'locked' | 'unlocked';
+
 export default function AdminPage() {
   const [passkey, setPasskey] = useState('');
-  const [unlocked, setUnlocked] = useState(false);
+  const [auth, setAuth] = useState<AuthState>('checking');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const unlocked = auth === 'unlocked';
 
-  const localReg = getRegistration();
+  // Resume an existing session (cookie) on load
+  useEffect(() => {
+    let alive = true;
+    adminRequest('GET')
+      .then((r) => {
+        if (!alive) return;
+        if (r.status === 503) setError(r.error ?? 'Admin access is not configured on the server.');
+        setAuth(r.authenticated ? 'unlocked' : 'locked');
+      })
+      .catch(() => alive && setAuth('locked'));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-  const handleUnlock = (e: React.FormEvent) => {
-    e.preventDefault();
-    const expected = import.meta.env.VITE_SUPERADMIN_KEY || 'amartya-admin';
-    if (passkey.trim() === expected) {
-      setUnlocked(true);
-      setError('');
-    } else {
-      setError('Invalid super-admin key.');
-    }
+  const lock = async () => {
+    await adminRequest('DELETE').catch(() => undefined);
+    setPasskey('');
+    setAuth('locked');
   };
 
-  const stats = [
-    { label: 'Events in Catalog', value: String(eventsData.length) },
-    { label: 'Active Members', value: statsData.items[0]?.value ?? '260+' },
-    { label: 'Local Registration', value: localReg ? '1' : '0' },
-  ];
+  // A save/delete answered 401: the cookie expired, so go back to the passkey screen.
+  const expire = (message: string) => {
+    setPasskey('');
+    setError(message);
+    setAuth('locked');
+  };
+
+  const handleUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passkey.trim()) {
+      setError('Enter the super-admin key.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const r = await adminRequest('POST', { key: passkey.trim() });
+      if (r.ok && r.authenticated) {
+        setPasskey('');
+        setAuth('unlocked');
+      } else {
+        setError(r.error ?? 'That key is not correct.');
+      }
+    } catch {
+      setError('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="tex-grain min-h-screen bg-white text-ink">
@@ -43,8 +81,12 @@ export default function AdminPage() {
         noindex={true}
       />
 
-      <div className="relative z-10 px-[var(--gutter)] pt-[clamp(96px,12vw,140px)] pb-20">
-        <div className="mx-auto max-w-4xl">
+      <div
+        className={`relative z-10 px-[var(--gutter)] pb-20 ${
+          unlocked ? 'pt-[clamp(28px,5vw,64px)]' : 'pt-[clamp(96px,12vw,140px)]'
+        }`}
+      >
+        <div className={`mx-auto ${unlocked ? 'max-w-[1360px]' : 'max-w-4xl'}`}>
           {!unlocked ? (
             <div className="mx-auto max-w-md border-y border-line py-12">
               <p className="t-label flex items-center gap-3 text-mute">
@@ -55,7 +97,7 @@ export default function AdminPage() {
                 Super <em>Admin</em>
               </h1>
               <p className="t-body mt-4 text-graphite">
-                Direct route access only. Enter your passkey to view local society state.
+                Enter the super-admin key. It is checked on the server and never stored in this page.
               </p>
               <form onSubmit={handleUnlock} className="mt-10 space-y-6">
                 <div>
@@ -78,66 +120,13 @@ export default function AdminPage() {
                     {error}
                   </p>
                 )}
-                <Button type="submit" className="w-full">
-                  Authenticate
+                <Button type="submit" className="w-full" disabled={busy || auth === 'checking'}>
+                  {busy ? 'Checking…' : 'Unlock'}
                 </Button>
               </form>
             </div>
           ) : (
-            <div className="space-y-14">
-              <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-8">
-                <div>
-                  <p className="t-label text-green">Console</p>
-                  <h1 className="t-display mt-4 text-[clamp(40px,6vw,72px)]">
-                    Super Admin <em>Console</em>
-                  </h1>
-                  <p className="t-label mt-4 text-mute">
-                    Static catalog overview · Local browser state
-                  </p>
-                </div>
-                <Button variant="outline" size="sm" onClick={() => setUnlocked(false)}>
-                  Lock
-                </Button>
-              </div>
-
-              <dl className="grid grid-cols-1 border-y border-line sm:grid-cols-3">
-                {stats.map((s, i) => (
-                  <div
-                    key={s.label}
-                    className={`py-8 sm:px-8 ${i > 0 ? 'border-t border-line sm:border-t-0 sm:border-l' : ''} ${i === 0 ? 'sm:pl-0' : ''}`}
-                  >
-                    <dt className="t-label text-mute">
-                      <span className="text-green">({String(i + 1).padStart(2, '0')})</span> {s.label}
-                    </dt>
-                    <dd className="t-display mt-4 text-[clamp(44px,5vw,64px)] tabular-nums">
-                      {s.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-
-              <section aria-labelledby="admin-events-heading">
-                <h2 id="admin-events-heading" className="t-display text-[clamp(28px,3.2vw,40px)]">
-                  Events <em>Registry</em>
-                </h2>
-                <ul className="mt-6 border-b border-line" role="list">
-                  {eventsData.map((ev) => (
-                    <li
-                      key={ev.slug}
-                      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line py-4"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-[15px] font-medium text-ink">{ev.title}</p>
-                        <p className="mt-0.5 font-mono text-[12px] text-mute [overflow-wrap:anywhere]">
-                          {ev.slug} · {ev.startDate}
-                        </p>
-                      </div>
-                      <span className="t-label text-green">{ev.kind}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </div>
+            <AdminConsole onLock={() => void lock()} onExpired={expire} />
           )}
         </div>
       </div>

@@ -4,6 +4,7 @@ import { siteConfig } from '@/config/site';
 import { getNavRoutes } from '@/config/routes';
 import { smoothScrollTo } from '@/lib/animations';
 import { AmartyaLogo } from '@/components/ui/AmartyaLogo';
+import { useContacts } from '@/lib/content';
 
 const linkCls = 'link-sweep text-[15px] text-ink transition-colors duration-300 hover:text-green';
 
@@ -28,6 +29,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
 }
 
 export function Footer() {
+  const contacts = useContacts();
   const year = new Date().getFullYear();
   const { pathname } = useLocation();
   const navRoutes = getNavRoutes();
@@ -68,25 +70,25 @@ export function Footer() {
 
             <Column title="Connect">
               <li>
-                <a href={`mailto:${siteConfig.contacts.email}`} className={`${linkCls} [overflow-wrap:anywhere]`}>
+                <a href={`mailto:${contacts.email}`} className={`${linkCls} [overflow-wrap:anywhere]`}>
                   Email us
                 </a>
               </li>
               <li>
-                <ExternalLink href={siteConfig.contacts.instagramUrl}>Instagram</ExternalLink>
+                <ExternalLink href={contacts.instagramUrl}>Instagram</ExternalLink>
               </li>
               <li>
-                <ExternalLink href={siteConfig.contacts.whatsappCommunityUrl}>WhatsApp</ExternalLink>
+                <ExternalLink href={contacts.whatsappCommunityUrl}>WhatsApp</ExternalLink>
               </li>
             </Column>
 
             <Column title="Society">
               <li className="text-[15px] text-graphite">Official finance society, IIT Madras BS</li>
               <li>
-                <ExternalLink href={siteConfig.contacts.iitmBsProgramUrl}>IITM BS programme</ExternalLink>
+                <ExternalLink href={contacts.iitmBsProgramUrl}>IITM BS programme</ExternalLink>
               </li>
               <li>
-                <a href={`mailto:${siteConfig.contacts.societyEmail}`} className={linkCls}>
+                <a href={`mailto:${contacts.societyEmail}`} className={linkCls}>
                   Collaborate
                 </a>
               </li>

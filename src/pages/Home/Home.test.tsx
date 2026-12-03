@@ -32,6 +32,7 @@ describe('HomePage', () => {
       'philosophy',
       'domains',
       'events',
+      'resources-teaser',
       'community',
       'join',
     ]);
