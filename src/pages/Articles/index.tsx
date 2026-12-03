@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { Container } from '@/components/layout/Container';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip, ChipRow } from '@/components/ui/Chip';
@@ -62,8 +61,8 @@ export default function ArticlesPage() {
         intro="Research notes, explainers and commentary written by Amartya members."
       />
 
-      <Container as="section">
-        <div className="pb-24 md:pb-32 -mt-8">
+      <section className="px-[var(--gutter)] pb-[clamp(96px,14vw,200px)]">
+        <div className="mx-auto max-w-[1200px]">
           {!isEmptyLibrary && (
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <ChipRow>
@@ -108,13 +107,13 @@ export default function ArticlesPage() {
                 </Button>
               </EmptyState>
             ) : articles.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {articles.map((article) => (
                   <Card
                     key={article.slug}
                     as="article"
                     interactive
-                    className="flex flex-col p-6"
+                    className="flex flex-col p-7"
                     data-reveal
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -123,33 +122,33 @@ export default function ArticlesPage() {
                       </Badge>
                       <time
                         dateTime={article.publishedAt}
-                        className="text-[13px] text-subtle-ink"
+                        className="t-label text-mute"
                       >
                         {formatDate(article.publishedAt)}
                       </time>
                     </div>
 
-                    <h2 className="mt-4 font-display text-[1.25rem] leading-snug text-default">
+                    <h2 className="t-display mt-5 text-[clamp(22px,2vw,28px)] leading-[1.1] text-ink">
                       <a
                         href={article.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="no-underline text-inherit hover:text-teal-700"
+                        className="text-inherit transition-colors duration-300 hover:text-green"
                       >
                         {article.title}
                       </a>
                     </h2>
 
-                    <p className="mt-1.5 text-[14px] text-teal-700">
+                    <p className="mt-2 text-[13.5px] text-green">
                       {article.author}
                     </p>
 
-                    <p className="mt-3 text-[15px] leading-relaxed text-muted">
+                    <p className="mt-3 text-[15px] leading-relaxed text-graphite">
                       {article.summary}
                     </p>
 
                     {article.tags.length > 0 && (
-                      <p className="mt-4 text-[13px] text-subtle-ink">
+                      <p className="t-label mt-5 text-mute">
                         {article.tags.join(' · ')}
                       </p>
                     )}
@@ -159,7 +158,7 @@ export default function ArticlesPage() {
                         href={article.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group inline-flex items-center gap-1.5 text-[14px] font-medium text-link hover:text-teal-500"
+                        className="link-under group inline-flex items-center gap-1.5 text-[14px] font-medium text-ink transition-colors hover:text-green"
                       >
                         Read on {PLATFORM_LABELS[article.platform]}
                         <ArrowUpRight
@@ -192,7 +191,7 @@ export default function ArticlesPage() {
             )}
           </div>
         </div>
-      </Container>
+      </section>
     </>
   );
 }

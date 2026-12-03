@@ -8,24 +8,24 @@ export interface ChipProps {
   count?: number;
 }
 
-/** Pill filter control. Neutral by design — the orange accent stays on actions. */
+/** Hairline filter toggle. Ink when active; green is kept for hover/focus. */
 export function Chip({ active = false, onClick, children, count }: ChipProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-[14px] font-medium transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+      className={`inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 text-[13px] font-medium tracking-[-0.005em] transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green ${
         active
-          ? 'border-ink-900 bg-ink-900 text-white'
-          : 'border-hairline bg-paper text-muted hover:border-teal-500/50 hover:text-default'
+          ? 'border-ink bg-ink text-white'
+          : 'border-line bg-transparent text-graphite hover:border-green hover:text-green'
       }`}
     >
       {children}
       {typeof count === 'number' && (
         <span
-          className={`text-[12px] tabular-nums ${
-            active ? 'text-white/70' : 'text-subtle-ink'
+          className={`font-mono text-[11px] tabular-nums ${
+            active ? 'text-white/70' : 'text-mute'
           }`}
         >
           {count}
@@ -44,10 +44,8 @@ export function ChipRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {label && (
-        <span className="shrink-0 pr-1 text-[14px] text-subtle-ink">{label}</span>
-      )}
+    <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {label && <span className="t-label shrink-0 pr-2 text-mute">{label}</span>}
       {children}
     </div>
   );

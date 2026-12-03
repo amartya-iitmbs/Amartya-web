@@ -12,24 +12,29 @@ describe('HomePage', () => {
     );
 
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent('From curiosity to value');
+    expect(heading).toHaveTextContent('Where Wealth Becomes Wisdom');
 
     expect(
       screen.getByText(/student-led finance society of the IIT\s*Madras BS\s*Degree/i)
     ).toBeInTheDocument();
   });
 
-  it('renders What we do 4 pillars', () => {
-    render(
+  it('renders every home section in story order', () => {
+    const { container } = render(
       <BrowserRouter>
         <HomePage />
       </BrowserRouter>
     );
 
-    expect(screen.getByText('Research & analysis')).toBeInTheDocument();
-    expect(screen.getByText('Learning & skill building')).toBeInTheDocument();
-    expect(screen.getByText('Events & competitions')).toBeInTheDocument();
-    expect(screen.getByText('Community & collaboration')).toBeInTheDocument();
+    const ids = Array.from(container.querySelectorAll('section[id]')).map((s) => s.id);
+    expect(ids).toEqual([
+      'top',
+      'philosophy',
+      'domains',
+      'events',
+      'community',
+      'join',
+    ]);
   });
 
   it('gates the community links behind the join form', () => {

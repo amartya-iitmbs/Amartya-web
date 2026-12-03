@@ -8,7 +8,7 @@ export interface SearchFieldProps {
   className?: string;
 }
 
-/** Pill search bar, after the reference's rounded search control. */
+/** Hairline pill search control; the rule turns green on focus. */
 export function SearchField({
   value,
   onChange,
@@ -19,7 +19,8 @@ export function SearchField({
   return (
     <div className={`relative w-full ${className}`}>
       <Search
-        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle-ink"
+        className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mute"
+        strokeWidth={1.5}
         aria-hidden="true"
       />
       <input
@@ -28,14 +29,14 @@ export function SearchField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={label}
-        className="w-full rounded-full border border-hairline bg-paper py-2 pl-10 pr-9 text-[13.5px] text-default shadow-[0_1px_2px_rgb(11_46_51_/_0.05)] transition-colors placeholder:text-subtle-ink focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-focus/30 [&::-webkit-search-cancel-button]:hidden"
+        className="min-h-[46px] w-full rounded-full border border-line bg-white py-2.5 pl-11 pr-11 text-[14px] text-ink transition-colors duration-300 placeholder:text-mute-2 hover:border-ink/40 focus:border-green focus:outline-none focus:ring-1 focus:ring-green [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange('')}
           aria-label="Clear search"
-          className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-subtle-ink transition-colors hover:bg-mist hover:text-default cursor-pointer"
+          className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-mute transition-colors hover:bg-paper-2 hover:text-ink"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

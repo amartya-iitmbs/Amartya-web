@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import type { EventStatus, EventKind } from '@/content/events';
 
+/* Hairline mono pills — the ledger's small data marks. */
 const pillBase =
-  'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium leading-none';
+  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.16em] leading-none whitespace-nowrap';
 
 export interface StatusBadgeProps {
   status: EventStatus;
@@ -12,18 +13,18 @@ export interface StatusBadgeProps {
 export function StatusBadge({ status, className = '' }: StatusBadgeProps) {
   const map: Record<EventStatus, { style: string; dot: string; label: string }> = {
     upcoming: {
-      style: 'bg-mint-100 border border-teal-500/30 text-teal-700',
-      dot: 'bg-teal-700',
+      style: 'border-green/35 bg-mint text-green',
+      dot: 'bg-green',
       label: 'Upcoming',
     },
     live: {
-      style: 'bg-brand/20 border border-brand text-orange-700',
-      dot: 'bg-orange-700 animate-pulse',
+      style: 'border-green bg-green text-white',
+      dot: 'bg-white animate-pulse',
       label: 'Live now',
     },
     past: {
-      style: 'bg-mist border border-hairline text-muted',
-      dot: 'bg-subtle-ink',
+      style: 'border-line bg-transparent text-mute',
+      dot: 'bg-mute-2',
       label: 'Past',
     },
   };
@@ -31,7 +32,7 @@ export function StatusBadge({ status, className = '' }: StatusBadgeProps) {
 
   return (
     <span className={`${pillBase} ${s.style} ${className}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} aria-hidden="true" />
+      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden="true" />
       {s.label}
     </span>
   );
@@ -54,9 +55,7 @@ export function KindBadge({ kind, className = '' }: KindBadgeProps) {
   const display = kind in kindLabels ? kindLabels[kind as EventKind] : kind;
 
   return (
-    <span
-      className={`${pillBase} bg-paper border border-hairline text-muted ${className}`}
-    >
+    <span className={`${pillBase} border-line bg-transparent text-graphite ${className}`}>
       {display}
     </span>
   );
@@ -74,9 +73,9 @@ export function Badge({
   className = '',
 }: GenericBadgeProps) {
   const variants = {
-    subtle: 'bg-paper border border-hairline text-muted',
-    accent: 'bg-mint-100 border border-teal-500/30 text-teal-700',
-    brand: 'bg-brand/15 border border-brand/40 text-orange-700',
+    subtle: 'border-line bg-transparent text-graphite',
+    accent: 'border-green/30 bg-mint text-green',
+    brand: 'border-ink bg-ink text-white',
   };
 
   return (

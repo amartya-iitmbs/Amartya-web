@@ -39,8 +39,8 @@ export const eventsData: AmartyaEvent[] = [
     title: 'Winter Finance Bootcamp',
     kind: 'bootcamp',
     summary: 'A comprehensive introduction to finance for IITM BS students.',
-    startDate: '2026-01-02',
-    endDate: '2026-02-05',
+    startDate: '2025-01-02',
+    endDate: '2025-02-05',
     mode: 'online',
     banner: {
       src: '/assets/images/wfb_hero-section.png',

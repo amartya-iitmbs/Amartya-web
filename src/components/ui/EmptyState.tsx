@@ -8,7 +8,7 @@ export interface EmptyStateProps {
   children?: ReactNode;
 }
 
-/** Shared empty / no-results panel. An empty screen is an invitation to act. */
+/** Editorial "blank page in the ledger": hairline disc + display title. */
 export function EmptyState({
   mark = 'sparkline',
   title,
@@ -17,20 +17,16 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className="mx-auto max-w-[36rem] rounded-[1.75rem] border border-hairline bg-paper/90 px-7 py-12 text-center shadow-[0_18px_50px_-24px_rgb(11_46_51_/_0.18)] sm:px-10"
+      className="mx-auto max-w-[40rem] border-y border-line px-2 py-[clamp(56px,8vw,96px)] text-center"
       data-reveal
     >
-      <span className="mx-auto mb-6 block h-14 w-14 overflow-hidden rounded-2xl">
-        <FinanceMark kind={mark} className="h-full w-full" />
+      <span className="disc mx-auto mb-8 flex h-24 w-24 items-center justify-center">
+        <FinanceMark kind={mark} className="h-12 w-12" />
       </span>
-      <h2 className="font-display text-[1.5rem] sm:text-[1.75rem] leading-snug text-default">
-        {title}
-      </h2>
-      <p className="mx-auto mt-3 max-w-[38ch] text-[15px] leading-relaxed text-muted">
-        {body}
-      </p>
+      <h2 className="t-display text-[clamp(28px,3.2vw,48px)] text-ink">{title}</h2>
+      <p className="t-body mx-auto mt-4 max-w-[34rem] text-graphite">{body}</p>
       {children && (
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
           {children}
         </div>
       )}

@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
 import { ArrowUpRight, FileText, Video, Database, Code2, Link2 } from 'lucide-react';
-import { Container } from '@/components/layout/Container';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip, ChipRow } from '@/components/ui/Chip';
@@ -36,7 +35,7 @@ const LEVELS: { id: 'all' | ResourceLevel; label: string }[] = [
 ];
 
 function TypeIcon({ type }: { type: ResourceType }) {
-  const cls = 'h-3.5 w-3.5 text-teal-700';
+  const cls = 'h-3.5 w-3.5 text-green';
   switch (type) {
     case 'video':
       return <Video className={cls} aria-hidden="true" />;
@@ -88,8 +87,8 @@ export default function ResourcesPage() {
         intro="Free learning material curated by Amartya — notes, models, datasets and reading, organised by topic and level."
       />
 
-      <Container as="section">
-        <div className="pb-24 md:pb-32 -mt-8">
+      <section className="px-[var(--gutter)] pb-[clamp(96px,14vw,200px)]">
+        <div className="mx-auto max-w-[1200px]">
           {!isEmptyLibrary && (
             <div className="flex flex-col gap-5">
               <SearchField
@@ -138,13 +137,13 @@ export default function ResourcesPage() {
                 </Button>
               </EmptyState>
             ) : filtered.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {filtered.map((item) => (
                   <Card
                     key={item.id}
                     as="article"
                     interactive
-                    className="flex flex-col p-6"
+                    className="flex flex-col p-7"
                     data-reveal
                   >
                     <div className="flex flex-wrap items-center gap-2">
@@ -157,23 +156,23 @@ export default function ResourcesPage() {
                       </Badge>
                     </div>
 
-                    <h2 className="mt-4 font-display text-[1.25rem] leading-snug text-default">
+                    <h2 className="t-display mt-5 text-[clamp(22px,2vw,28px)] leading-[1.1] text-ink">
                       <a
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="no-underline text-inherit hover:text-teal-700"
+                        className="text-inherit transition-colors duration-300 hover:text-green"
                       >
                         {item.title}
                       </a>
                     </h2>
 
-                    <p className="mt-2.5 text-[15px] leading-relaxed text-muted">
+                    <p className="mt-2.5 text-[15px] leading-relaxed text-graphite">
                       {item.description}
                     </p>
 
                     {item.tags.length > 0 && (
-                      <p className="mt-4 text-[13px] text-subtle-ink">
+                      <p className="t-label mt-5 text-mute">
                         {item.tags.join(' · ')}
                       </p>
                     )}
@@ -183,7 +182,7 @@ export default function ResourcesPage() {
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group inline-flex items-center gap-1.5 text-[14px] font-medium text-link hover:text-teal-500"
+                        className="link-under group inline-flex items-center gap-1.5 text-[14px] font-medium text-ink transition-colors hover:text-green"
                       >
                         Open resource
                         <ArrowUpRight
@@ -217,7 +216,7 @@ export default function ResourcesPage() {
             )}
           </div>
         </div>
-      </Container>
+      </section>
     </>
   );
 }

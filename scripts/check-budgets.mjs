@@ -41,7 +41,8 @@ for (const file of assetFiles) {
       file.startsWith('Articles-') ||
       file.startsWith('Resources-') ||
       file.startsWith('Events-') ||
-      file.startsWith('IitmBs-') ||
+      file.startsWith('Admin-') ||
+      file.startsWith('index-Admin') ||
       file.startsWith('NotFound-');
 
     if (!isLazyOtherPage) {

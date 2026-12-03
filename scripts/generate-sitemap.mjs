@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE_URL = 'https://amartya.iitmbs.org';
-const launchRoutesEnv = process.env.VITE_LAUNCH_ROUTES || 'home,events,iitm-bs,articles,resources';
+const launchRoutesEnv = process.env.VITE_LAUNCH_ROUTES || 'home,events,articles,resources';
 const activeIds = launchRoutesEnv
   .split(',')
   .map((s) => s.trim().toLowerCase());
@@ -11,7 +11,6 @@ const activeIds = launchRoutesEnv
 const routeDefinitions = [
   { id: 'home', path: '/', changefreq: 'weekly', priority: '1.0' },
   { id: 'events', path: '/events', changefreq: 'weekly', priority: '0.9' },
-  { id: 'iitm-bs', path: '/bs-corner', changefreq: 'weekly', priority: '0.9' },
   { id: 'articles', path: '/articles', changefreq: 'weekly', priority: '0.8' },
   { id: 'resources', path: '/resources', changefreq: 'monthly', priority: '0.8' },
 ];

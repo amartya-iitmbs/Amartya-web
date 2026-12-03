@@ -1,4 +1,18 @@
 import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+let pluginRegistered = false;
+function ensureScrollTrigger(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  if (!pluginRegistered) {
+    gsap.registerPlugin(ScrollTrigger);
+    pluginRegistered = true;
+  }
+  return true;
+}
 
 let lenisInstance: Lenis | null = null;
 
@@ -7,50 +21,72 @@ export function getLenis(): Lenis | null {
   return lenisInstance;
 }
 
+/** Check whether reduced motion is active or we are inside a headless/test env without matchMedia. */
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /**
- * Smooth scrolling (Lenis). Gives the page its weighted, premium scroll feel.
- * Disabled entirely under prefers-reduced-motion, where native scrolling is used.
+ * Smooth scrolling (Lenis) synchronized with GSAP ScrollTrigger.
+ * Gives the site weighted, cinematic scroll inertia across all Three Worlds.
+ * Disabled cleanly under prefers-reduced-motion.
  */
 export function initSmoothScroll(): () => void {
   if (typeof window === 'undefined') return () => {};
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (prefersReducedMotion()) {
     return () => {};
   }
 
+  const hasST = ensureScrollTrigger();
   lenisInstance?.destroy();
 
   lenisInstance = new Lenis({
-    duration: 1.15,
-    // expo-out: fast start, long glide
-    easing: (t: number) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
+    lerp: 0.075,
     orientation: 'vertical',
     gestureOrientation: 'vertical',
     smoothWheel: true,
-    wheelMultiplier: 1,
-    touchMultiplier: 1.6,
+    wheelMultiplier: 0.9,
+    touchMultiplier: 1.4,
     syncTouch: false,
   });
 
-  let rafId = 0;
-  const raf = (time: number) => {
-    lenisInstance?.raf(time);
-    rafId = requestAnimationFrame(raf);
+  const onLenisScroll = () => {
+    if (hasST) ScrollTrigger.update();
   };
-  rafId = requestAnimationFrame(raf);
+  lenisInstance.on('scroll', onLenisScroll);
+
+  const updateTicker = (time: number) => {
+    lenisInstance?.raf(time * 1000);
+  };
+
+  gsap.ticker.add(updateTicker);
+  gsap.ticker.lagSmoothing(0);
+
+  let refreshTimer = 0;
+  if (hasST) {
+    refreshTimer = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 160);
+  }
 
   return () => {
-    cancelAnimationFrame(rafId);
+    if (refreshTimer) window.clearTimeout(refreshTimer);
+    gsap.ticker.remove(updateTicker);
+    lenisInstance?.off('scroll', onLenisScroll);
     lenisInstance?.destroy();
     lenisInstance = null;
   };
 }
 
-/** Scroll to an element or offset, routed through Lenis when it is active. */
-export function smoothScrollTo(target: string | number, offset = -72) {
+/** Scroll to an element or offset, routed through Lenis when active. */
+export function smoothScrollTo(target: string | number, offset = -76) {
   const lenis = getLenis();
   if (lenis) {
-    lenis.scrollTo(target, { offset, duration: 1.2 });
+    lenis.scrollTo(target, { offset, duration: 1.35 });
     return;
   }
   if (typeof target === 'number') {
@@ -60,28 +96,24 @@ export function smoothScrollTo(target: string | number, offset = -72) {
   document.querySelector(target)?.scrollIntoView({ behavior: 'smooth' });
 }
 
-const STAGGER_STEP = 0.09; // seconds between siblings
+const STAGGER_STEP = 0.085;
 
 /**
- * Staggered scroll reveal.
- *
- * - `data-reveal` on an element reveals it (optionally `data-reveal="fade|scale|left|right"`).
- * - `data-reveal-delay="0.2"` sets an explicit delay in seconds.
- * - `data-reveal-group` on a parent auto-staggers its direct `[data-reveal]` children,
- *   so content arrives one piece at a time instead of all at once.
+ * Staggered scroll reveal system for `[data-reveal]`, `[data-reveal-group]`,
+ * and `[data-image-reveal]`. Works across all routes including lazy-loaded pages.
  */
 export function initScrollReveal(): () => void {
   if (typeof window === 'undefined') return () => {};
 
   const reduced =
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    typeof IntersectionObserver === 'undefined';
+    prefersReducedMotion() || typeof IntersectionObserver === 'undefined';
 
-  /** Give every element in a stagger group its position in that group. */
+  const revealSelectors = '[data-reveal], [data-image-reveal]';
+
   const indexGroups = () => {
     document.querySelectorAll<HTMLElement>('[data-reveal-group]').forEach((group) => {
       const children = Array.from(
-        group.querySelectorAll<HTMLElement>('[data-reveal]')
+        group.querySelectorAll<HTMLElement>(revealSelectors)
       ).filter((child) => child.closest('[data-reveal-group]') === group);
       children.forEach((child, i) => {
         if (!child.dataset.revealDelay) {
@@ -94,7 +126,7 @@ export function initScrollReveal(): () => void {
   if (reduced) {
     const showAll = () =>
       document
-        .querySelectorAll<HTMLElement>('[data-reveal]:not(.is-revealed)')
+        .querySelectorAll<HTMLElement>(`${revealSelectors}:not(.is-revealed)`)
         .forEach((el) => el.classList.add('is-revealed'));
     showAll();
     const mo = new MutationObserver(showAll);
@@ -107,8 +139,6 @@ export function initScrollReveal(): () => void {
       entries.forEach((entry) => {
         const el = entry.target as HTMLElement;
 
-        // Anything already scrolled past (deep link, reload at an offset, a fast
-        // jump) must not stay invisible: show it at once, with no entrance.
         if (!entry.isIntersecting) {
           if (entry.boundingClientRect.top < 0) {
             el.style.transition = 'none';
@@ -129,27 +159,25 @@ export function initScrollReveal(): () => void {
         if (delay > 0) el.style.transitionDelay = `${delay}s`;
         el.classList.add('is-revealed');
 
-        // Drop the hint once the transition has run so repaints stay cheap.
         window.setTimeout(
           () => {
             el.style.willChange = 'auto';
           },
-          (delay + 1) * 1000
+          (delay + 1.1) * 1000
         );
 
         obs.unobserve(el);
       });
     },
-    { rootMargin: '0px 0px -10% 0px', threshold: 0.08 }
+    { rootMargin: '0px 0px -8% 0px', threshold: 0.06 }
   );
 
-  // Only now is it safe for CSS to hide anything: the script is running.
   document.documentElement.classList.add('reveal-ready');
 
   const register = () => {
     indexGroups();
     document
-      .querySelectorAll<HTMLElement>('[data-reveal]:not(.is-revealed)')
+      .querySelectorAll<HTMLElement>(`${revealSelectors}:not(.is-revealed)`)
       .forEach((el) => {
         if (el.dataset.revealBound) return;
         el.dataset.revealBound = '1';
@@ -159,20 +187,16 @@ export function initScrollReveal(): () => void {
 
   register();
 
-  // Safety net: if IntersectionObserver never delivers (throttled rendering, a
-  // background tab, an unusual browser), show everything rather than leave the
-  // page blank.
   const failsafe = window.setInterval(() => {
     document
-      .querySelectorAll<HTMLElement>('[data-reveal]:not(.is-revealed)')
+      .querySelectorAll<HTMLElement>(`${revealSelectors}:not(.is-revealed)`)
       .forEach((el) => {
-        if (el.getBoundingClientRect().top < window.innerHeight * 1.1) {
+        if (el.getBoundingClientRect().top < window.innerHeight * 1.15) {
           el.classList.add('is-revealed');
         }
       });
-  }, 1200);
+  }, 1000);
 
-  // Pages are lazy-loaded, so content often appears after this runs. Watch for it.
   const mutation = new MutationObserver(() => register());
   mutation.observe(document.body, { childList: true, subtree: true });
 
@@ -182,3 +206,26 @@ export function initScrollReveal(): () => void {
     observer.disconnect();
   };
 }
+
+/**
+ * GSAP ScrollTrigger helper for parallax depth, masked headline lines,
+ * and scrubbed world-progress listeners inside a React container ref.
+ */
+export function createScrollScope(
+  root: HTMLElement,
+  setup: (ctx: { gsap: typeof gsap; ScrollTrigger: typeof ScrollTrigger }) => void
+): () => void {
+  if (!ensureScrollTrigger() || prefersReducedMotion()) {
+    return () => {};
+  }
+
+  const ctx = gsap.context(() => {
+    setup({ gsap, ScrollTrigger });
+  }, root);
+
+  return () => {
+    ctx.revert();
+  };
+}
+
+export { gsap, ScrollTrigger };

@@ -1,11 +1,3 @@
-/**
- * FinanceMark — a small, flat, drawn-in-code graphic language for the site.
- *
- * These are NOT decorative blobs or icon-in-a-tinted-square tells: each is a
- * finance object (a candlestick column, a sparkline, a ledger grid, a yield
- * curve) drawn once in the brand's real colours, used large and with intent.
- * They stay crisp at any size and add almost nothing to the bundle.
- */
 export type FinanceMarkKind = 'candles' | 'sparkline' | 'ledger' | 'curve';
 
 export interface FinanceMarkProps {
@@ -14,15 +6,15 @@ export interface FinanceMarkProps {
   title?: string;
 }
 
-const INK = 'var(--c-ink)';
-const ORANGE = 'var(--c-orange)';
-const TEAL = 'var(--c-teal-dark)';
-const MINT = 'var(--c-mint)';
-
+/**
+ * Engraved hairline finance marks. Strokes use `currentColor` (ink by
+ * default) on a transparent ground; the single green mark is the accent.
+ */
 export function FinanceMark({ kind, className = '', title }: FinanceMarkProps) {
   const common = {
     className,
     viewBox: '0 0 120 120',
+    fill: 'none',
     role: title ? ('img' as const) : undefined,
     'aria-hidden': title ? undefined : true,
     xmlns: 'http://www.w3.org/2000/svg',
@@ -33,51 +25,56 @@ export function FinanceMark({ kind, className = '', title }: FinanceMarkProps) {
       return (
         <svg {...common}>
           {title && <title>{title}</title>}
-          <rect x="0" y="0" width="120" height="120" fill={MINT} />
-          {/* wicks */}
-          <g stroke={INK} strokeWidth="2">
-            <line x1="26" y1="30" x2="26" y2="92" />
-            <line x1="52" y1="22" x2="52" y2="78" />
-            <line x1="78" y1="40" x2="78" y2="100" />
-            <line x1="104" y1="18" x2="104" y2="70" />
+          <g stroke="currentColor" strokeWidth="1.1" strokeLinecap="round">
+            <line x1="26" y1="28" x2="26" y2="44" />
+            <line x1="26" y1="76" x2="26" y2="92" />
+            <line x1="52" y1="22" x2="52" y2="82" />
+            <line x1="78" y1="38" x2="78" y2="54" />
+            <line x1="78" y1="82" x2="78" y2="98" />
+            <line x1="100" y1="18" x2="100" y2="74" />
           </g>
-          {/* bodies */}
-          <rect x="18" y="44" width="16" height="34" fill={TEAL} />
-          <rect x="44" y="34" width="16" height="30" fill={ORANGE} />
-          <rect x="70" y="56" width="16" height="30" fill={TEAL} />
-          <rect x="96" y="30" width="16" height="26" fill={ORANGE} />
+          <rect x="20" y="44" width="12" height="32" stroke="currentColor" strokeWidth="1.1" />
+          <rect x="46" y="34" width="12" height="30" className="fill-green" />
+          <rect x="72" y="54" width="12" height="28" stroke="currentColor" strokeWidth="1.1" />
+          <rect x="94" y="30" width="12" height="26" fill="currentColor" />
         </svg>
       );
     case 'sparkline':
       return (
         <svg {...common}>
           {title && <title>{title}</title>}
-          <rect x="0" y="0" width="120" height="120" fill={MINT} />
+          <circle cx="60" cy="60" r="44" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1" />
+          <circle cx="60" cy="60" r="36" stroke="currentColor" strokeOpacity="0.1" strokeWidth="1" strokeDasharray="1 3" />
           <polyline
-            points="8,86 28,72 44,80 62,48 80,58 100,24 112,34"
-            fill="none"
-            stroke={TEAL}
-            strokeWidth="4"
+            points="12,84 32,70 48,78 66,46 82,56 100,26 110,34"
+            stroke="currentColor"
+            strokeWidth="1.4"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
-          <circle cx="100" cy="24" r="6" fill={ORANGE} />
+          <circle cx="100" cy="26" r="3.5" className="fill-green" />
         </svg>
       );
     case 'ledger':
       return (
         <svg {...common}>
           {title && <title>{title}</title>}
-          <rect x="0" y="0" width="120" height="120" fill={MINT} />
-          <g fill={INK}>
-            <rect x="16" y="24" width="52" height="7" />
-            <rect x="16" y="44" width="72" height="7" />
-            <rect x="16" y="64" width="40" height="7" />
-            <rect x="16" y="84" width="60" height="7" />
+          <g stroke="currentColor" strokeOpacity="0.16" strokeWidth="1">
+            <line x1="12" y1="36" x2="108" y2="36" />
+            <line x1="12" y1="56" x2="108" y2="56" />
+            <line x1="12" y1="76" x2="108" y2="76" />
+            <line x1="12" y1="96" x2="108" y2="96" />
+            <line x1="86" y1="18" x2="86" y2="104" />
           </g>
-          <g fill={ORANGE}>
-            <rect x="92" y="44" width="12" height="7" />
-            <rect x="64" y="64" width="12" height="7" />
+          <g stroke="currentColor" strokeWidth="1.25" strokeLinecap="round">
+            <line x1="18" y1="30" x2="64" y2="30" />
+            <line x1="18" y1="50" x2="76" y2="50" />
+            <line x1="18" y1="70" x2="52" y2="70" />
+            <line x1="18" y1="90" x2="68" y2="90" />
+          </g>
+          <g className="stroke-green" strokeWidth="1.5" strokeLinecap="round">
+            <line x1="92" y1="50" x2="102" y2="50" />
+            <line x1="92" y1="70" x2="100" y2="70" />
           </g>
         </svg>
       );
@@ -85,18 +82,17 @@ export function FinanceMark({ kind, className = '', title }: FinanceMarkProps) {
       return (
         <svg {...common}>
           {title && <title>{title}</title>}
-          <rect x="0" y="0" width="120" height="120" fill={MINT} />
+          <g stroke="currentColor" strokeOpacity="0.35" strokeWidth="1">
+            <line x1="14" y1="94" x2="106" y2="94" />
+            <line x1="14" y1="94" x2="14" y2="22" />
+          </g>
           <path
-            d="M10 96 C 40 96, 56 40, 110 26"
-            fill="none"
-            stroke={ORANGE}
-            strokeWidth="4"
+            d="M14 94 C 42 94, 58 38, 106 26"
+            stroke="currentColor"
+            strokeWidth="1.4"
             strokeLinecap="round"
           />
-          <g stroke={INK} strokeWidth="2" opacity="0.5">
-            <line x1="10" y1="96" x2="110" y2="96" />
-            <line x1="10" y1="96" x2="10" y2="20" />
-          </g>
+          <circle cx="106" cy="26" r="3.5" className="fill-green" />
         </svg>
       );
   }

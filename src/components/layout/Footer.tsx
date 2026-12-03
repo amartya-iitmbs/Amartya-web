@@ -1,132 +1,117 @@
-import { Link } from 'react-router';
-import { Mail, MessageCircle, ArrowUpRight } from 'lucide-react';
-import { InstagramIcon } from '@/components/ui/Icons';
-import { Container } from './Container';
+import type { ReactNode } from 'react';
+import { Link, useLocation } from 'react-router';
 import { siteConfig } from '@/config/site';
-import { getLiveRoutes, isRouteLive } from '@/config/routes';
+import { getNavRoutes } from '@/config/routes';
+import { smoothScrollTo } from '@/lib/animations';
+import { AmartyaLogo } from '@/components/ui/AmartyaLogo';
+
+const linkCls = 'link-sweep text-[15px] text-ink transition-colors duration-300 hover:text-green';
+
+function Column({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div data-reveal>
+      <h3 className="text-[13px] text-mute">{title}</h3>
+      <ul className="mt-4 space-y-4 sm:space-y-2.5" role="list">
+        {children}
+      </ul>
+    </div>
+  );
+}
+
+function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={linkCls}>
+      {children}
+      <span className="sr-only"> (opens in new tab)</span>
+    </a>
+  );
+}
 
 export function Footer() {
-  const currentYear = new Date().getFullYear();
-  const liveRoutes = getLiveRoutes();
-  const isDashboardEnabled = isRouteLive('dashboard');
+  const year = new Date().getFullYear();
+  const { pathname } = useLocation();
+  const navRoutes = getNavRoutes();
+
+  const joinLink =
+    pathname === '/' ? (
+      <button type="button" onClick={() => smoothScrollTo('#join', -20)} className={`${linkCls} cursor-pointer`}>
+        Join the society
+      </button>
+    ) : (
+      <Link to="/#join" className={linkCls}>
+        Join the society
+      </Link>
+    );
 
   return (
-    <footer
-      id="contact"
-      className="bg-inverse text-white border-t border-ink-600/30 pt-12 pb-8 mt-auto"
-      aria-labelledby="footer-contact-heading"
-    >
-      <Container>
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 pb-10 border-b border-ink-600/40">
-          {/* Identity & About Column */}
-          <div className="md:col-span-5 flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <img
-                src="/favicon.svg"
-                alt="Amartya Finance Society"
-                width="36"
-                height="36"
-                className="w-9 h-9 rounded-lg shrink-0 object-contain bg-white shadow-xs"
-              />
-              <span className="font-display font-bold text-xl tracking-tight text-white">
-                {siteConfig.shortName}
-              </span>
-            </div>
-            <p className="text-mint-100 text-sm font-medium">
-              {siteConfig.eyebrow}
-            </p>
-            <p className="text-gray-300 text-sm max-w-sm leading-relaxed mt-1">
-              Reach out for collaborations, speaker sessions, recruitment updates, or resource contributions.
+    <footer id="contact" className="tex-grain relative overflow-hidden border-t border-line px-[var(--gutter)] pt-[clamp(64px,8vw,112px)]">
+      <div className="relative z-10 mx-auto max-w-[1200px]">
+        <div className="grid gap-12 md:grid-cols-12" data-reveal-group>
+          <div className="md:col-span-5" data-reveal>
+            <AmartyaLogo className="h-10 w-10" />
+            <p className="mt-6 max-w-[22rem] font-display text-[clamp(24px,2.4vw,32px)] font-light leading-[1.2] tracking-[-0.02em] text-ink">
+              Learning finance together, across the IIT Madras BS Degree.
             </p>
           </div>
 
-          {/* Contact Details Column */}
-          <div className="md:col-span-4 flex flex-col gap-3">
-            <h2
-              id="footer-contact-heading"
-              className="text-white font-display tracking-wide uppercase text-xs text-mint-100 font-semibold"
-            >
-              Contact Us
-            </h2>
-            <ul className="space-y-2 text-sm" role="list">
-              <li>
-                <a
-                  href={`mailto:${siteConfig.contacts.email}`}
-                  className="inline-flex items-center gap-2 text-orange-500 hover:text-apricot-300 transition-colors focus-visible:ring-2 focus-visible:ring-mint-100 rounded-sm"
-                >
-                  <Mail className="w-4 h-4 shrink-0 text-mint-100" aria-hidden="true" />
-                  <span>{siteConfig.contacts.email}</span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href={siteConfig.contacts.instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-orange-500 hover:text-apricot-300 transition-colors focus-visible:ring-2 focus-visible:ring-mint-100 rounded-sm"
-                >
-                  <InstagramIcon className="w-4 h-4 shrink-0 text-mint-100" />
-                  <span>Instagram: {siteConfig.contacts.instagramHandle}</span>
-                  <span className="sr-only">(opens in new tab)</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
-                </a>
-              </li>
-              <li>
-                <a
-                  href={siteConfig.contacts.whatsappCommunityUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-orange-500 hover:text-apricot-300 transition-colors focus-visible:ring-2 focus-visible:ring-mint-100 rounded-sm"
-                >
-                  <MessageCircle className="w-4 h-4 shrink-0 text-mint-100" aria-hidden="true" />
-                  <span>Community: Join WhatsApp Community</span>
-                  <span className="sr-only">(opens in new tab)</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Site Navigation Links Column */}
-          <div className="md:col-span-3 flex flex-col gap-3">
-            <h3 className="text-white text-xs font-semibold font-display tracking-wide uppercase text-mint-100">
-              Navigation
-            </h3>
-            <ul className="space-y-2 text-sm" role="list">
-              {liveRoutes.map((route) => (
-                <li key={route.id}>
-                  <Link
-                    to={route.path}
-                    className="text-mint-100 hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-mint-100 rounded-sm inline-block py-0.5"
-                  >
-                    {route.label}
+          <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 md:col-span-7">
+            <Column title="Navigate">
+              {navRoutes.map((r) => (
+                <li key={r.id}>
+                  <Link to={r.path} className={linkCls}>
+                    {r.label}
                   </Link>
                 </li>
               ))}
-              {isDashboardEnabled && (
-                <li>
-                  <Link
-                    to="/dashboard"
-                    className="text-mint-100 hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-mint-100 rounded-sm inline-block py-0.5"
-                  >
-                    Team Login
-                  </Link>
-                </li>
-              )}
-            </ul>
+              <li>{joinLink}</li>
+            </Column>
+
+            <Column title="Connect">
+              <li>
+                <a href={`mailto:${siteConfig.contacts.email}`} className={`${linkCls} [overflow-wrap:anywhere]`}>
+                  Email us
+                </a>
+              </li>
+              <li>
+                <ExternalLink href={siteConfig.contacts.instagramUrl}>Instagram</ExternalLink>
+              </li>
+              <li>
+                <ExternalLink href={siteConfig.contacts.whatsappCommunityUrl}>WhatsApp</ExternalLink>
+              </li>
+            </Column>
+
+            <Column title="Society">
+              <li className="text-[15px] text-graphite">Official finance society, IIT Madras BS</li>
+              <li>
+                <ExternalLink href={siteConfig.contacts.iitmBsProgramUrl}>IITM BS programme</ExternalLink>
+              </li>
+              <li>
+                <a href={`mailto:${siteConfig.contacts.societyEmail}`} className={linkCls}>
+                  Collaborate
+                </a>
+              </li>
+            </Column>
           </div>
         </div>
 
-        {/* Bottom Bar: Copyright & Sign-off */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-mint-100/90">
-          <p>
-            © {currentYear} Amartya Finance Society. All rights reserved.
-          </p>
-          <p className="font-medium text-mint-100">
-            {siteConfig.signoff}
-          </p>
+        <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line py-6 text-[13px] text-mute">
+          <p>© {year} {siteConfig.name}</p>
+          <button
+            type="button"
+            onClick={() => smoothScrollTo(0)}
+            className="link-sweep cursor-pointer text-mute hover:text-ink"
+          >
+            Back to top
+          </button>
         </div>
-      </Container>
+      </div>
+
+      <p
+        aria-hidden="true"
+        className="t-display pointer-events-none -mb-[0.2em] select-none text-center text-[12vw] leading-[0.8] text-ink/[0.06]"
+      >
+        AMARTYA
+      </p>
     </footer>
   );
 }

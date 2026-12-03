@@ -7,7 +7,6 @@ type ButtonSize = 'sm' | 'md' | 'lg';
 interface BaseProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Fully rounded instead of the 16px rounded-rect. */
   pill?: boolean;
   className?: string;
   children?: ReactNode;
@@ -35,42 +34,39 @@ export type ButtonProps =
   | ButtonAsLinkProps
   | ButtonAsRouterLinkProps;
 
-/**
- * The primary button carries the signature "lifted from below" inset edge:
- * a solid darker lip under the fill, which compresses on press.
- */
+/* Ledger & Ink: ink is the default action, green answers on hover.
+   `inverse` is for use on dark (bg-ink) sections. */
 const variantClasses: Record<ButtonVariant, string> = {
-  primary:
-    'bg-brand text-on-brand font-semibold shadow-[inset_0_-4px_0_0_var(--color-orange-700),0_1px_2px_rgb(11_46_51_/_0.08),0_4px_10px_-2px_rgb(11_46_51_/_0.10)] hover:bg-orange-400 active:translate-y-[2px] active:shadow-[inset_0_-1px_0_0_var(--color-orange-700),0_1px_2px_rgb(11_46_51_/_0.08)]',
+  primary: 'bg-ink text-white border border-ink hover:bg-green hover:border-green',
   secondary:
-    'bg-paper text-default font-medium border border-hairline shadow-[0_1px_2px_rgb(11_46_51_/_0.05),0_4px_10px_-4px_rgb(11_46_51_/_0.08)] hover:border-teal-500/50 hover:text-teal-700 active:translate-y-[1px]',
+    'bg-paper-2 text-ink border border-line hover:border-ink hover:bg-white',
   outline:
-    'bg-transparent text-default font-medium border border-hairline hover:bg-mist hover:border-teal-500/40 active:translate-y-[1px]',
-  ghost: 'bg-transparent text-muted font-medium hover:text-default hover:bg-mist',
+    'bg-transparent text-ink border border-ink/25 hover:border-ink hover:bg-ink hover:text-white',
+  ghost: 'bg-transparent text-graphite border border-transparent hover:text-ink hover:bg-paper-2',
   inverse:
-    'bg-paper text-default font-semibold shadow-[0_1px_2px_rgb(0_0_0_/_0.08),0_6px_16px_-6px_rgb(0_0_0_/_0.25)] hover:bg-mint-100 active:translate-y-[1px]',
+    'bg-white text-ink border border-white hover:bg-green hover:border-green hover:text-white',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'min-h-[40px] px-4 py-2 text-sm',
-  md: 'min-h-[44px] px-5 py-2.5 text-[15px]',
-  lg: 'min-h-[52px] px-7 py-3 text-[17px]',
+  sm: 'min-h-[40px] px-5 py-2 text-[12.5px]',
+  md: 'min-h-[46px] px-6 py-2.5 text-[13px]',
+  lg: 'min-h-[52px] px-8 py-3 text-[14px]',
 };
 
 const baseClass =
-  'inline-flex items-center justify-center gap-2 cursor-pointer text-center no-underline select-none transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50 disabled:pointer-events-none disabled:active:translate-y-0';
+  'inline-flex items-center justify-center gap-2.5 cursor-pointer text-center font-medium tracking-[0.02em] no-underline select-none transition-colors duration-500 ease-[var(--ease-editorial)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-green disabled:opacity-45 disabled:pointer-events-none';
 
 export function Button(props: ButtonProps) {
   const {
     variant = 'primary',
     size = 'md',
-    pill = false,
+    pill = true,
     className = '',
     children,
     ...rest
   } = props;
 
-  const shape = pill ? 'rounded-full' : 'rounded-2xl';
+  const shape = pill ? 'rounded-full' : 'rounded-[4px]';
   const combinedClass = `${baseClass} ${shape} ${variantClasses[variant]} ${sizeClasses[size]} ${className}`;
 
   if ('to' in props && props.to) {

@@ -2,17 +2,15 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { RootLayout } from '@/components/layout/RootLayout';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
-import { AuthProvider } from '@/lib/auth';
+import { Preloader } from '@/components/fx/Preloader';
 
-// Lazy-loaded pages for code-splitting
+const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+
 const HomePage = lazy(() => import('@/pages/Home'));
 const EventsPage = lazy(() => import('@/pages/Events'));
-const IitmBsPage = lazy(() => import('@/pages/IitmBs'));
 const NotFoundPage = lazy(() => import('@/pages/NotFound'));
-const ContactPage = lazy(() => import('@/pages/Contact'));
-const ContactTopicPage = lazy(() => import('@/pages/Contact/TopicPage'));
+const AdminPage = lazy(() => import('@/pages/Admin'));
 
-// Conditional imports for hidden pages to ensure dead-code elimination in production bundle
 const ArticlesPage = __LAUNCH_ARTICLES__
   ? lazy(() => import('@/pages/Articles'))
   : null;
@@ -21,35 +19,20 @@ const ResourcesPage = __LAUNCH_RESOURCES__
   ? lazy(() => import('@/pages/Resources'))
   : null;
 
-const DashboardPage = __LAUNCH_DASHBOARD__
-  ? lazy(() => import('@/pages/Dashboard'))
-  : null;
-
 export function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
+      {/* Opening sequence sits outside Suspense so it covers lazy loading */}
+      {!isAdminPath && <Preloader />}
       <Suspense fallback={<PageSkeleton />}>
         <Routes>
-          {/* The dashboard is an app area with its own shell — outside RootLayout. */}
-          {DashboardPage ? (
-            <Route path="/dashboard/*" element={<DashboardPage />} />
-          ) : (
-            <Route path="/dashboard/*" element={<NotFoundPage />} />
-          )}
+          {/* Super-admin route — no buttons or links anywhere on the site */}
+          <Route path="/admin/*" element={<AdminPage />} />
 
           <Route path="/" element={<RootLayout />}>
-            {/* Live routes */}
             <Route index element={<HomePage />} />
             <Route path="events" element={<EventsPage />} />
-            <Route path="bs-corner" element={<IitmBsPage />} />
-            <Route path="iitm-bs" element={<IitmBsPage />} />
-            <Route path="iitm-bs-side" element={<IitmBsPage />} />
 
-            <Route path="contact" element={<ContactPage />} />
-            <Route path="contact/:topic" element={<ContactTopicPage />} />
-
-            {/* Launch-gated routes (render 404 if hidden) */}
             {ArticlesPage ? (
               <Route path="articles" element={<ArticlesPage />} />
             ) : (
@@ -62,12 +45,10 @@ export function App() {
               <Route path="resources" element={<NotFoundPage />} />
             )}
 
-            {/* Catch-all 404 */}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
       </Suspense>
-      </AuthProvider>
     </BrowserRouter>
   );
 }

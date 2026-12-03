@@ -45,10 +45,10 @@ export const quickLinks: QuickLink[] = [
     isPending: true, // [TODO: GitHub repo URL — owner to provide]
   },
   {
-    id: 'iitm-bs',
-    label: 'BS Corner',
-    description: 'Official student portal login and degree academic resources',
-    url: '/bs-corner',
+    id: 'resources',
+    label: 'Resources Hub',
+    description: 'Curated finance guides, datasets, and references',
+    url: '/resources',
     isExternal: false,
     isPending: false,
   },

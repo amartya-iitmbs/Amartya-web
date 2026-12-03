@@ -1,45 +1,44 @@
 import type { ReactNode } from 'react';
-import { Container } from '@/components/layout/Container';
+import { MaskLines } from '@/components/fx/primitives';
 
 export interface PageHeaderProps {
   title: string;
   intro: string;
   /** Optional row below the intro (pills, counts, a single action). */
   children?: ReactNode;
+  /** Optional mono meta label shown above the title. */
+  eyebrow?: string;
 }
 
 /**
- * Page masthead. Carries the same sky gradient as the home hero and fades to
- * transparent, so the page reads as one continuous surface with no divider.
- *
- * Deliberately NOT position:relative. A positioned masthead paints above the
- * static page content that follows and is pulled up under it (`-mt-*`), so the
- * header's padding box swallowed clicks on the top of the filter controls
- * beneath it. Left static, the later content paints on top and stays clickable.
+ * Light editorial masthead. Transparent background so the global brush
+ * reveal shows through. Left static (no positioning / stacking context) so
+ * pulled-up toolbars (`-mt-8`) below it remain directly clickable.
+ * Top padding clears the fixed header.
  */
-export function PageHeader({ title, intro, children }: PageHeaderProps) {
+export function PageHeader({ title, intro, children, eyebrow }: PageHeaderProps) {
   return (
-    <section
-      className="w-screen ml-[calc(50%-50vw)]"
-      style={{ background: 'var(--bg-sky)' }}
-    >
-      <Container>
-        {/* No scroll-reveal here: the masthead is above the fold and is the page's
-            identity, so it must paint immediately rather than fade in after the
-            body (which made the title appear last on navigation). */}
-        <div className="mx-auto max-w-[42rem] pt-16 pb-20 sm:pt-20 sm:pb-24 text-center">
-          <h1
-            className="font-display font-normal text-default leading-[1.03] tracking-[-0.025em]"
-            style={{ fontSize: 'clamp(2rem, 4vw, 3.25rem)' }}
-          >
-            {title}
-          </h1>
-          <p className="mx-auto mt-5 max-w-[34rem] text-[16px] sm:text-[18px] leading-[1.55] text-muted">
+    <section className="px-[var(--gutter)] pt-[clamp(120px,14vw,184px)] pb-[clamp(56px,7vw,96px)]">
+      <div className="mx-auto max-w-[1200px]">
+        <p data-reveal="fade" className="t-label flex items-center gap-3 text-mute">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-green" />
+          <span>{eyebrow ?? 'Amartya Finance Society'}</span>
+          <span aria-hidden="true" className="h-px w-8 bg-current opacity-50" />
+          <span>IITM BS</span>
+        </p>
+        <MaskLines
+          as="h1"
+          lines={[title]}
+          className="t-display mt-6 text-[clamp(48px,9vw,148px)] text-ink"
+        />
+        <div className="mt-8 grid gap-8 md:grid-cols-12 md:items-end">
+          <p data-reveal className="t-body max-w-[34rem] text-graphite md:col-span-7">
             {intro}
           </p>
-          {children && <div className="mt-7">{children}</div>}
+          {children && <div className="md:col-span-5 md:justify-self-end">{children}</div>}
         </div>
-      </Container>
+        <div data-reveal="rule" className="mt-[clamp(40px,5vw,72px)] h-px w-full bg-line" />
+      </div>
     </section>
   );
 }

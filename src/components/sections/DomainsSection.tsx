@@ -1,0 +1,631 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { BookOpenText, ChartCandlestick, ChartPie, Landmark, QrCode, Sigma, type LucideIcon } from 'lucide-react';
+import { Disc, MaskLines } from '@/components/fx/primitives';
+import { createScrollScope, gsap, prefersReducedMotion } from '@/lib/animations';
+
+/* ─────────────────────────────────────────────────────────────────────
+   Our Domains — a wheel of six coins (after davincii.com's carousel).
+   Only the top arc of a large wheel is visible; the selected coin sits
+   at top-centre and its neighbours wait lower down the rim. Prev/Next,
+   arrow keys, Home/End, clicking a coin, or dragging the wheel turn it;
+   coins counter-rotate so they stay upright. The name, one line and tags
+   sit inside the curve and swap as soon as the wheel starts to move.
+   ───────────────────────────────────────────────────────────────────── */
+
+interface Domain {
+  slug: string;
+  name: string;
+  display: ReactNode;
+  line: string;
+  tags: string[];
+  Icon: LucideIcon;
+}
+
+const DOMAINS: Domain[] = [
+  {
+    slug: 'markets',
+    name: 'Financial Markets',
+    display: (
+      <>
+        Financial <em>Markets</em>
+      </>
+    ),
+    line: 'How prices are discovered across equities, debt, currencies and commodities.',
+    tags: ['Equity & Derivatives', 'Microstructure', 'Technical Analysis'],
+    Icon: ChartCandlestick,
+  },
+  {
+    slug: 'portfolio',
+    name: 'Investment & Portfolio Management',
+    display: (
+      <>
+        Investment &amp; <em>Portfolio</em> Management
+      </>
+    ),
+    line: 'Building portfolios that compound patiently through every market cycle.',
+    tags: ['Asset Allocation', 'Valuation', 'Risk'],
+    Icon: ChartPie,
+  },
+  {
+    slug: 'quant',
+    name: 'Quantitative Finance',
+    display: (
+      <>
+        <em>Quantitative</em> Finance
+      </>
+    ),
+    line: 'Mathematics, statistics and code, tested honestly against market data.',
+    tags: ['Derivatives Pricing', 'Algo Trading', 'Statistics'],
+    Icon: Sigma,
+  },
+  {
+    slug: 'research',
+    name: 'Financial Research',
+    display: (
+      <>
+        Financial <em>Research</em>
+      </>
+    ),
+    line: 'Reading the annual report, building the model, writing the thesis.',
+    tags: ['Equity Research', 'Modelling', 'Sector Studies'],
+    Icon: BookOpenText,
+  },
+  {
+    slug: 'fintech',
+    name: 'FinTech & Innovation',
+    display: (
+      <>
+        FinTech &amp; <em>Innovation</em>
+      </>
+    ),
+    line: 'From UPI rails to blockchain: the technology rewriting how money moves.',
+    tags: ['Digital Payments', 'Blockchain', 'AI in Finance'],
+    Icon: QrCode,
+  },
+  {
+    slug: 'policy',
+    name: 'Economics & Policy',
+    display: (
+      <>
+        Economics &amp; <em>Policy</em>
+      </>
+    ),
+    line: 'Monetary and fiscal choices, from RBI rate decisions to the Union Budget.',
+    tags: ['Monetary Policy', 'Union Budget', 'Macro'],
+    Icon: Landmark,
+  },
+];
+
+const N = DOMAINS.length;
+const STEP = 360 / N;
+const DURATION = 0.9;
+const EASE = 'power3.inOut';
+const SMALL = 0.62;
+const DIM = 0.35;
+const RIM_R = 78;
+const RIM_LEN = Number((2 * Math.PI * RIM_R - 2).toFixed(2));
+const SHAPES = ['path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse']
+  .map((t) => `.dm-icon ${t}`)
+  .join(', ');
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const wrap = (i: number) => ((i % N) + N) % N;
+
+/* ── Geometry ──────────────────────────────────────────────────────── */
+
+interface Box {
+  w: number;
+  vw: number;
+  vh: number;
+}
+
+/** Track the stage width and viewport size (no layout reads during render). */
+function useBox(ref: RefObject<HTMLElement | null>): Box {
+  const [box, setBox] = useState<Box>({ w: 1200, vw: 1440, vh: 900 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0;
+    const measure = () => {
+      const w = el.clientWidth;
+      if (!w) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      setBox((b) => (b.w === w && b.vw === vw && b.vh === vh ? b : { w, vw, vh }));
+    };
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measure);
+    };
+    schedule();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener('resize', schedule);
+    };
+  }, [ref]);
+  return box;
+}
+
+function layout({ w, vw, vh }: Box) {
+  const mobile = w < 640;
+  const coin = mobile ? 150 : Math.round(clamp(Math.min(vw * 0.16, vh * 0.26), 120, 210));
+  const small = coin * SMALL;
+  const R = Math.round(mobile ? Math.max(220, w * 0.66) : clamp(w * 0.44, coin * 2.8, 620));
+  /** y of the wheel's top point = centre of the active coin. */
+  const top = Math.round(coin / 2 + 8);
+  /** Neighbours sit 60° down the rim: R·(1 − cos 60°) = R/2 lower. */
+  const height = Math.round(top + R / 2 + small / 2 + 44);
+  const infoTop = Math.round(top + coin / 2 + (mobile ? 20 : 26));
+  const infoW = mobile
+    ? Math.min(w - 40, 300)
+    : Math.round(clamp(2 * (R * Math.sin(Math.PI / 3) - small / 2) - 72, 300, 620));
+  const icon = Math.round(coin * 0.34);
+  return { coin, R, top, height, infoTop, infoW, icon };
+}
+
+/* ── Icon stroke draw-in ───────────────────────────────────────────── */
+
+function iconShapes(coin: HTMLElement | null | undefined): SVGGeometryElement[] {
+  if (!coin) return [];
+  return Array.from(coin.querySelectorAll<SVGGeometryElement>(SHAPES)).filter(
+    (s) => typeof s.getTotalLength === 'function',
+  );
+}
+
+function shapeLength(s: SVGGeometryElement) {
+  try {
+    return Math.ceil(s.getTotalLength()) + 1;
+  } catch {
+    return 0;
+  }
+}
+
+function resetIcon(coin: HTMLElement | null | undefined) {
+  const shapes = iconShapes(coin);
+  if (!shapes.length) return;
+  gsap.killTweensOf(shapes);
+  gsap.set(shapes, { clearProps: 'strokeDasharray,strokeDashoffset' });
+}
+
+function hideIcon(coin: HTMLElement | null | undefined) {
+  iconShapes(coin).forEach((s) => {
+    const len = shapeLength(s);
+    if (len) gsap.set(s, { strokeDasharray: len, strokeDashoffset: len });
+  });
+}
+
+function drawIcon(coin: HTMLElement | null | undefined, delay = 0.2) {
+  const shapes = iconShapes(coin);
+  if (!shapes.length) return;
+  gsap.killTweensOf(shapes);
+  if (prefersReducedMotion()) {
+    gsap.set(shapes, { clearProps: 'strokeDasharray,strokeDashoffset' });
+    return;
+  }
+  shapes.forEach((s, k) => {
+    const len = shapeLength(s);
+    if (!len) return;
+    gsap.fromTo(
+      s,
+      { strokeDasharray: len, strokeDashoffset: len },
+      {
+        strokeDashoffset: 0,
+        duration: 1.1,
+        ease: 'power2.inOut',
+        delay: delay + k * 0.08,
+        onComplete: () => {
+          gsap.set(s, { clearProps: 'strokeDasharray,strokeDashoffset' });
+        },
+      },
+    );
+  });
+}
+
+/* ── Coin ──────────────────────────────────────────────────────────── */
+
+function CoinFace({ domain, index, iconSize, active }: { domain: Domain; index: number; iconSize: number; active: boolean }) {
+  const pathId = `dm-rim-${domain.slug}`;
+  const unit = `${domain.name.toUpperCase()} · ${pad(index + 1)} · `;
+  const reps = Math.max(1, Math.round(76 / unit.length));
+  const { Icon } = domain;
+  return (
+    <>
+      <svg
+        viewBox="0 0 200 200"
+        className="absolute inset-0 h-full w-full overflow-visible"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+      >
+        <defs>
+          <path
+            id={pathId}
+            d={`M100,100 m0,-${RIM_R} a${RIM_R},${RIM_R} 0 1,1 0,${RIM_R * 2} a${RIM_R},${RIM_R} 0 1,1 0,-${RIM_R * 2}`}
+          />
+        </defs>
+        <g className="dm-rim">
+          <text
+            fill="currentColor"
+            stroke="none"
+            textLength={RIM_LEN}
+            lengthAdjust="spacing"
+            style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: 0 }}
+          >
+            <textPath href={`#${pathId}`}>{unit.repeat(reps)}</textPath>
+          </text>
+        </g>
+        <circle cx="100" cy="100" r="70" strokeWidth={0.6} opacity={0.45} />
+        <circle cx="100" cy="100" r="65" strokeWidth={0.5} opacity={0.35} strokeDasharray="0.8 2.4" />
+      </svg>
+      <span
+        className={`dm-icon absolute inset-0 flex items-center justify-center transition-colors duration-700 ${
+          active ? 'text-green' : 'text-ink'
+        }`}
+      >
+        <Icon size={iconSize} strokeWidth={1} absoluteStrokeWidth aria-hidden="true" focusable="false" />
+      </span>
+    </>
+  );
+}
+
+/* ── Section ───────────────────────────────────────────────────────── */
+
+export function DomainsSection() {
+  const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const wheelRef = useRef<HTMLDivElement>(null);
+  const infoRef = useRef<HTMLDivElement>(null);
+  const coinsRef = useRef<(HTMLDivElement | null)[]>([]);
+  const infoReady = useRef(false);
+  const drag = useRef({ id: -1, x: 0, y: 0, dx: 0, base: 0, dragging: false, moved: false });
+
+  const box = useBox(stageRef);
+  const g = layout(box);
+
+  /** Keep every coin upright: counter-rotate by the wheel's current angle. */
+  const syncCoins = useCallback(() => {
+    const wheel = wheelRef.current;
+    if (!wheel) return;
+    const r = Number(gsap.getProperty(wheel, 'rotation')) || 0;
+    const coins = coinsRef.current.filter((c): c is HTMLDivElement => !!c);
+    gsap.set(coins, { rotation: -r });
+  }, []);
+
+  /** Turn the wheel (shortest way) so coin `index` arrives at top-centre. */
+  const rotateTo = useCallback(
+    (index: number) => {
+      const wheel = wheelRef.current;
+      const i = wrap(index);
+      const prev = activeRef.current;
+      activeRef.current = i;
+      setActive(i);
+      if (!wheel) return;
+
+      const reduced = prefersReducedMotion();
+      const current = Number(gsap.getProperty(wheel, 'rotation')) || 0;
+      const base = -i * STEP;
+      const target = base + 360 * Math.round((current - base) / 360);
+
+      if (reduced) {
+        gsap.killTweensOf(wheel);
+        gsap.set(wheel, { rotation: target });
+        syncCoins();
+      } else {
+        gsap.to(wheel, { rotation: target, duration: DURATION, ease: EASE, overwrite: true, onUpdate: syncCoins });
+      }
+
+      coinsRef.current.forEach((el, k) => {
+        if (!el) return;
+        const vars = { scale: k === i ? 1 : SMALL, opacity: k === i ? 1 : DIM };
+        if (reduced) gsap.set(el, vars);
+        else gsap.to(el, { ...vars, duration: DURATION, ease: EASE, overwrite: 'auto' });
+      });
+
+      if (prev !== i) {
+        resetIcon(coinsRef.current[prev]);
+        drawIcon(coinsRef.current[i], DURATION * 0.45);
+        const rim = coinsRef.current[i]?.querySelector('.dm-rim');
+        if (rim && !reduced) {
+          gsap.fromTo(
+            rim,
+            { rotation: 40, svgOrigin: '100 100' },
+            { rotation: 0, svgOrigin: '100 100', duration: 1.4, ease: 'expo.out', overwrite: 'auto' },
+          );
+        }
+      }
+    },
+    [syncCoins],
+  );
+
+  const go = useCallback((dir: number) => rotateTo(activeRef.current + dir), [rotateTo]);
+
+  /* First paint: place the wheel and dim the neighbours instantly. */
+  useLayoutEffect(() => {
+    const wheel = wheelRef.current;
+    if (wheel) gsap.set(wheel, { rotation: -activeRef.current * STEP });
+    coinsRef.current.forEach((el, k) => {
+      if (!el) return;
+      const on = k === activeRef.current;
+      gsap.set(el, { scale: on ? 1 : SMALL, opacity: on ? 1 : DIM, rotation: activeRef.current * STEP });
+    });
+  }, []);
+
+  /* Text swaps on the same render that starts the rotation; a quick fade softens it. */
+  useLayoutEffect(() => {
+    const el = infoRef.current;
+    if (!el) return;
+    if (!infoReady.current) {
+      infoReady.current = true;
+      return;
+    }
+    if (prefersReducedMotion()) return;
+    gsap.fromTo(
+      el.children,
+      { autoAlpha: 0, y: 8 },
+      { autoAlpha: 1, y: 0, duration: 0.18, ease: 'power2.out', stagger: 0.025, overwrite: true },
+    );
+  }, [active]);
+
+  /* Draw the first icon in when the wheel scrolls into view. */
+  useEffect(() => {
+    const root = sectionRef.current;
+    const stage = stageRef.current;
+    if (!root || !stage) return;
+    return createScrollScope(root, ({ ScrollTrigger }) => {
+      const first = activeRef.current;
+      hideIcon(coinsRef.current[first]);
+      ScrollTrigger.create({
+        trigger: stage,
+        start: 'top 80%',
+        once: true,
+        onEnter: () => {
+          if (activeRef.current === first) drawIcon(coinsRef.current[first], 0.1);
+          else resetIcon(coinsRef.current[first]);
+        },
+      });
+    });
+  }, []);
+
+  /* ── Pointer drag / swipe: the wheel follows the finger, then snaps ── */
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, base: 0, dragging: false, moved: false };
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const wheel = wheelRef.current;
+    if (d.id !== e.pointerId || !wheel) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.dragging) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+        d.dragging = true;
+        d.moved = true;
+        d.base = Number(gsap.getProperty(wheel, 'rotation')) || 0;
+        gsap.killTweensOf(wheel);
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } else if (Math.abs(dy) > 10) {
+        d.id = -1; // vertical intent: leave it to the page scroll
+        return;
+      } else {
+        return;
+      }
+    }
+    d.dx = dx;
+    gsap.set(wheel, { rotation: d.base + (dx * 180) / (Math.PI * g.R) });
+    syncCoins();
+  };
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const wheel = wheelRef.current;
+    if (d.id !== e.pointerId) return;
+    d.id = -1;
+    if (!d.dragging || !wheel) return;
+    d.dragging = false;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    const r = Number(gsap.getProperty(wheel, 'rotation')) || 0;
+    let next = Math.round(-r / STEP);
+    // A short flick still advances one coin.
+    if (wrap(next) === activeRef.current && Math.abs(d.dx) > 36) next += d.dx < 0 ? 1 : -1;
+    rotateTo(next);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const keys: Record<string, () => void> = {
+      ArrowRight: () => go(1),
+      ArrowLeft: () => go(-1),
+      Home: () => rotateTo(0),
+      End: () => rotateTo(N - 1),
+    };
+    const fn = keys[e.key];
+    if (!fn) return;
+    e.preventDefault();
+    fn();
+  };
+
+  const current = DOMAINS[active];
+  const prevDomain = DOMAINS[wrap(active - 1)];
+  const nextDomain = DOMAINS[wrap(active + 1)];
+  const fade = 'linear-gradient(to bottom, #000 calc(100% - 64px), transparent)';
+
+  return (
+    <section
+      ref={sectionRef}
+      id="domains"
+      aria-labelledby="domains-heading"
+      className="relative overflow-x-clip px-[var(--gutter)] py-[clamp(72px,9vw,128px)]"
+    >
+      <div className="mx-auto max-w-[1440px]">
+        {/* Header */}
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+          <MaskLines
+            id="domains-heading"
+            lines={[
+              <>
+                Six lenses on <em>capital</em>
+              </>,
+            ]}
+            className="t-display text-[clamp(40px,6vw,96px)] text-ink lg:col-span-8"
+          />
+          <p data-reveal className="t-body max-w-[30rem] text-graphite lg:col-span-4 lg:justify-self-end lg:pb-3">
+            Six domains, from the trading floor to the policy desk. Start with one; most members cross into several.
+          </p>
+        </div>
+
+        {/* Wheel carousel */}
+        <div
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Domains of study. Use the left and right arrow keys to browse."
+          tabIndex={0}
+          onKeyDown={onKeyDown}
+          className="mt-[clamp(32px,5vw,72px)] rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-8 focus-visible:outline-green"
+        >
+          <div
+            ref={stageRef}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            className="relative cursor-grab touch-pan-y select-none active:cursor-grabbing"
+            style={{ minHeight: g.height }}
+          >
+            {/* The wheel, clipped to its top arc (bleeds into the gutters) */}
+            <div
+              data-reveal="fade"
+              aria-hidden="true"
+              className="absolute inset-y-0 -left-[var(--gutter)] -right-[var(--gutter)] overflow-hidden"
+              style={{ maskImage: fade, WebkitMaskImage: fade }}
+            >
+              <div
+                ref={wheelRef}
+                className="absolute left-1/2 will-change-transform"
+                style={{ top: g.top, width: g.R * 2, height: g.R * 2, marginLeft: -g.R }}
+              >
+                <svg
+                  className="absolute inset-0 h-full w-full overflow-visible"
+                  viewBox={`0 0 ${g.R * 2} ${g.R * 2}`}
+                  fill="none"
+                >
+                  <circle cx={g.R} cy={g.R} r={g.R - 0.5} stroke="rgba(10,12,11,.12)" strokeWidth={1} />
+                  <circle
+                    cx={g.R}
+                    cy={g.R}
+                    r={Math.round(g.R - g.coin * 0.3)}
+                    stroke="rgba(10,12,11,.12)"
+                    strokeWidth={1}
+                    strokeDasharray="2 7"
+                  />
+                </svg>
+                {DOMAINS.map((d, i) => {
+                  const a = (i * STEP * Math.PI) / 180;
+                  return (
+                    <div
+                      key={d.slug}
+                      className="absolute h-0 w-0"
+                      style={{ left: g.R + g.R * Math.sin(a), top: g.R - g.R * Math.cos(a) }}
+                    >
+                      <div
+                        ref={(el) => {
+                          coinsRef.current[i] = el;
+                        }}
+                        data-brush-exclude="circle"
+                        onClick={() => {
+                          if (drag.current.moved) {
+                            drag.current.moved = false;
+                            return;
+                          }
+                          if (i !== activeRef.current) rotateTo(i);
+                        }}
+                        className={`absolute text-ink ${i === active ? '' : 'cursor-pointer'}`}
+                        style={{ width: g.coin, height: g.coin, left: -g.coin / 2, top: -g.coin / 2 }}
+                      >
+                        <Disc className="h-full w-full bg-white">
+                          <CoinFace domain={d} index={i} iconSize={g.icon} active={i === active} />
+                        </Disc>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Info, inside the curve under the active coin */}
+            <div
+              ref={infoRef}
+              aria-live="polite"
+              aria-atomic="true"
+              className="pointer-events-none relative z-10 mx-auto pb-12 text-center"
+              style={{ paddingTop: g.infoTop, maxWidth: g.infoW }}
+            >
+              <p className="sr-only">
+                Domain {active + 1} of {N}
+              </p>
+              <h3 className="t-display text-[clamp(28px,3vw,44px)] text-ink">{current.display}</h3>
+              <p className="t-body mx-auto mt-3 max-w-[30rem] text-graphite">{current.line}</p>
+              <ul className="mt-5 flex flex-wrap justify-center gap-2" aria-label={`${current.name} topics`}>
+                {current.tags.map((t) => (
+                  <li key={t} className="t-label rounded-full border border-line px-3 py-1.5 text-graphite">
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Controls */}
+          <div className="mt-2 flex items-center justify-center gap-6 sm:gap-10">
+            <button
+              type="button"
+              onClick={() => go(-1)}
+              aria-label={`Previous domain: ${prevDomain.name}`}
+              className="group t-label inline-flex min-h-[44px] cursor-pointer items-center gap-3 rounded-sm px-2 text-ink transition-colors duration-500 hover:text-green focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-green"
+            >
+              <span
+                aria-hidden="true"
+                className="inline-block transition-transform duration-500 ease-[var(--ease-editorial)] group-hover:-translate-x-1"
+              >
+                ←
+              </span>
+              <span className="link-sweep">Prev</span>
+            </button>
+            <span className="t-label tabular-nums text-mute" aria-hidden="true">
+              <span className="text-green">{pad(active + 1)}</span> / {pad(N)}
+            </span>
+            <button
+              type="button"
+              onClick={() => go(1)}
+              aria-label={`Next domain: ${nextDomain.name}`}
+              className="group t-label inline-flex min-h-[44px] cursor-pointer items-center gap-3 rounded-sm px-2 text-ink transition-colors duration-500 hover:text-green focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-green"
+            >
+              <span className="link-sweep">Next</span>
+              <span
+                aria-hidden="true"
+                className="inline-block transition-transform duration-500 ease-[var(--ease-editorial)] group-hover:translate-x-1"
+              >
+                →
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
