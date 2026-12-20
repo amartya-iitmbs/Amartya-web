@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { adminEventRows } from '@/pages/Admin/contentRows';
-import { bundledEvents, contactsFromRows, mergeEvents, statsFromRows, type EventRow } from './content';
+import { registrationOpen } from './dates';
+import { adminEventRows } from './editorRows';
+import { bundledEvents, mergeEvents, type EventRow } from './catalog';
+import { contactsFromRows, statsFromRows } from './content';
 
 const oldSeed: EventRow = {
   slug: 'winter-finance-bootcamp-2026', title: 'Winter Finance Bootcamp', kind: 'bootcamp',
@@ -13,6 +15,13 @@ describe('live content reconciliation', () => {
   it('keeps the verified archive when the database is empty or has an older seed', () => {
     expect(mergeEvents([])).toEqual(bundledEvents);
     expect(mergeEvents([oldSeed])).toEqual(bundledEvents);
+  });
+
+  it('keeps an editor save even when the dates match the historical seed', () => {
+    const saved = { ...oldSeed, id: 'db-1', hidden: false, title: 'Edited bootcamp' };
+    expect(mergeEvents([saved]).find(e => e.slug === saved.slug)?.title).toBe(saved.title);
+    expect(adminEventRows([{ ...saved, hidden: true }]).find(e => e.slug === saved.slug))
+      .toMatchObject({ title: saved.title, id: 'db-1', hidden: true, bundled: true });
   });
 
   it('preserves detailed schedules while accepting updates and new slugs', () => {
@@ -50,6 +59,19 @@ describe('live content reconciliation', () => {
     const plain = (list: unknown) => JSON.parse(JSON.stringify(list));
     const bySlug = (list: { slug: string }[]) => Object.fromEntries(list.map((e) => [e.slug, { featured: false, ...e }]));
     expect(plain(bySlug(fromDatabase))).toEqual(plain(bySlug(bundledEvents)));
+  });
+
+  it('keeps the file deadline only for the corresponding dated registration', () => {
+    const entry = {
+      ...bundledEvents[0], startDate: '2035-06-15', endDate: '2035-06-16',
+      registrationUrl: 'https://example.com/sign-up', registrationCloses: '2035-06-01T00:00:00+05:30',
+    };
+    const row = { ...oldSeed, start_date: entry.startDate, end_date: entry.endDate, hidden: false, registration_url: entry.registrationUrl };
+    const [published] = mergeEvents([row], [entry]);
+    expect(registrationOpen(published, new Date('2035-06-02'))).toBe(false);
+    expect(registrationOpen(published, new Date('2035-05-31'))).toBe(true);
+    expect(mergeEvents([{ ...row, registration_url: 'https://example.com/new' }], [entry])[0].registrationCloses).toBeUndefined();
+    expect(mergeEvents([{ ...row, start_date: null }], [entry])[0].registrationCloses).toBeUndefined();
   });
 
   it('reads homepage numbers from settings and ignores malformed ones', () => {

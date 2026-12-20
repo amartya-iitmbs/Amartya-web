@@ -5,6 +5,7 @@
  *   POST   → { key } sets a session cookie when the key matches ADMIN_KEY
  *   DELETE → clears the session cookie
  *
+ *   POST   → { action: 'list', table } reads editor rows including hidden entries
  *   POST   → { action: 'save' | 'delete', table, row | id } edits site content
  *            in Supabase (events, resources, site_settings); needs a session
  *   POST   → { action: 'upload', data } stores an event image (base64) in the
@@ -19,6 +20,9 @@
  */
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { adminEventRows, adminResourceRows } from '../src/lib/editorRows.ts';
+import { bundledEvents, type EventRow, type ResourceRow } from '../src/lib/catalog.ts';
+import { resourcesData } from '../src/content/resources.ts';
 
 export interface AdminEnv {
   ADMIN_KEY?: string;
@@ -250,7 +254,9 @@ async function supabase(env: AdminEnv, method: string, pathAndQuery: string, bod
     Prefer: 'return=representation,resolution=merge-duplicates',
   };
   if (secret.startsWith('eyJ')) headers.Authorization = `Bearer ${secret}`; // legacy service_role JWT
-  const res = await fetch(`${base}/rest/v1/${pathAndQuery}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const res = await fetch(`${base}/rest/v1/${pathAndQuery}`, { method, headers, body: body ? JSON.stringify(body) : undefined })
+    .catch(() => null);
+  if (!res) return { status: 502, body: { error: 'Could not reach the content database.' } };
   const text = await res.text();
   let data: unknown;
   try {
@@ -262,13 +268,42 @@ async function supabase(env: AdminEnv, method: string, pathAndQuery: string, bod
     const { code, message } = (data ?? {}) as { code?: string; message?: string };
     // Missing column or table: the setup SQL hasn't been run on this project yet
     if (code === 'PGRST204' || code === 'PGRST205' || code === '42703' || code === '42P01') {
-      return { status: 400, body: { error: 'The database needs an update first: run supabase/migrations/0005_sync_content.sql in the Supabase SQL editor.' } };
+      return { status: 400, body: { error: 'The database needs an update first: run supabase/migrations/0006_sync_content.sql in the Supabase SQL editor.' } };
     }
     if (code === '23505') return { status: 400, body: { error: 'Another entry already uses this slug.' } };
     const msg = message ?? `Database error (${res.status}).`;
     return { status: res.status >= 500 ? 502 : 400, body: { error: msg } };
   }
   return { status: 200, body: { ok: true, rows: data } };
+}
+
+const order = {
+  events: 'start_date.desc',
+  resources: 'sort_order.asc,title.asc',
+  site_settings: 'key.asc',
+} as const;
+
+// This read uses the same session guard as writes. Public queries deliberately
+// omit hidden rows, which would otherwise reappear as file-only editor entries.
+async function listContent(table: Table, env: AdminEnv): Promise<AdminResult> {
+  const result = await supabase(env, 'GET', table + '?select=*&order=' + order[table]);
+  if (result.status !== 200) return result;
+  const rows = result.body.rows;
+  if (!Array.isArray(rows)) return { status: 502, body: { error: 'Invalid editor response.' } };
+  if (table === 'events') result.body.rows = adminEventRows(rows as EventRow[]);
+  if (table === 'resources') result.body.rows = adminResourceRows(rows as ResourceRow[]);
+  return result;
+}
+
+const protectedRecord = { status: 409, body: { error: 'Keep the original identifier for a bundled entry. Hide it instead of deleting it.' } };
+
+async function checkEventChange(env: AdminEnv, id: string, nextSlug?: string): Promise<AdminResult | undefined> {
+  if (!UUID.test(id)) throw new InputError('Invalid event id.');
+  const before = await supabase(env, 'GET', 'events?select=slug&id=eq.' + encodeURIComponent(id));
+  if (before.status !== 200) return before;
+  const slug = (before.body.rows as { slug: string }[] | undefined)?.[0]?.slug;
+  if (!slug) return { status: 409, body: { error: 'Event changed. Reload before editing.' } };
+  if (nextSlug !== slug && bundledEvents.some(e => e.slug === slug || e.slug === nextSlug)) return protectedRecord;
 }
 
 const BUCKET = 'event-images';
@@ -303,7 +338,7 @@ async function uploadImage(data: unknown, env: AdminEnv): Promise<AdminResult> {
       status: res.status >= 500 ? 502 : 400,
       body: {
         error: /bucket not found/i.test(message)
-          ? 'Image storage needs setting up first: run supabase/migrations/0005_sync_content.sql in the Supabase SQL editor.'
+          ? 'Image storage needs setting up first: run supabase/migrations/0006_sync_content.sql in the Supabase SQL editor.'
           : message || `The image could not be stored (${res.status}).`,
       },
     };
@@ -314,21 +349,29 @@ async function uploadImage(data: unknown, env: AdminEnv): Promise<AdminResult> {
 async function handleContent(body: Row, env: AdminEnv): Promise<AdminResult> {
   if (body.action === 'upload') return uploadImage(body.data, env);
   const table = body.table as Table;
-  if (!(table in TABLES)) return { status: 400, body: { error: 'Unknown table.' } };
+  if (typeof table !== 'string' || !Object.hasOwn(TABLES, table)) return { status: 400, body: { error: 'Unknown table.' } };
   const { pk, clean } = TABLES[table];
 
   try {
+    if (body.action === 'list') return listContent(table, env);
     if (body.action === 'save') {
       const row = clean((body.row ?? {}) as Row);
       // events without an id are new rows; everything else upserts on its key
       if (table === 'events' && row.id) {
         const { id, ...rest } = row;
+        const blocked = await checkEventChange(env, String(id), String(rest.slug));
+        if (blocked) return blocked;
         return supabase(env, 'PATCH', `events?id=eq.${encodeURIComponent(String(id))}`, rest);
       }
       return supabase(env, 'POST', `${table}?on_conflict=${pk}`, row);
     }
     if (body.action === 'delete') {
       const id = str(body.id, 'Id', { required: true, max: 200 })!;
+      if (table === 'resources' && resourcesData.some(item => item.id === id)) return protectedRecord;
+      if (table === 'events') {
+        const blocked = await checkEventChange(env, id);
+        if (blocked) return blocked;
+      }
       return supabase(env, 'DELETE', `${table}?${pk}=eq.${encodeURIComponent(id)}`);
     }
   } catch (e) {

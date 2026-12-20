@@ -1,5 +1,5 @@
 import { BookOpen, ChartLine, GraduationCap, Newspaper, SquarePlay, type LucideIcon } from 'lucide-react';
-import type { Resource, ResourceKind, ResourceLevel } from '@/content/resources';
+import type { ResourceKind, ResourceLevel } from '@/content/resources';
 
 /* Shared labels for the resources library (Resources page + home teaser). */
 
@@ -80,12 +80,4 @@ export function hostOf(url: string) {
   }
 }
 
-/** Featured items first, topped up from the start of the list, `count` in all. */
-export function pickFeatured(items: Resource[], count = 3): Resource[] {
-  const picked = items.filter((r) => r.featured).slice(0, count);
-  for (const r of items) {
-    if (picked.length >= count) break;
-    if (!picked.includes(r)) picked.push(r);
-  }
-  return picked;
-}
+export { pickFeatured } from '@/lib/pickFeatured';

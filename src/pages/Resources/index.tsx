@@ -1,3 +1,4 @@
+import { CatalogLoading } from '@/components/ui/CatalogLoading';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { learningPaths } from '@/content/learningPaths';
@@ -100,7 +101,7 @@ function Group({
 /* ─── Page ──────────────────────────────────────────────────────────── */
 
 export default function ResourcesPage() {
-  const resourcesData = useResources(bundledResources);
+  const { items: resourcesData, state } = useResources(__LIVE_CATALOG__ ? [] : bundledResources);
   const [params, setParams] = useSearchParams();
   const path = learningPaths.find((p) => p.slug === params.get('path'));
   const steps: readonly string[] = path?.steps ?? [];
@@ -190,7 +191,7 @@ export default function ResourcesPage() {
             <p className="t-body max-w-[34rem] text-graphite">
               Free learning material curated by Amartya. Follow a learning path or browse by topic.
             </p>
-            {resourcesData.every((item) => item.free) && (
+            {state === 'ready' && resourcesData.every((item) => item.free) && (
               <p className="mt-3 text-[15px] leading-relaxed text-ink">
                 Everything here is free, with optional upgrades on some tools.
               </p>
@@ -259,7 +260,7 @@ export default function ResourcesPage() {
 
         <div className="flex min-h-[44px] items-center justify-between gap-4 pt-3">
           <p className="t-label text-graphite" role="status">
-            {countText}
+            {state === 'ready' && countText}
           </p>
           {!isDefault && filtered.length > 0 && (
             <button type="button" className={`${quietButton} text-[13px]`} onClick={clearFilters}>
@@ -269,7 +270,9 @@ export default function ResourcesPage() {
         </div>
 
         <div className="mt-[clamp(24px,3vw,44px)] flex flex-col gap-[clamp(56px,7vw,100px)]">
-          {filtered.length === 0 ? (
+          {state !== 'ready' ? (
+            <p role="status">{state === 'loading' ? <CatalogLoading name="resources" /> : 'Resources are temporarily unavailable. Please try again.'}</p>
+          ) : filtered.length === 0 ? (
             <div className="py-[clamp(40px,6vw,96px)]">
               <h2 className="t-display text-[clamp(28px,3.2vw,48px)] leading-[1.05] text-ink">
                 Nothing matches those filters.

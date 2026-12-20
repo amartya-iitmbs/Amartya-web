@@ -1,3 +1,4 @@
+import { CatalogLoading } from '@/components/ui/CatalogLoading';
 import { useId, useState } from 'react';
 import { MaskLines, TextCta } from '@/components/fx/primitives';
 import { Select } from '@/components/ui/Select';
@@ -9,7 +10,7 @@ import { getEventStatus } from '@/lib/dates';
 import { useCatalog } from '@/lib/useCatalog';
 
 export default function EventsPage() {
-  const { events } = useCatalog();
+  const { events, state } = useCatalog();
   const [timeframe, setTimeframe] = useState('all');
   const [kind, setKind] = useState('all');
   const [year, setYear] = useState('all');
@@ -65,7 +66,7 @@ export default function EventsPage() {
     <>
       <SEO
         title="Events | Amartya Finance Society"
-        description="Find upcoming Amartya events, watch guest sessions and revisit the Winter Finance Bootcamp curriculum and case studies."
+        description="Find upcoming Amartya events, watch guest sessions and revisit past workshops and case studies."
         canonicalPath="/events"
       />
 
@@ -79,7 +80,7 @@ export default function EventsPage() {
       </header>
 
       <section aria-label="Event listing" className="px-[var(--gutter)] pb-[clamp(56px,7vw,100px)]">
-        <div role="group" aria-label="Filter events">
+        <div role="group" hidden={state !== 'ready'} aria-label="Filter events">
           <div className="grid grid-cols-2 items-end gap-x-5 gap-y-4 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-8">
             <SearchField
               label="Search events"
@@ -118,7 +119,7 @@ export default function EventsPage() {
           </div>
           <div className="flex min-h-16 flex-wrap items-center gap-x-5 gap-y-2 border-b border-line py-2 text-sm">
             <p role="status" className="mr-auto text-graphite">
-              {results.length} {results.length === 1 ? 'event' : 'events'} shown
+              {state === 'ready' && <>{results.length} {results.length === 1 ? 'event' : 'events'} shown</>}
             </p>
             {events.some((e) => e.featured) && (
               <label className="flex min-h-11 cursor-pointer items-center gap-2">
@@ -147,7 +148,9 @@ export default function EventsPage() {
         ))}
         {!results.length && (
           <div className="py-14">
-            {timeframe === 'upcoming' && !upcoming.length ? (
+            {state !== 'ready' ? (
+              <p role="status">{state === 'loading' ? <CatalogLoading name="events" /> : 'Events are temporarily unavailable. Please try again.'}</p>
+            ) : timeframe === 'upcoming' && !upcoming.length ? (
               <>
                 <h2 className="t-display text-[clamp(32px,4vw,56px)]">No upcoming events scheduled.</h2>
                 <div className="mt-7 flex flex-wrap items-center gap-6 text-green">
