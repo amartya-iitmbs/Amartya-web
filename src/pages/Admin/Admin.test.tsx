@@ -4,6 +4,7 @@ import type { EventRow, ResourceRow, SettingRow } from '@/lib/content';
 import * as adminApi from './adminApi';
 import AdminPage from './index';
 
+const revision = '2026-12-18T09:10:00.123456+00:00';
 const EVENTS: EventRow[] = [
   {
     id: '11111111-2222-3333-4444-555555555555',
@@ -24,6 +25,7 @@ const EVENTS: EventRow[] = [
   },
   {
     id: '66666666-7777-8888-9999-000000000000',
+    updated_at: revision,
     slug: 'valuation-workshop',
     title: 'Valuation Workshop',
     kind: 'workshop',
@@ -44,6 +46,7 @@ const EVENTS: EventRow[] = [
 const RESOURCES: ResourceRow[] = [
   {
     id: 'khan-academy-finance',
+    updated_at: revision,
     title: 'Finance and capital markets',
     provider: 'Khan Academy',
     kind: 'playlist',
@@ -201,6 +204,7 @@ describe('Admin console', () => {
     expect(saves()[0].body).toEqual({
       action: 'save',
       table: 'events',
+      expectedUpdatedAt: null,
       row: {
         slug: 'options-and-futures-101',
         title: 'Options & Futures 101',
@@ -329,6 +333,7 @@ describe('Admin console', () => {
     fireEvent.click(screen.getByLabelText('Show on the website'));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('button', { name: /Finance Basics.*hidden/ })).toHaveAttribute('aria-current', 'true');
+    expect(saves()[0].body?.expectedUpdatedAt).toBe(revision);
     expect(saves()[0].body?.row).toMatchObject({ id: RESOURCES[0].id, hidden: true });
     expect(saves()[0].body?.row).not.toHaveProperty('bundled');
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
@@ -432,6 +437,7 @@ describe('Admin console', () => {
         action: 'delete',
         table: 'events',
         id: EVENTS[1].id,
+        expectedUpdatedAt: revision,
       })
     );
   });

@@ -27,6 +27,8 @@ export interface EventRow {
   featured: boolean;
   /** Kept in the database but not shown on the website. */
   hidden?: boolean;
+  /** Last saved revision, used for conditional editor writes only. */
+  updated_at?: string;
   /** Admin only: also written into the site's code, so it can be hidden but not deleted. */
   bundled?: boolean;
 }
@@ -45,6 +47,8 @@ export interface ResourceRow {
   featured: boolean;
   sort_order: number;
   hidden?: boolean;
+  /** Last saved revision, used for conditional editor writes only. */
+  updated_at?: string;
   bundled?: boolean;
 }
 

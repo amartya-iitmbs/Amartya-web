@@ -251,7 +251,9 @@ async function supabase(env: AdminEnv, method: string, pathAndQuery: string, bod
   const headers: Record<string, string> = {
     apikey: secret,
     'Content-Type': 'application/json',
-    Prefer: 'return=representation,resolution=merge-duplicates',
+    Prefer: pathAndQuery.startsWith('site_settings?on_conflict=')
+      ? 'return=representation,resolution=merge-duplicates'
+      : 'return=representation',
   };
   if (secret.startsWith('eyJ')) headers.Authorization = `Bearer ${secret}`; // legacy service_role JWT
   const res = await fetch(`${base}/rest/v1/${pathAndQuery}`, { method, headers, body: body ? JSON.stringify(body) : undefined })
@@ -270,7 +272,7 @@ async function supabase(env: AdminEnv, method: string, pathAndQuery: string, bod
     if (code === 'PGRST204' || code === 'PGRST205' || code === '42703' || code === '42P01') {
       return { status: 400, body: { error: 'The database needs an update first: run supabase/migrations/0006_sync_content.sql in the Supabase SQL editor.' } };
     }
-    if (code === '23505') return { status: 400, body: { error: 'Another entry already uses this slug.' } };
+    if (code === '23505') return { status: 409, body: { error: 'Another entry already uses this slug or ID. Reload before editing.' } };
     const msg = message ?? `Database error (${res.status}).`;
     return { status: res.status >= 500 ? 502 : 400, body: { error: msg } };
   }
@@ -304,6 +306,19 @@ async function checkEventChange(env: AdminEnv, id: string, nextSlug?: string): P
   const slug = (before.body.rows as { slug: string }[] | undefined)?.[0]?.slug;
   if (!slug) return { status: 409, body: { error: 'Event changed. Reload before editing.' } };
   if (nextSlug !== slug && bundledEvents.some(e => e.slug === slug || e.slug === nextSlug)) return protectedRecord;
+}
+
+// A tab opened before the visibility upgrade may hold a file copy for a
+// now-hidden record. Only update the exact revision the editor loaded.
+async function changeRecord(
+  env: AdminEnv, table: 'events' | 'resources', id: string, revision: unknown, changes?: Row
+): Promise<AdminResult> {
+  const stale = { status: 409, body: { error: 'This entry changed or the editor is out of date. Reload before editing.' } };
+  if (typeof revision !== 'string' || !Number.isFinite(Date.parse(revision))) return stale;
+  const query = table + '?id=eq.' + encodeURIComponent(id) + '&updated_at=eq.' + encodeURIComponent(revision);
+  const result = await supabase(env, changes ? 'PATCH' : 'DELETE', query, changes);
+  if (result.status !== 200) return result;
+  return Array.isArray(result.body.rows) && result.body.rows.length === 1 ? result : stale;
 }
 
 const BUCKET = 'event-images';
@@ -356,14 +371,17 @@ async function handleContent(body: Row, env: AdminEnv): Promise<AdminResult> {
     if (body.action === 'list') return listContent(table, env);
     if (body.action === 'save') {
       const row = clean((body.row ?? {}) as Row);
-      // events without an id are new rows; everything else upserts on its key
-      if (table === 'events' && row.id) {
-        const { id, ...rest } = row;
-        const blocked = await checkEventChange(env, String(id), String(rest.slug));
-        if (blocked) return blocked;
-        return supabase(env, 'PATCH', `events?id=eq.${encodeURIComponent(String(id))}`, rest);
+      if (table === 'site_settings') return supabase(env, 'POST', table + '?on_conflict=' + pk, row);
+      // A missing revision from a legacy tab must never trigger an upsert.
+      if (body.expectedUpdatedAt === null && (table === 'resources' || !row.id)) {
+        return supabase(env, 'POST', table, row);
       }
-      return supabase(env, 'POST', `${table}?on_conflict=${pk}`, row);
+      const { id, ...changes } = row;
+      if (table === 'events') {
+        const blocked = await checkEventChange(env, String(id), String(changes.slug));
+        if (blocked) return blocked;
+      }
+      return changeRecord(env, table, String(id), body.expectedUpdatedAt, changes);
     }
     if (body.action === 'delete') {
       const id = str(body.id, 'Id', { required: true, max: 200 })!;
@@ -372,7 +390,8 @@ async function handleContent(body: Row, env: AdminEnv): Promise<AdminResult> {
         const blocked = await checkEventChange(env, id);
         if (blocked) return blocked;
       }
-      return supabase(env, 'DELETE', `${table}?${pk}=eq.${encodeURIComponent(id)}`);
+      if (table === 'site_settings') return supabase(env, 'DELETE', table + '?' + pk + '=eq.' + encodeURIComponent(id));
+      return changeRecord(env, table, id, body.expectedUpdatedAt);
     }
   } catch (e) {
     if (e instanceof InputError) return { status: 400, body: { error: e.message } };

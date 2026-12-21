@@ -149,10 +149,10 @@ function useSettings() {
 /** True when the public site can read from Supabase. */
 export const contentIsLive = LIVE;
 
-/** False until supabase/migrations/0006_sync_content.sql has been run. */
+/** Both 0005 and 0006 support editing. Sync ownership is separate from edit readiness. */
 export async function databaseIsCurrent(): Promise<boolean> {
   if (!URL_BASE || !PUBLIC_KEY) return true; // No public endpoint to check in static mode.
-  const res = await fetch(`${URL_BASE}/rest/v1/events?select=hidden,seed_managed&limit=1`, { headers: { apikey: PUBLIC_KEY } });
+  const res = await fetch(`${URL_BASE}/rest/v1/events?select=hidden&limit=1`, { headers: { apikey: PUBLIC_KEY } });
   return res.ok;
 }
 

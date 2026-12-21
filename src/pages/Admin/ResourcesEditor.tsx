@@ -277,7 +277,7 @@ function ResourceForm({
     setErrors({});
     setStatus(null);
     setSaving(true);
-    const result = await run({ action: 'save', table: 'resources', row: payload });
+    const result = await run({ action: 'save', table: 'resources', expectedUpdatedAt: row?.updated_at ?? null, row: payload });
     setSaving(false);
     if (!result.ok) {
       setStatus({ tone: 'error', text: result.error });
@@ -292,7 +292,7 @@ function ResourceForm({
     setConfirming(false);
     setDeleting(true);
     setStatus(null);
-    const result = await run({ action: 'delete', table: 'resources', id: row.id });
+    const result = await run({ action: 'delete', table: 'resources', expectedUpdatedAt: row?.updated_at ?? null, id: row.id });
     setDeleting(false);
     if (!result.ok) {
       setStatus({ tone: 'error', text: result.error });

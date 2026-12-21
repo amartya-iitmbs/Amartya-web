@@ -8,6 +8,7 @@ const site = { VITE_SUPABASE_URL: 'https://example.test', VITE_SUPABASE_PUBLISHA
 const server = { ADMIN_KEY: 'editor-test-fixture', SUPABASE_URL: site.VITE_SUPABASE_URL, SUPABASE_SECRET_KEY: 'server-test' };
 const bootcamp = adminEventRows([]).find(row => row.slug === 'winter-finance-bootcamp-2026');
 const resources = adminResourceRows([]);
+const revision = '2026-12-18T09:10:00.123456+00:00';
 const id = '74643e48-d562-4468-86e5-ec5d0f200b21';
 
 function database(rows) {
@@ -87,12 +88,48 @@ describe('editor catalog', () => {
     expect(request.mock.calls.map(([, options]) => options.method)).toEqual(['GET', 'GET']);
   });
 
+  it('prevents an older tab from republishing a hidden resource or overwriting a later edit', async () => {
+    const cookie = await session();
+    const request = database([]);
+    const save = { action: 'save', table: 'resources', row: resources[0] };
+    expect((await post(save, cookie)).status).toBe(409);
+    expect(request).not.toHaveBeenCalled();
+    expect((await post({ ...save, expectedUpdatedAt: revision }, cookie)).status).toBe(409);
+    const [url, options] = request.mock.calls[0];
+    expect(options.method).toBe('PATCH');
+    expect(new URL(url).searchParams.get('updated_at')).toBe('eq.' + revision);
+    request.mockResolvedValueOnce(Response.json([resources[0]]));
+    expect((await post({ ...save, expectedUpdatedAt: revision }, cookie)).status).toBe(200);
+  });
+
+  it('never merges a new resource into an existing ID, even if a list was incomplete', async () => {
+    const cookie = await session();
+    const request = database([]);
+    request.mockResolvedValueOnce(Response.json({ code: '23505' }, { status: 409 }));
+    const save = { action: 'save', table: 'resources', row: resources[0], expectedUpdatedAt: null };
+    expect((await post(save, cookie)).status).toBe(409);
+    const [url, options] = request.mock.calls[0];
+    expect(options.method).toBe('POST');
+    expect(url).toMatch(/resources$/);
+    expect(options.headers.Prefer).not.toContain('merge-duplicates');
+  });
+
+  it('does not delete a record changed since the editor loaded it', async () => {
+    const cookie = await session();
+    const request = database([]);
+    const remove = { action: 'delete', table: 'resources', id: 'db-only-course', expectedUpdatedAt: revision };
+    expect((await post(remove, cookie)).status).toBe(409);
+    expect(new URL(request.mock.calls[0][0]).searchParams.get('updated_at')).toBe('eq.' + revision);
+    expect(request.mock.calls[0][1].method).toBe('DELETE');
+  });
+
   it('permits hiding a bundled event, but a failed preflight read cannot delete it', async () => {
     const cookie = await session();
     const request = database([{ slug: bootcamp.slug }]);
-    const result = await post({ action: 'save', table: 'events', row: { ...bootcamp, id, hidden: true } }, cookie);
+    const result = await post({ action: 'save', table: 'events', expectedUpdatedAt: revision, row: { ...bootcamp, id, hidden: true } }, cookie);
     expect(result.status).toBe(200);
     expect(JSON.parse(request.mock.calls[1][1].body)).toMatchObject({ hidden: true });
+    expect(new URL(request.mock.calls[1][0]).searchParams.get('updated_at')).toBe('eq.' + revision);
     request.mockRejectedValueOnce(new Error('offline'));
     expect((await post({ action: 'delete', table: 'events', id }, cookie)).status).toBe(502);
     expect(request.mock.calls.map(([, options]) => options.method)).toEqual(['GET', 'PATCH', 'GET']);

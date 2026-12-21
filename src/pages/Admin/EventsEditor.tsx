@@ -263,7 +263,7 @@ function EventForm({
     setErrors({});
     setStatus(null);
     setPending('save');
-    const result = await run({ action: 'save', table: 'events', row: eventRowFromDraft(draft) });
+    const result = await run({ action: 'save', table: 'events', expectedUpdatedAt: row?.updated_at ?? null, row: eventRowFromDraft(draft) });
     setPending(null);
     if (!result.ok) {
       setStatus({ tone: 'error', text: result.error });
@@ -278,7 +278,7 @@ function EventForm({
     setConfirming(false);
     setPending('delete');
     setStatus(null);
-    const result = await run({ action: 'delete', table: 'events', id: row.id });
+    const result = await run({ action: 'delete', table: 'events', expectedUpdatedAt: row?.updated_at ?? null, id: row.id });
     setPending(null);
     if (!result.ok) {
       setStatus({ tone: 'error', text: result.error });
