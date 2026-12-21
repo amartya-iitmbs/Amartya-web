@@ -177,6 +177,8 @@ export interface SpeakerDraft {
 
 export interface EventDraft {
   id?: string;
+  /** Identifies a bundled event before its first database save. */
+  originalSlug?: string;
   title: string;
   slug: string;
   kind: EventKind;
@@ -206,6 +208,7 @@ export const newSpeaker = (name = '', role = ''): SpeakerDraft => ({ key: ++draf
 export function eventDraft(row?: EventRow): EventDraft {
   return {
     id: row?.id,
+    originalSlug: row?.slug,
     title: row?.title ?? '',
     slug: row?.slug ?? '',
     kind: row?.kind ?? 'workshop',
@@ -238,16 +241,18 @@ export function validateEvent(d: EventDraft, others: EventRow[]): Errors {
   checkText(e, 'title', d.title, 'Title', LIMITS.title, true);
 
   const slug = d.slug.trim();
+  const current = others.find((row) => d.id ? row.id === d.id : row.slug === d.originalSlug);
   if (!slug) e.slug = 'Slug is required.';
   else if (slug.length > LIMITS.slug) e.slug = `Slug is too long (max ${LIMITS.slug}).`;
   else if (!SLUG.test(slug)) e.slug = 'Use lowercase letters, numbers and single hyphens.';
-  else if (others.some((o) => o.slug === slug && o.id !== d.id)) e.slug = 'Another event already uses this slug.';
+  else if (current?.bundled && current.slug !== slug) e.slug = 'This event’s slug is fixed.';
+  else if (others.some((row) => row !== current && row.slug === slug)) e.slug = 'Another event already uses this slug.';
 
   if (!EVENT_KINDS.some((k) => k.value === d.kind)) e.kind = 'Choose a kind.';
   if (!EVENT_MODES.some((m) => m.value === d.mode)) e.mode = 'Choose a mode.';
 
   // Only an event that already has no date may stay undated
-  const undated = !d.start_date && others.some((o) => o.slug === slug && !o.start_date);
+  const undated = current?.start_date === null;
   if (!d.start_date && !undated) e.start_date = 'Start date is required.';
   else if (d.start_date && !validDate(d.start_date)) e.start_date = 'Enter a valid date.';
   if ((d.end_date || d.start_time) && !d.start_date) e.start_date = 'Add the start date first.';

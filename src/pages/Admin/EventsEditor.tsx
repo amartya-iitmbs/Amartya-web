@@ -33,12 +33,14 @@ import {
 } from './fields';
 
 /** Events that only exist in the site's code have no database id yet. */
-const keyOf = (r: EventRow) => r.id ?? r.slug;
+const keyOf = (r: EventRow) => r.id ?? `slug:${r.slug}`;
 
 type Status = { tone: 'ok' | 'error'; text: string } | null;
+type PendingAction = 'upload' | 'save' | 'delete' | null;
 
 export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; run: Run; onRetry: () => void }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingAction>(null);
   const [flash, setFlash] = useState<Status>(null);
   const [listNote, setListNote] = useState('');
 
@@ -58,7 +60,7 @@ export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; r
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-[17px] font-medium text-ink">Events</h2>
-        <Button size="sm" onClick={() => select('new')}>
+        <Button size="sm" disabled={pending !== null} onClick={() => select('new')}>
           <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           New event
         </Button>
@@ -76,6 +78,7 @@ export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; r
               <li key={keyOf(r)} className="border-t border-line">
                 <button
                   type="button"
+                  disabled={pending !== null}
                   onClick={() => select(keyOf(r))}
                   aria-current={current ? 'true' : undefined}
                   className={`flex min-h-[64px] w-full cursor-pointer items-start gap-3 px-3 py-3.5 text-left transition-colors duration-200 ${
@@ -114,6 +117,7 @@ export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; r
   return (
     <MasterDetail
       open={open}
+      busy={pending !== null}
       selection={selected}
       list={list}
       placeholder="Select an event to edit, or create a new one."
@@ -124,6 +128,8 @@ export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; r
             key={selected ?? ''}
             row={row}
             rows={rows}
+            pending={pending}
+            setPending={setPending}
             run={run}
             initialStatus={flash}
             onCancel={() => select(null)}
@@ -131,7 +137,7 @@ export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; r
               // A new event, or one saved to the database for the first time
               if (id && id !== selected) {
                 setSelected(id);
-                setFlash({ tone: 'ok', text: 'Saved. The website is up to date.' });
+                setFlash({ tone: 'ok', text: 'Saved.' });
               }
             }}
             onDeleted={(title) => {
@@ -148,6 +154,8 @@ export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; r
 function EventForm({
   row,
   rows,
+  pending,
+  setPending,
   run,
   initialStatus,
   onCancel,
@@ -156,6 +164,8 @@ function EventForm({
 }: {
   row?: EventRow;
   rows: EventRow[];
+  pending: PendingAction;
+  setPending: (action: PendingAction) => void;
   run: Run;
   initialStatus: Status;
   onCancel: () => void;
@@ -167,10 +177,11 @@ function EventForm({
   const [slugTouched, setSlugTouched] = useState(Boolean(row));
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<Status>(initialStatus);
-  const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [confirming, setConfirming] = useState(false);
   const isNew = !row;
+  const busy = pending !== null;
+  const uploading = pending === 'upload';
 
   const clearError = (...keys: string[]) =>
     setErrors((e) => {
@@ -191,9 +202,6 @@ function EventForm({
     setDraft((d) => ({ ...d, title, slug: slugTouched ? d.slug : slugify(title) }));
     clearError('title', ...(slugTouched ? [] : ['slug']));
   };
-
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState('');
 
   /** Set the image and its size; a pasted link is measured once it loads. */
   const setImage = (src: string, width?: number, height?: number) => {
@@ -216,15 +224,18 @@ function EventForm({
   };
 
   const upload = async (file: File) => {
-    setUploading(true);
+    if (busy) return;
+    setPending('upload');
     setUploadError('');
+    setStatus(null);
     try {
       const { url, width, height } = await uploadImage(file);
       setImage(url, width, height);
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : 'The image could not be uploaded.');
+    } finally {
+      setPending(null);
     }
-    setUploading(false);
   };
 
   const setSpeaker = (key: number, field: 'name' | 'role', value: string) => {
@@ -239,7 +250,7 @@ function EventForm({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (saving || deleting) return;
+    if (busy) return;
     const errs = validateEvent(draft, rows);
     if (Object.keys(errs).length) {
       flushSync(() => {
@@ -251,24 +262,24 @@ function EventForm({
     }
     setErrors({});
     setStatus(null);
-    setSaving(true);
+    setPending('save');
     const result = await run({ action: 'save', table: 'events', row: eventRowFromDraft(draft) });
-    setSaving(false);
+    setPending(null);
     if (!result.ok) {
       setStatus({ tone: 'error', text: result.error });
       return;
     }
-    setStatus({ tone: 'ok', text: 'Saved. The website is up to date.' });
+    setStatus({ tone: 'ok', text: 'Saved.' });
     onSaved(typeof result.row?.id === 'string' ? result.row.id : undefined);
   };
 
   const remove = async () => {
-    if (!row?.id) return;
+    if (!row?.id || row.bundled || busy) return;
     setConfirming(false);
-    setDeleting(true);
+    setPending('delete');
     setStatus(null);
     const result = await run({ action: 'delete', table: 'events', id: row.id });
-    setDeleting(false);
+    setPending(null);
     if (!result.ok) {
       setStatus({ tone: 'error', text: result.error });
       return;
@@ -306,12 +317,15 @@ function EventForm({
           required
           className="sm:col-span-2"
           value={draft.slug}
+          readOnly={row?.bundled}
           onChange={(v) => {
             setSlugTouched(true);
             set('slug')(v);
           }}
           error={errors.slug}
-          hint={isNew ? 'Made from the title. Lowercase letters, numbers and hyphens.' : 'Changing it changes the event’s link.'}
+          hint={row?.bundled
+            ? 'This slug links the event to the site files and stays fixed.'
+            : isNew ? 'Made from the title. Lowercase letters, numbers and hyphens.' : 'Changing it changes the event’s link.'}
         />
         <Select
           id="event-kind"
@@ -472,7 +486,7 @@ function EventForm({
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 aria-label="Upload image"
-                disabled={uploading}
+                disabled={busy}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = '';
@@ -484,6 +498,7 @@ function EventForm({
             {draft.banner_src && !uploading && (
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => setImage('')}
                 className="min-h-11 cursor-pointer text-[14px] text-mute underline underline-offset-4 hover:text-danger"
               >
@@ -492,7 +507,7 @@ function EventForm({
             )}
           </div>
           <p role="status" className={`text-[13px] leading-snug ${uploadError ? 'text-danger' : 'text-mute'}`}>
-            {uploadError || 'Optional. Without an image the event shows a simple icon. Press Save after uploading.'}
+            {uploading ? 'Uploading image… Save when the upload finishes.' : uploadError || 'Optional. Without an image the event shows a simple icon. Press Save after uploading.'}
           </p>
         </div>
         <TextField
@@ -502,6 +517,7 @@ function EventForm({
           inputMode="url"
           className="sm:col-span-2"
           value={draft.banner_src}
+          readOnly={busy}
           onChange={(src) => setImage(src)}
           error={errors.banner_src}
           placeholder="https://"
@@ -584,8 +600,9 @@ function EventForm({
       </FieldGroup>
 
       <EditorActions
-        saving={saving}
-        deleting={deleting}
+        saving={pending === 'save'}
+        deleting={pending === 'delete'}
+        uploading={uploading}
         canDelete={Boolean(row?.id) && !row?.bundled}
         onCancel={onCancel}
         onDelete={() => setConfirming(true)}

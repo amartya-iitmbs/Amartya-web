@@ -88,6 +88,7 @@ export function ResourcesEditor({
   const rows = state.rows;
   const row = !isNew && selected ? rows.find((r) => r.id === selected) : undefined;
   const open = isNew || Boolean(row);
+  const selection = isNew ? '#new' : selected;
 
   const select = (id: string | null, creating = false) => {
     setSelected(id);
@@ -182,14 +183,14 @@ export function ResourcesEditor({
   return (
     <MasterDetail
       open={open}
-      selection={isNew ? 'new' : selected}
+      selection={selection}
       list={list}
       placeholder="Select a resource to edit, or add a new one."
       onBack={() => select(null)}
       editor={
         open && (
           <ResourceForm
-            key={isNew ? 'new' : (selected ?? '')}
+            key={selection}
             row={row}
             rows={rows}
             run={run}
@@ -199,7 +200,7 @@ export function ResourcesEditor({
               if (isNew) {
                 setIsNew(false);
                 setSelected(id);
-                setFlash({ tone: 'ok', text: 'Saved. The resource is live on the website.' });
+                setFlash({ tone: 'ok', text: 'Saved.' });
               }
             }}
             onDeleted={(title) => {
@@ -282,12 +283,12 @@ function ResourceForm({
       setStatus({ tone: 'error', text: result.error });
       return;
     }
-    setStatus({ tone: 'ok', text: 'Saved. The website now shows this version.' });
+    setStatus({ tone: 'ok', text: 'Saved.' });
     onSaved(payload.id);
   };
 
   const remove = async () => {
-    if (!row) return;
+    if (!row || row.bundled || saving || deleting) return;
     setConfirming(false);
     setDeleting(true);
     setStatus(null);

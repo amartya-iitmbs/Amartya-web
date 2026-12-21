@@ -29,8 +29,15 @@ const settle = <T,>(p: Promise<T[]>): Promise<Load<T>> =>
 function patchRows<T extends Record<string, unknown>>(rows: T[], pk: string, body: MutationBody, saved?: Record<string, unknown>): T[] {
   if (body.action === 'delete') return rows.filter((r) => String(r[pk]) !== body.id);
   if (!saved) return rows;
-  const i = rows.findIndex((r) => r[pk] === saved[pk]);
-  return i >= 0 ? rows.map((r, j) => (j === i ? (saved as T) : r)) : [saved as T, ...rows];
+  // The first save gives an event from the site files its database id.
+  // Retain local metadata such as the bundled flag when applying the response.
+  const submitted = body.row as Record<string, unknown>;
+  const updated = { ...submitted, ...saved };
+  const i = rows.findIndex((r) =>
+    (updated[pk] != null && r[pk] === updated[pk]) ||
+    (body.table === 'events' && r.bundled && !r.id && r.slug === submitted.slug)
+  );
+  return i >= 0 ? rows.map((r, j) => (j === i ? { ...r, ...updated } : r)) : [updated as T, ...rows];
 }
 
 export function AdminConsole({ onLock, onExpired }: { onLock: () => void; onExpired: (message: string) => void }) {
@@ -146,11 +153,11 @@ export function AdminConsole({ onLock, onExpired }: { onLock: () => void; onExpi
         <div className="mt-6">
           <Notice title="Site content can’t be read yet">
             <p>
-              To edit content, run <code className="font-mono text-[13px] text-ink [overflow-wrap:anywhere]">supabase/migrations/0005_sync_content.sql</code>{' '}
-              in the Supabase SQL editor, then set <code className="font-mono text-[13px] text-ink">SUPABASE_URL</code> and{' '}
-              <code className="font-mono text-[13px] text-ink">SUPABASE_SECRET_KEY</code> on the server and reload this page.
-              The site reads with <code className="font-mono text-[13px] text-ink">VITE_SUPABASE_URL</code> and{' '}
-              <code className="font-mono text-[13px] text-ink">VITE_SUPABASE_PUBLISHABLE_KEY</code>.
+              Check that <code className="font-mono text-[13px] text-ink">SUPABASE_URL</code> and{' '}
+              <code className="font-mono text-[13px] text-ink">SUPABASE_SECRET_KEY</code> are set on the server.
+              If the database needs updating, run{' '}
+              <code className="font-mono text-[13px] text-ink [overflow-wrap:anywhere]">supabase/migrations/0006_sync_content.sql</code>{' '}
+              in the Supabase SQL editor. Then reload this page.
             </p>
             <p className="mt-2 text-[13px] text-mute [overflow-wrap:anywhere]">Details: {failures[0].message}</p>
           </Notice>
@@ -163,8 +170,8 @@ export function AdminConsole({ onLock, onExpired }: { onLock: () => void; onExpi
               {!setup.database && (
                 <li>
                   In Supabase, open the SQL editor, paste{' '}
-                  <code className="font-mono text-[13px] text-ink [overflow-wrap:anywhere]">supabase/migrations/0005_sync_content.sql</code>{' '}
-                  and run it. It adds every event and resource below to the database.
+                  <code className="font-mono text-[13px] text-ink [overflow-wrap:anywhere]">supabase/migrations/0006_sync_content.sql</code>{' '}
+                  and run it to update the content tables.
                 </li>
               )}
               {!setup.key && (

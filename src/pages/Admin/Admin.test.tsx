@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { EventRow, ResourceRow, SettingRow } from '@/lib/content';
+import * as adminApi from './adminApi';
 import AdminPage from './index';
 
 const EVENTS: EventRow[] = [
@@ -112,6 +113,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -133,7 +135,7 @@ describe('Admin console', () => {
     content.loadRows.mockRejectedValue(new Error('events: 404'));
     render(<AdminPage />);
     expect(await screen.findByText('Site content can’t be read yet')).toBeInTheDocument();
-    expect(screen.getByText('supabase/migrations/0005_sync_content.sql')).toBeInTheDocument();
+    expect(screen.getByText('supabase/migrations/0006_sync_content.sql')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Lock' })).toBeInTheDocument();
   });
 
@@ -275,6 +277,113 @@ describe('Admin console', () => {
     expect(screen.getByRole('button', { name: /Club Talk.*Hidden/ })).toBeInTheDocument();
   });
 
+  it('blocks a new event that takes the slug of a bundled event with no database id', async () => {
+    const bundled = { ...EVENTS[1], id: undefined, bundled: true, start_date: null };
+    content.loadRows.mockResolvedValueOnce([EVENTS[0], bundled]);
+    await openConsole();
+    fireEvent.click(screen.getByRole('button', { name: 'New event' }));
+    fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: bundled.title } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('Another event already uses this slug.')).toBeInTheDocument();
+    expect(screen.getByText('Start date is required.')).toBeInTheDocument();
+    expect(saves()).toHaveLength(0);
+  });
+
+  it('keeps a bundled event selected and protected after its first save if the refresh fails', async () => {
+    const bundled = { ...EVENTS[1], id: undefined, slug: 'new', bundled: true };
+    content.loadRows.mockResolvedValueOnce([EVENTS[0], bundled]);
+    mockServer(() => {
+      content.loadRows.mockRejectedValueOnce(new Error('Refresh failed'));
+      return { status: 200, body: { ok: true, rows: [{ id: EVENTS[1].id }] } };
+    });
+    await openConsole();
+    fireEvent.click(screen.getByRole('button', { name: /Valuation Workshop/ }));
+    expect(screen.getByLabelText(/^Slug/)).toHaveAttribute('readonly');
+    fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Valuation Lab' } });
+    fireEvent.click(screen.getByLabelText('Show on the website'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('button', { name: /Valuation Lab.*Hidden/ })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('tab', { name: /Events\s*2/ })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Slug/)).toHaveValue('new');
+    expect(screen.getByLabelText(/^Slug/)).toHaveAttribute('readonly');
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Show on the website'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saves()).toHaveLength(2));
+    expect(saves()[1].body?.row).toMatchObject({ id: EVENTS[1].id, slug: 'new', hidden: false });
+    expect(saves()[1].body?.row).not.toHaveProperty('originalSlug');
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+
+  it('keeps bundled resources editable but protected when their refresh fails', async () => {
+    content.loadRows.mockResolvedValueOnce(EVENTS).mockResolvedValueOnce([{ ...RESOURCES[0], bundled: true }]);
+    mockServer((body) => {
+      content.loadRows.mockRejectedValueOnce(new Error('Refresh failed'));
+      return { status: 200, body: { ok: true, rows: [body.row] } };
+    });
+    await openConsole();
+    fireEvent.click(screen.getByRole('tab', { name: /Resources/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Finance and capital markets/ }));
+    expect(screen.getByLabelText(/^Id/)).toHaveAttribute('readonly');
+    fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Finance Basics' } });
+    fireEvent.click(screen.getByLabelText('Show on the website'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('button', { name: /Finance Basics.*hidden/ })).toHaveAttribute('aria-current', 'true');
+    expect(saves()[0].body?.row).toMatchObject({ id: RESOURCES[0].id, hidden: true });
+    expect(saves()[0].body?.row).not.toHaveProperty('bundled');
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+
+  it('blocks saving or leaving the event while an image uploads, then submits the new image', async () => {
+    const image = { url: 'https://example.org/poster.webp', width: 900, height: 1200 };
+    let finish!: (value: typeof image) => void;
+    vi.spyOn(adminApi, 'uploadImage').mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    await openConsole();
+    fireEvent.click(screen.getByRole('button', { name: /Winter Finance Bootcamp/ }));
+    fireEvent.change(screen.getByLabelText('Upload image'), { target: { files: [new File(['x'], 'poster.png')] } });
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Valuation Workshop/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Back to list' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(screen.getByLabelText('Or paste an image link')).toHaveAttribute('readonly');
+    fireEvent.submit(screen.getByRole('form', { name: 'Winter Finance Bootcamp' }));
+    expect(saves()).toHaveLength(0);
+    await act(async () => finish(image));
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() => expect(saves()[0]?.body?.row).toMatchObject({
+      banner_src: image.url, banner_width: image.width, banner_height: image.height,
+    }));
+  });
+
+  it('keeps the existing image and restores editing if an upload fails', async () => {
+    vi.spyOn(adminApi, 'uploadImage').mockRejectedValueOnce(new Error('Image upload failed'));
+    await openConsole();
+    fireEvent.click(screen.getByRole('button', { name: /Winter Finance Bootcamp/ }));
+    fireEvent.change(screen.getByLabelText('Upload image'), { target: { files: [new File(['x'], 'poster.png')] } });
+    expect(await screen.findByText('Image upload failed')).toBeInTheDocument();
+    expect(screen.getByLabelText('Or paste an image link')).toHaveValue(EVENTS[0].banner_src);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(screen.getByLabelText('Upload image')).toBeEnabled();
+    expect(saves()).toHaveLength(0);
+  });
+
+  it('prevents a new upload or selection while a previous save is refreshing', async () => {
+    await openConsole();
+    let finish!: (rows: EventRow[]) => void;
+    content.loadRows.mockReturnValueOnce(new Promise<EventRow[]>((resolve) => { finish = resolve; }));
+    fireEvent.click(screen.getByRole('button', { name: /Winter Finance Bootcamp/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByLabelText('Upload image')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'New event' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Valuation Workshop/ })).toBeDisabled();
+    await act(async () => finish(EVENTS));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Upload image')).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Valuation Workshop/ })).toBeEnabled();
+  });
+
   it('uploads an event image and lets it be removed again', async () => {
     const url = 'https://x.supabase.co/storage/v1/object/public/event-images/a.webp';
     vi.stubGlobal('createImageBitmap', async () => ({ width: 3200, height: 4000, close() {} }));
@@ -295,7 +404,7 @@ describe('Admin console', () => {
     content.databaseIsCurrent.mockResolvedValueOnce(false);
     await openConsole();
     const notice = await screen.findByText('Finish the setup to save changes');
-    expect(notice.parentElement).toHaveTextContent('0005_sync_content.sql');
+    expect(notice.parentElement).toHaveTextContent('0006_sync_content.sql');
     expect(notice.parentElement).not.toHaveTextContent('SUPABASE_SECRET_KEY');
   });
 
