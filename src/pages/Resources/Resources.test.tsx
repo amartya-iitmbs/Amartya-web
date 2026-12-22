@@ -1,7 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { learningPaths } from '@/content/learningPaths';
 import ResourcesPage from './index';
 import { resourcesData } from '@/content/resources';
+
+function renderLibrary(url = '/resources') {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <ResourcesPage />
+    </MemoryRouter>
+  );
+}
 
 const typeSelect = () => screen.getByRole('combobox', { name: 'Type' });
 const levelSelect = () => screen.getByRole('combobox', { name: 'Level' });
@@ -24,8 +34,46 @@ const titlesWhere = (pred: (r: (typeof resourcesData)[number]) => boolean) =>
   resourcesData.filter(pred).map((r) => r.title).sort();
 
 describe('ResourcesPage', () => {
+  it('resolves every step in each path to a distinct library item', () => {
+    expect(new Set(resourcesData.map((item) => item.id)).size).toBe(resourcesData.length);
+    expect(new Set(resourcesData.map((item) => item.url)).size).toBe(resourcesData.length);
+    for (const path of learningPaths) {
+      expect(new Set(path.steps).size).toBe(path.steps.length);
+      for (const id of path.steps) {
+        expect(resourcesData.find((item) => item.id === id)?.url).toMatch(/^https:\/\//);
+      }
+    }
+  });
+
+  it('opens a linked path in order and keeps original step numbers while filtering', () => {
+    renderLibrary('/resources?path=fintech');
+    const chooser = screen.getByRole('combobox', { name: 'Learning path' });
+    expect(chooser).toHaveTextContent('Fintech');
+    expect(cardTitles()).toEqual([
+      'Finance and capital markets',
+      'FinTech: Shaping the Financial World (15.S08)',
+      'Blockchain and Money (15.S12)',
+    ]);
+    choose(levelSelect(), /^Advanced$/);
+    expect(cardTitles()).toEqual(['Blockchain and Money (15.S12)']);
+    expect(screen.getByText('Step 03')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(cardTitles()).toHaveLength(resourcesData.length);
+    choose(chooser, /^Equity Research$/);
+    expect(screen.getByRole('heading', { name: 'Equity Research' })).toBeInTheDocument();
+    expect(cardTitles()[0]).toBe('Your Guide to Financial Statements');
+  });
+
+  it('keeps the resource link usable if its cover fails', () => {
+    renderLibrary();
+    const cover = screen.getByRole('img', { name: 'Zerodha Varsity cover' });
+    fireEvent.error(cover);
+    expect(cover).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Zerodha Varsity/ })).toHaveAttribute('href', 'https://zerodha.com/varsity/');
+  });
+
   it('renders the H1 heading and intro', () => {
-    render(<ResourcesPage />);
+    renderLibrary();
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Resources');
     expect(screen.getByText(/^Free learning material curated by Amartya\./)).toBeInTheDocument();
@@ -33,7 +81,7 @@ describe('ResourcesPage', () => {
   });
 
   it('lists every resource once, with featured items under Start here', () => {
-    render(<ResourcesPage />);
+    renderLibrary();
 
     expect(typeSelect()).toHaveTextContent(/^All types$/);
     expect(levelSelect()).toHaveTextContent(/^All levels$/);
@@ -59,7 +107,7 @@ describe('ResourcesPage', () => {
   });
 
   it('only offers types that have items (no Books while there are none)', () => {
-    render(<ResourcesPage />);
+    renderLibrary();
     expect(resourcesData.some((r) => r.kind === 'book')).toBe(false);
 
     fireEvent.click(typeSelect());
@@ -83,7 +131,7 @@ describe('ResourcesPage', () => {
   });
 
   it('shows only courses when Type is set to Courses', () => {
-    render(<ResourcesPage />);
+    renderLibrary();
 
     choose(typeSelect(), /^Courses$/);
     expect(typeSelect()).toHaveTextContent(/^Courses$/);
@@ -95,7 +143,7 @@ describe('ResourcesPage', () => {
   });
 
   it('filters by topic, together with the other filters', () => {
-    render(<ResourcesPage />);
+    renderLibrary();
 
     expect(topicSelect()).toHaveTextContent(/^All topics$/);
     choose(topicSelect(), /^Private equity$/);
@@ -114,14 +162,14 @@ describe('ResourcesPage', () => {
   });
 
   it('links each topic to its Wikipedia article', () => {
-    render(<ResourcesPage />);
+    renderLibrary();
     const [pe] = screen.getAllByRole('link', { name: /^Private equity\s?on Wikipedia/ });
     expect(pe).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Private_equity');
     expect(pe).toHaveAttribute('target', '_blank');
   });
 
   it('narrows results with search', () => {
-    render(<ResourcesPage />);
+    renderLibrary();
 
     fireEvent.change(searchBox(), { target: { value: 'shiller' } });
 
@@ -129,7 +177,7 @@ describe('ResourcesPage', () => {
   });
 
   it('shows a no-match state that can clear filters', () => {
-    render(<ResourcesPage />);
+    renderLibrary();
 
     choose(typeSelect(), /^Tools$/);
     choose(topicSelect(), /^Accounting$/);

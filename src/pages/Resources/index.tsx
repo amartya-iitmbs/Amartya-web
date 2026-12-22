@@ -1,4 +1,6 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
+import { learningPaths } from '@/content/learningPaths';
 import { MaskLines } from '@/components/fx/primitives';
 import { Select } from '@/components/ui/Select';
 import { ResourceCard } from '@/components/resources/ResourceCard';
@@ -63,7 +65,7 @@ const GRID =
   'grid grid-cols-1 gap-x-[clamp(20px,2.6vw,40px)] gap-y-[clamp(48px,5vw,72px)] md:grid-cols-2 lg:grid-cols-3';
 
 const quietButton =
-  'link-under inline-flex min-h-[44px] cursor-pointer items-center text-[14px] font-medium tracking-[-0.01em] text-ink hover:text-green';
+  'inline-flex min-h-[44px] cursor-pointer items-center text-[14px] font-medium tracking-[-0.01em] text-ink hover:text-green';
 
 function Group({
   title,
@@ -98,6 +100,15 @@ function Group({
 
 export default function ResourcesPage() {
   const resourcesData = useResources();
+  const [params, setParams] = useSearchParams();
+  const path = learningPaths.find((p) => p.slug === params.get('path'));
+  const steps: readonly string[] = path?.steps ?? [];
+  const selectPath = (slug: string) => {
+    const next = new URLSearchParams(params);
+    if (slug === 'all') next.delete('path');
+    else next.set('path', slug);
+    setParams(next, { preventScrollReset: true });
+  };
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<KindFilter>('all');
   const [level, setLevel] = useState<LevelFilter>('all');
@@ -105,7 +116,7 @@ export default function ResourcesPage() {
   const uid = useId();
 
   const q = query.trim().toLowerCase();
-  const isDefault = !q && kind === 'all' && level === 'all' && topic === 'all';
+  const isDefault = !path && !q && kind === 'all' && level === 'all' && topic === 'all';
 
   /** Only kinds that have at least one item — no empty Books option or section. */
   const kinds = useMemo(
@@ -118,16 +129,16 @@ export default function ResourcesPage() {
     ...[...topics].sort((a, b) => a.name.localeCompare(b.name)).map((t) => ({ value: t.name, label: t.name })),
   ];
 
-  const filtered = useMemo(
-    () =>
-      resourcesData.filter(
-        (item) =>
-          (kind === 'all' || item.kind === kind) &&
-          (level === 'all' || item.level === level) &&
-          (topic === 'all' || item.topics.includes(topic)) &&
-          matchesQuery(item, q)
-      ),
-    [resourcesData, kind, level, topic, q]
+  // Filtering a path keeps the original step numbers and reading order.
+  const library = path
+    ? path.steps.flatMap((id) => resourcesData.filter((resource) => resource.id === id))
+    : resourcesData;
+  const filtered = library.filter(
+    (item) =>
+      (kind === 'all' || item.kind === kind) &&
+      (level === 'all' || item.level === level) &&
+      (topic === 'all' || item.topics.includes(topic)) &&
+      matchesQuery(item, q)
   );
 
   const featured = isDefault ? resourcesData.filter((r) => r.featured).slice(0, 3) : [];
@@ -150,6 +161,7 @@ export default function ResourcesPage() {
     setKind('all');
     setLevel('all');
     setTopic('all');
+    if (path) selectPath('all');
   };
 
   const countText = `${filtered.length} ${filtered.length === 1 ? 'resource' : 'resources'}`;
@@ -158,13 +170,13 @@ export default function ResourcesPage() {
     <>
       <SEO
         title="Resources | Amartya Finance Society"
-        description="Free finance learning resources curated by Amartya, IITM BS."
+        description="Explore finance learning paths, university courses and market data tools curated by Amartya Finance Society, IIT Madras BS Degree."
         canonicalPath="/resources"
       />
 
       {/* ── Hero ─────────────────────────────────────────────────── */}
-      <header className="relative px-[var(--gutter)] pb-[clamp(48px,6vw,88px)] pt-[clamp(120px,14vw,184px)]">
-        <div className="grid grid-cols-1 items-end gap-y-10 md:grid-cols-12 md:gap-x-10">
+      <header className="relative px-[var(--gutter)] pb-[clamp(32px,5vw,72px)] pt-[clamp(108px,12vw,160px)]">
+        <div className="grid grid-cols-1 items-end gap-y-5 md:grid-cols-12 md:gap-x-10">
           <div className="min-w-0 md:col-span-7 lg:col-span-8">
             <MaskLines
               as="h1"
@@ -175,22 +187,36 @@ export default function ResourcesPage() {
 
           <div className="min-w-0 md:col-span-5 lg:col-span-4">
             <p className="t-body max-w-[34rem] text-graphite">
-              Free learning material curated by Amartya. The best courses, playlists, reading and
-              tools we could find, grouped by type and topic.
+              Free learning material curated by Amartya. Follow a learning path or browse by topic.
             </p>
-            <p className="mt-3 text-[15px] leading-relaxed text-ink">Everything here is free to use.</p>
+            {resourcesData.every((item) => item.free) && (
+              <p className="mt-3 text-[15px] leading-relaxed text-ink">
+                Everything here is free, with optional upgrades on some tools.
+              </p>
+            )}
           </div>
         </div>
       </header>
 
       {/* ── Library ──────────────────────────────────────────────── */}
-      <section aria-label="Resource library" className="px-[var(--gutter)] pb-[clamp(96px,14vw,200px)]">
+      <section aria-label="Resource library" className="px-[var(--gutter)] pb-[clamp(64px,8vw,112px)]">
         <div
           role="search"
           aria-label="Filter resources"
-          className="grid grid-cols-1 items-end gap-x-[clamp(16px,3vw,40px)] gap-y-6 sm:grid-cols-2 md:grid-cols-12"
+          className="grid grid-cols-2 items-end gap-x-[clamp(16px,2vw,32px)] gap-y-4 md:grid-cols-12 [&_label]:mb-1"
         >
-          <div className="min-w-0 sm:col-span-2 md:col-span-12 lg:col-span-4">
+          <Select
+            id={`${uid}-path`}
+            label="Learning path"
+            value={path?.slug ?? 'all'}
+            options={[
+              { value: 'all', label: 'All resources' },
+              ...learningPaths.map((p) => ({ value: p.slug, label: p.name })),
+            ]}
+            onChange={selectPath}
+            className="col-span-2 md:col-span-6 xl:col-span-3"
+          />
+          <div className="col-span-2 min-w-0 md:col-span-6 xl:col-span-3">
             <label htmlFor={`${uid}-search`} className="block text-[13px] leading-snug text-mute">
               Search resources
             </label>
@@ -201,7 +227,7 @@ export default function ResourcesPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Valuation, Shiller, India…"
               autoComplete="off"
-              className="block min-h-[48px] w-full rounded-none border-0 border-b border-line bg-transparent px-0 py-3 text-[16px] text-ink transition-[border-color,box-shadow] duration-300 placeholder:text-mute-2 hover:border-ink/40 focus:border-green focus:shadow-[0_1px_0_0_var(--color-green)] focus:outline-none"
+              className="block min-h-[48px] w-full rounded-none border-0 border-b border-line bg-transparent px-0 py-3 text-[16px] text-ink transition-[border-color,box-shadow] duration-300 placeholder:text-mute hover:border-ink/40 focus:border-green focus:shadow-[0_1px_0_0_var(--color-green)] focus:outline-none"
             />
           </div>
           <Select
@@ -210,15 +236,7 @@ export default function ResourcesPage() {
             value={kind}
             options={kindOptions}
             onChange={(v) => setKind(v as KindFilter)}
-            className="min-w-0 md:col-span-4 lg:col-span-3"
-          />
-          <Select
-            id={`${uid}-topic`}
-            label="Topic"
-            value={topic}
-            options={topicOptions}
-            onChange={setTopic}
-            className="min-w-0 md:col-span-4 lg:col-span-3"
+            className="md:col-span-4 xl:col-span-2"
           />
           <Select
             id={`${uid}-level`}
@@ -226,22 +244,30 @@ export default function ResourcesPage() {
             value={level}
             options={levelOptions}
             onChange={(v) => setLevel(v as LevelFilter)}
-            className="min-w-0 sm:col-span-2 md:col-span-4 lg:col-span-2"
+            className="md:col-span-4 xl:col-span-2 max-md:[&_[role=listbox]]:left-auto"
+          />
+          <Select
+            id={`${uid}-topic`}
+            label="Topic"
+            value={topic}
+            options={topicOptions}
+            onChange={setTopic}
+            className="col-span-2 md:col-span-4 xl:col-span-2"
           />
         </div>
 
-        {!isDefault && filtered.length > 0 && (
-          <div className="flex min-h-[44px] items-center justify-end pt-3">
+        <div className="flex min-h-[44px] items-center justify-between gap-4 pt-3">
+          <p className="t-label text-graphite" role="status">
+            {countText}
+          </p>
+          {!isDefault && filtered.length > 0 && (
             <button type="button" className={`${quietButton} text-[13px]`} onClick={clearFilters}>
-              Clear filters
+              <span className="link-under">Clear filters</span>
             </button>
-          </div>
-        )}
-        <p className="sr-only" aria-live="polite">
-          {countText} shown
-        </p>
+          )}
+        </div>
 
-        <div className="mt-[clamp(40px,5vw,72px)] flex flex-col gap-[clamp(72px,9vw,140px)]">
+        <div className="mt-[clamp(24px,3vw,44px)] flex flex-col gap-[clamp(56px,7vw,100px)]">
           {filtered.length === 0 ? (
             <div className="py-[clamp(40px,6vw,96px)]">
               <h2 className="t-display text-[clamp(28px,3.2vw,48px)] leading-[1.05] text-ink">
@@ -252,10 +278,16 @@ export default function ResourcesPage() {
               </p>
               <div className="mt-6">
                 <button type="button" className={quietButton} onClick={clearFilters}>
-                  Clear filters
+                  <span className="link-under">Clear filters</span>
                 </button>
               </div>
             </div>
+          ) : path ? (
+            <Group id={`${uid}-path-name`} title={path.name} blurb={path.preparation}>
+              {filtered.map((item) => (
+                <ResourceCard key={item.id} item={item} step={steps.indexOf(item.id) + 1} />
+              ))}
+            </Group>
           ) : (
             <>
               {featured.length > 0 && (

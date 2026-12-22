@@ -13,8 +13,7 @@
    4. Optional cover image: save it as public/assets/resources/<id>.jpg
       (roughly 16:10, at least 800px wide) and set
         image: { src: '/assets/resources/<id>.jpg', alt: 'Short description' }
-      Without an image the card shows a placeholder with the provider's
-      initial.
+      Without an image the card shows the provider and an icon for the resource type.
    5. Set `featured: true` on two or three items to show them under
       "Start here".
    ───────────────────────────────────────────────────────────────────── */
@@ -62,7 +61,7 @@ export const resourcesData: Resource[] = [
     level: 'intermediate',
     url: 'https://www.youtube.com/playlist?list=PLUkh9m2BorqnDenjSLZ2DHIXrdxoN4Bn_',
     description:
-      'The online version of his NYU Stern corporate finance class: a setup video and 36 short sessions on investment, financing and dividend decisions.',
+      'How companies choose projects, raise funds and decide when to pay dividends.',
     topics: ['Corporate finance'],
     free: true,
     image: {
@@ -78,7 +77,7 @@ export const resourcesData: Resource[] = [
     level: 'intermediate',
     url: 'https://www.youtube.com/playlist?list=PLUkh9m2BorqnKWu0g5ZUps_CbQ-JGtbI9',
     description:
-      'A 25-session online valuation class, building from the risk-free rate, equity risk premiums and betas to cash flows and growth.',
+      'Estimate a company’s value using cash flow, expected growth and the cost of capital.',
     topics: ['Valuation'],
     free: true,
     image: {
@@ -94,7 +93,7 @@ export const resourcesData: Resource[] = [
     level: 'beginner',
     url: 'https://www.youtube.com/playlist?list=PLSlzC-HFo7w6YbU8G7jyUt6F_qjuCzfUK',
     description:
-      'About 70 short lessons from an introductory corporate finance course, starting with cash flows, tax rates, ratios and shareholder value.',
+      'Introductory lessons on cash flows, tax rates, financial ratios and shareholder value.',
     topics: ['Corporate finance'],
     free: true,
     image: {
@@ -126,7 +125,7 @@ export const resourcesData: Resource[] = [
     level: 'advanced',
     url: 'https://www.youtube.com/playlist?list=PLEDC55106E0BA18FC',
     description:
-      "John Geanakoplos's 26-lecture Yale course on general equilibrium, present value, interest rates, risk and collateral, from Yale's official channel.",
+      "John Geanakoplos teaches general equilibrium, present value, interest rates, risk and collateral.",
     topics: ['Quant', 'Economics'],
     free: true,
     image: {
@@ -142,7 +141,7 @@ export const resourcesData: Resource[] = [
     level: 'beginner',
     url: 'https://www.youtube.com/playlist?list=PLi01XoE8jYogSx77uul015dNBA5fn8sMT',
     description:
-      'Fourteen short lessons on risk, stock options, the Greeks, spreads and implied volatility, aimed at aspiring quants.',
+      'Short lessons on pricing options and measuring risk using the Greeks, spreads and implied volatility.',
     topics: ['Quant', 'Derivatives'],
     free: true,
     image: {
@@ -158,7 +157,7 @@ export const resourcesData: Resource[] = [
     level: 'beginner',
     url: 'https://www.youtube.com/playlist?list=PLT1bgPSfzwDiPxJ9BBfY3BoHlQLfvGW7H',
     description:
-      'Fifteen introductory classes on what investment banks do, the Indian landscape, capital markets and core deal functions.',
+      'An introduction to Indian investment banking, capital markets and the steps in a deal.',
     topics: ['Investment banking', 'India'],
     free: true,
     image: {
@@ -174,7 +173,7 @@ export const resourcesData: Resource[] = [
     level: 'beginner',
     url: 'https://www.youtube.com/playlist?list=PLNz-V8ZQGj1awPnpCugLXaQUszzWl2J-R',
     description:
-      'A 14-part Hindi course by a former J.P. Morgan analyst on investment banks, equity research, buy side versus sell side, capital raising and underwriting.',
+      'A Hindi course covering equity research, capital raising, underwriting and the roles of buyers and sellers.',
     topics: ['Investment banking', 'India'],
     free: true,
     image: {
@@ -192,7 +191,7 @@ export const resourcesData: Resource[] = [
     level: 'beginner',
     url: 'https://www.youtube.com/watch?v=wsXT7oe0YYM',
     description:
-      'A single 6+ hour free video course on the investment banking recruiting process, from a former J.P. Morgan analyst.',
+      'A video course on the investment banking recruitment process. Allow at least six hours for the full recording.',
     topics: ['Investment banking', 'Careers'],
     free: true,
     image: {
@@ -254,7 +253,30 @@ export const resourcesData: Resource[] = [
     image: { src: "https://assets.quantecon.org/img/qe-og-logo.png", alt: "QuantEcon lectures cover" },
   },
 
-  /* ── Books ─────────────────────────────────────────────────────── */
+  {
+    id: 'mit-15-s08',
+    title: 'FinTech: Shaping the Financial World (15.S08)',
+    provider: 'MIT OpenCourseWare',
+    kind: 'course',
+    level: 'intermediate',
+    url: 'https://ocw.mit.edu/courses/15-s08-fintech-shaping-the-financial-world-spring-2020/',
+    description:
+      'Gary Gensler explores how banks and new entrants use technology in payments, lending, trading and insurance.',
+    topics: ['Fintech', 'Digital payments'],
+    free: true,
+  },
+  {
+    id: 'mit-15-s12',
+    title: 'Blockchain and Money (15.S12)',
+    provider: 'MIT OpenCourseWare',
+    kind: 'course',
+    level: 'advanced',
+    url: 'https://ocw.mit.edu/courses/15-s12-blockchain-and-money-fall-2018/',
+    description:
+      'Lectures and study questions on Bitcoin, distributed ledgers, smart contracts and their role in financial services.',
+    topics: ['Fintech', 'Blockchain', 'Regulation'],
+    free: true,
+  },
 
   /* ── Reading ───────────────────────────────────────────────────── */
   {
@@ -374,7 +396,7 @@ export const resourcesData: Resource[] = [
     kind: 'playlist',
     level: 'intermediate',
     url: "https://www.youtube.com/playlist?list=PL16CA1557F889CCEB",
-    description: "Six lecture-length talks from Wharton's official channel, in which practitioners discuss limited and general partner perspectives, due diligence and regional private equity markets.",
+    description: "Practitioners discuss due diligence, regional markets and the roles of limited and general partners.",
     topics: ["Private equity"],
     free: true,
     image: { src: 'https://i.ytimg.com/vi/C51On8YmGCw/hqdefault.jpg', alt: "Wharton Course: Private Equity playlist cover" },
@@ -386,7 +408,7 @@ export const resourcesData: Resource[] = [
     kind: 'playlist',
     level: 'beginner',
     url: "https://www.youtube.com/playlist?list=PL71QplJWp1Rrm0dkWjjIY2cf4jTYSU0t2",
-    description: "A 32-video series that opens with a beginner’s guide to private equity and goes on to leveraged buyout modelling, day-to-day work and recruiting.",
+    description: "Learn how private equity firms operate, model a leveraged buyout and recruit analysts.",
     topics: ["Private equity"],
     free: true,
     image: { src: 'https://i.ytimg.com/vi/nW1QpmvfCvw/hqdefault.jpg', alt: "Private Equity playlist cover" },
@@ -398,7 +420,7 @@ export const resourcesData: Resource[] = [
     kind: 'playlist',
     level: 'beginner',
     url: "https://www.youtube.com/playlist?list=PL71QplJWp1Rqd4YKsG2FLTxfJU2LIF5JC",
-    description: "Six videos that start with a day in the life of a venture capital investor and compare VC with private equity, hedge funds and other buy-side roles.",
+    description: "Compare the work of a venture capitalist with roles in private equity and hedge funds.",
     topics: ["Venture capital"],
     free: true,
     image: { src: 'https://i.ytimg.com/vi/l0FWgToYvN4/hqdefault.jpg', alt: "Venture Capital playlist cover" },
@@ -410,7 +432,7 @@ export const resourcesData: Resource[] = [
     kind: 'playlist',
     level: 'beginner',
     url: "https://www.youtube.com/playlist?list=PLe_7-8g2yhj2xrPH6a1daVTS0hwrf-mzF",
-    description: "Short lessons by UNC Kenan-Flagler's Patrick Vernon on how venture capitalists think: what VC is, and a VC's three jobs of fundraising, investing and growing companies.",
+    description: "How venture capitalists raise money, choose investments and help companies grow.",
     topics: ["Venture capital"],
     free: true,
     image: { src: 'https://i.ytimg.com/vi/3fKSsovEJBE/hqdefault.jpg', alt: "Venture Capital Strategy playlist cover" },
@@ -422,7 +444,7 @@ export const resourcesData: Resource[] = [
     kind: 'playlist',
     level: 'beginner',
     url: "https://www.youtube.com/playlist?list=PLCADCB4565CFACEBF",
-    description: "Nine short videos that follow a company from its first raise through seed and Series B rounds to an IPO, then compare equity and debt.",
+    description: "Follow a company from seed funding to an IPO and compare equity with debt.",
     topics: ["Venture capital","Markets"],
     free: true,
     image: { src: 'https://i.ytimg.com/vi/8OCjwBkMJ_E/hqdefault.jpg', alt: "Venture Capital and Capital Markets playlist cover" },
@@ -434,7 +456,7 @@ export const resourcesData: Resource[] = [
     kind: 'playlist',
     level: 'beginner',
     url: "https://www.youtube.com/playlist?list=PLl3-0Xe_motSK7WZONwCm-hKhrrHLCAb0",
-    description: "CFI's free eight-part course, about two hours in total, on analysing income statements, balance sheets and cash flow statements.",
+    description: "Learn to analyse income statements, balance sheets and cash flow statements.",
     topics: ["Accounting","Financial statements"],
     free: true,
     image: { src: 'https://i.ytimg.com/vi/-moKrFj534Y/hqdefault.jpg', alt: "Financial Analysis Fundamentals playlist cover" },
@@ -446,10 +468,10 @@ export const resourcesData: Resource[] = [
     kind: 'playlist',
     level: 'beginner',
     url: "https://www.youtube.com/playlist?list=PLSlzC-HFo7w5MA7vJy_m6T5ub_UvB2d10",
-    description: "A 54-lesson introductory financial accounting course covering the accounting equation, journal entries, adjusting entries and the financial statements.",
+    description: "Work through the accounting equation, journal entries, adjustments and financial statements.",
     topics: ["Accounting"],
     free: true,
-    image: { src: 'https://i.ytimg.com/vi/b_uxuN7swHU/hqdefault.jpg', alt: "Tony Bell's Free Financial Accounting Playlist playlist cover" },
+    image: { src: 'https://i.ytimg.com/vi/b_uxuN7swHU/hqdefault.jpg', alt: "Tony Bell's Free Financial Accounting playlist cover" },
   },
   {
     id: "accounting-stuff-financial-statements",
@@ -458,7 +480,7 @@ export const resourcesData: Resource[] = [
     kind: 'playlist',
     level: 'beginner',
     url: "https://www.youtube.com/playlist?list=PL5zKSeS09l32y2NCQD71JJ-0m9aLNGtgJ",
-    description: "An 11-video mini-series on the balance sheet, income statement and cash flow statement, ending with financial ratios.",
+    description: "Connect the balance sheet, income statement and cash flow statement, then use them to calculate financial ratios.",
     topics: ["Accounting","Financial statements"],
     free: true,
     image: { src: 'https://i.ytimg.com/vi/Fi1wkUczuyk/hqdefault.jpg', alt: "Your Guide to Financial Statements playlist cover" },
