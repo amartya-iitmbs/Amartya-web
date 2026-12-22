@@ -1,3 +1,5 @@
+import { yaleMarkets, mitFinanceTheory, zerodhaVarsity } from './featuredResources.ts';
+
 /* ─────────────────────────────────────────────────────────────────────
    Resources library — free finance learning material, curated by Amartya.
 
@@ -14,8 +16,8 @@
       (roughly 16:10, at least 800px wide) and set
         image: { src: '/assets/resources/<id>.jpg', alt: 'Short description' }
       Without an image the card shows the provider and an icon for the resource type.
-   5. Set `featured: true` on two or three items to show them under
-      "Start here".
+   5. Keep the three "Start here" items in featuredResources.ts and
+      include them here in the same order.
    ───────────────────────────────────────────────────────────────────── */
 
 export type ResourceKind = 'playlist' | 'course' | 'book' | 'reading' | 'tool';
@@ -199,33 +201,8 @@ export const resourcesData: Resource[] = [
       alt: 'The Ultimate Investment Banking Recruiting Masterclass cover',
     },
   },
-  {
-    id: 'yale-econ-252',
-    title: 'Financial Markets (ECON 252)',
-    provider: 'Open Yale Courses',
-    kind: 'course',
-    level: 'beginner',
-    url: 'https://oyc.yale.edu/economics/econ-252',
-    description:
-      "Robert Shiller's 2011 Yale course on how financial institutions and markets work, with full lecture videos and transcripts.",
-    topics: ['Markets', 'Economics', 'Behavioural finance'],
-    free: true,
-    featured: true,
-  },
-  {
-    id: 'mit-15-401',
-    title: 'Finance Theory I (15.401)',
-    provider: 'MIT OpenCourseWare',
-    kind: 'course',
-    level: 'intermediate',
-    url: 'https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/',
-    description:
-      "Andrew Lo's introduction to present value, fixed income, equities, risk and portfolio choice, with video lectures and slides.",
-    topics: ['Valuation', 'Portfolio theory', 'Fixed income'],
-    free: true,
-    featured: true,
-    image: { src: "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/5ec2e66e89b03d5c5c7806672a26167e_15-401f08.jpg", alt: "Finance Theory I (15.401) cover" },
-  },
+  yaleMarkets,
+  mitFinanceTheory,
   {
     id: 'mit-18-s096',
     title: 'Topics in Mathematics with Applications in Finance (18.S096)',
@@ -279,20 +256,7 @@ export const resourcesData: Resource[] = [
   },
 
   /* ── Reading ───────────────────────────────────────────────────── */
-  {
-    id: 'zerodha-varsity',
-    title: 'Zerodha Varsity',
-    provider: 'Zerodha',
-    kind: 'reading',
-    level: 'beginner',
-    url: 'https://zerodha.com/varsity/',
-    description:
-      'Free modules on Indian stock markets, from the basics through fundamental and technical analysis, derivatives and personal finance.',
-    topics: ['Markets', 'Personal finance', 'India'],
-    free: true,
-    featured: true,
-    image: { src: "https://zerodha.com/varsity/wp-content/uploads/2021/02/varsity_og.png", alt: "Zerodha Varsity cover" },
-  },
+  zerodhaVarsity,
   {
     id: 'sebi-investor',
     title: 'Investor education',

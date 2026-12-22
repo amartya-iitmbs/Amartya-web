@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import type { Resource } from '@/content/resources';
 import { KIND_META, LEVEL_LABEL, hostOf } from './meta';
-import { TopicLink } from './TopicLink';
 
 /* ─────────────────────────────────────────────────────────────────────
    Resource card — used by the Resources page and the home teaser.
@@ -47,7 +46,13 @@ function Poster({ item, compact }: { item: Resource; compact: boolean }) {
   );
 }
 
-export function ResourceCard({ item, compact = false, step }: { item: Resource; compact?: boolean; step?: number }) {
+// The compact home cards never need the library's Wikipedia preview code.
+type CardProps = { item: Resource; step?: number } & (
+  | { compact: true; TopicLink?: never }
+  | { compact?: false; TopicLink: ComponentType<{ topic: string }> }
+);
+
+export function ResourceCard({ item, compact, step, TopicLink }: CardProps) {
   return (
     <article
       className={`group relative min-w-0 rounded-[2px] outline-offset-[6px] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-green ${
@@ -61,7 +66,7 @@ export function ResourceCard({ item, compact = false, step }: { item: Resource; 
           <span aria-hidden="true" className="h-px flex-1 bg-line" />
         </p>
       )}
-      <Poster item={item} compact={compact} />
+      <Poster item={item} compact={!!compact} />
       <div className="flex min-w-0 grow flex-col">
 
       <h3

@@ -3,11 +3,12 @@ import { useSearchParams } from 'react-router';
 import { learningPaths } from '@/content/learningPaths';
 import { MaskLines } from '@/components/fx/primitives';
 import { Select } from '@/components/ui/Select';
+import { TopicLink } from '@/components/resources/TopicLink';
 import { ResourceCard } from '@/components/resources/ResourceCard';
 import { KIND_META, LEVEL_LABEL, RESOURCE_KINDS, RESOURCE_LEVELS } from '@/components/resources/meta';
 import { SEO } from '@/lib/seo';
 import { useResources } from '@/lib/content';
-import type { Resource, ResourceKind, ResourceLevel } from '@/content/resources';
+import { resourcesData as bundledResources, type Resource, type ResourceKind, type ResourceLevel } from '@/content/resources';
 
 /* ─── Filters ───────────────────────────────────────────────────────── */
 
@@ -99,7 +100,7 @@ function Group({
 /* ─── Page ──────────────────────────────────────────────────────────── */
 
 export default function ResourcesPage() {
-  const resourcesData = useResources();
+  const resourcesData = useResources(bundledResources);
   const [params, setParams] = useSearchParams();
   const path = learningPaths.find((p) => p.slug === params.get('path'));
   const steps: readonly string[] = path?.steps ?? [];
@@ -285,7 +286,7 @@ export default function ResourcesPage() {
           ) : path ? (
             <Group id={`${uid}-path-name`} title={path.name} blurb={path.preparation}>
               {filtered.map((item) => (
-                <ResourceCard key={item.id} item={item} step={steps.indexOf(item.id) + 1} />
+                <ResourceCard key={item.id} item={item} TopicLink={TopicLink} step={steps.indexOf(item.id) + 1} />
               ))}
             </Group>
           ) : (
@@ -297,14 +298,14 @@ export default function ResourcesPage() {
                   blurb="New to finance? Begin with these, then branch out by type below."
                 >
                   {featured.map((item) => (
-                    <ResourceCard key={item.id} item={item} />
+                    <ResourceCard key={item.id} item={item} TopicLink={TopicLink} />
                   ))}
                 </Group>
               )}
               {groups.map((g) => (
                 <Group key={g.id} id={`${uid}-${g.id}`} title={g.plural} blurb={g.blurb}>
                   {g.items.map((item) => (
-                    <ResourceCard key={item.id} item={item} />
+                    <ResourceCard key={item.id} item={item} TopicLink={TopicLink} />
                   ))}
                 </Group>
               ))}

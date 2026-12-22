@@ -7,9 +7,10 @@
  * public (publishable) key; row-level security allows select only. All
  * writes go through /api/admin on the server.
  */
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { eventsData, recordedEvents, type AmartyaEvent, type EventKind } from '@/content/events';
-import { resourcesData, type Resource, type ResourceKind, type ResourceLevel } from '@/content/resources';
+import type { Resource, ResourceKind, ResourceLevel } from '@/content/resources';
+import { featuredResources } from '@/content/featuredResources';
 import { statsData, type StatItem } from '@/content/stats';
 import { siteConfig } from '@/config/site';
 
@@ -270,9 +271,11 @@ export function mergeEvents(rows: EventRow[]) {
   return [...merged.values()];
 }
 
-export function mergeResources(rows: ResourceRow[]) {
+export function mergeResources(rows: ResourceRow[], bundled: Resource[]): Resource[] {
+  if (!rows.length) return bundled;
+  // Hidden rows still claim their IDs, so bundled copies stay hidden.
   const ids = new Set(rows.map((row) => row.id));
-  return [...rows.filter((row) => !row.hidden).map(resourceFromRow), ...resourcesData.filter((item) => !ids.has(item.id))];
+  return [...rows.filter((row) => !row.hidden).map(resourceFromRow), ...bundled.filter((item) => !ids.has(item.id))];
 }
 
 const eventsStore = createStore<AmartyaEvent[]>(bundledEvents, async () => {
@@ -280,9 +283,25 @@ const eventsStore = createStore<AmartyaEvent[]>(bundledEvents, async () => {
   return mergeEvents(rows);
 });
 
-const resourcesStore = createStore<Resource[]>(resourcesData, async () => {
+type ResourceSnapshot = { rows: ResourceRow[]; fallback?: Resource[] };
+
+// A partial sync can hide a featured pick without providing a replacement.
+// Only then does the homepage need the rest of the bundled library.
+export async function resourceSnapshot(rows: ResourceRow[]): Promise<ResourceSnapshot> {
+  if (rows.some(row => row.hidden) && mergeResources(rows, featuredResources).length < 3) {
+    try {
+      const { resourcesData } = await import('@/content/resources');
+      return { rows, fallback: resourcesData };
+    } catch {
+      // Keep the visibility decisions even if the extra chunk is unavailable.
+    }
+  }
+  return { rows };
+}
+
+const resourcesStore = createStore<ResourceSnapshot>({ rows: [] }, async () => {
   const rows = await select<ResourceRow>('resources', 'select=*&order=sort_order.asc,title.asc');
-  return mergeResources(rows);
+  return resourceSnapshot(rows);
 });
 
 type Settings = { contacts: Contacts; stats: StatItem[] };
@@ -296,8 +315,9 @@ export function useEvents(): AmartyaEvent[] {
   return useSyncExternalStore(eventsStore.subscribe, eventsStore.get, eventsStore.get);
 }
 
-export function useResources(): Resource[] {
-  return useSyncExternalStore(resourcesStore.subscribe, resourcesStore.get, resourcesStore.get);
+export function useResources(bundled: Resource[]): Resource[] {
+  const snapshot = useSyncExternalStore(resourcesStore.subscribe, resourcesStore.get, resourcesStore.get);
+  return useMemo(() => mergeResources(snapshot.rows, snapshot.fallback ?? bundled), [snapshot, bundled]);
 }
 
 export function useContacts(): Contacts {
@@ -335,8 +355,8 @@ export function adminEventRows(rows: EventRow[]): EventRow[] {
   return [...site, ...stored.values()].sort(newestFirst);
 }
 
-export function adminResourceRows(rows: ResourceRow[]): ResourceRow[] {
-  const local = new Map(resourcesData.map((item, i) => [item.id, rowFromResource(item, i)]));
+export function adminResourceRows(rows: ResourceRow[], bundled: Resource[]): ResourceRow[] {
+  const local = new Map(bundled.map((item, i) => [item.id, rowFromResource(item, i)]));
   const ids = new Set(rows.map((row) => row.id));
   return [
     ...rows.map((row) => ({ ...row, bundled: local.has(row.id) })),
@@ -350,7 +370,13 @@ export async function loadRows(table: 'site_settings'): Promise<SettingRow[]>;
 export async function loadRows(table: 'events' | 'resources' | 'site_settings') {
   if (!URL_BASE || !PUBLIC_KEY) throw new Error('Supabase is not configured (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY).');
   if (table === 'events') return adminEventRows(await select<EventRow>('events', 'select=*&order=start_date.desc'));
-  if (table === 'resources') return adminResourceRows(await select<ResourceRow>('resources', 'select=*&order=sort_order.asc,title.asc'));
+  if (table === 'resources') {
+    const [rows, { resourcesData }] = await Promise.all([
+      select<ResourceRow>('resources', 'select=*&order=sort_order.asc,title.asc'),
+      import('@/content/resources'),
+    ]);
+    return adminResourceRows(rows, resourcesData);
+  }
   return select<SettingRow>('site_settings', 'select=*&order=key.asc');
 }
 

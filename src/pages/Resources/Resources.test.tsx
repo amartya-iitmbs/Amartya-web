@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { pickFeatured } from '@/components/resources/meta';
+import { ResourcesSection } from '@/components/sections/ResourcesSection';
+import { featuredResources } from '@/content/featuredResources';
 import { learningPaths } from '@/content/learningPaths';
+import { adminResourceRows, mergeResources, resourceFromRow, resourceSnapshot } from '@/lib/content';
 import ResourcesPage from './index';
 import { resourcesData } from '@/content/resources';
 
@@ -32,6 +36,51 @@ const cardTitles = () =>
 
 const titlesWhere = (pred: (r: (typeof resourcesData)[number]) => boolean) =>
   resourcesData.filter(pred).map((r) => r.title).sort();
+
+describe('Home resource picks', () => {
+  it('renders the three bundled library features in order without live data', () => {
+    expect(resourcesData.filter((item) => item.featured)).toEqual(featuredResources);
+    render(<MemoryRouter><ResourcesSection /></MemoryRouter>);
+    expect(cardTitles()).toEqual([
+      'Financial Markets (ECON 252)',
+      'Finance Theory I (15.401)',
+      'Zerodha Varsity',
+    ]);
+  });
+
+  const library = adminResourceRows([], resourcesData);
+  const featured = library.filter((row) => row.featured);
+
+  it('matches the full library when live rows promote, edit, or demote resources', () => {
+    const promoted = { ...library[0], featured: true };
+    const edited = { ...featured[0], title: 'Updated course' };
+    const demoted = featured.map((item) => ({ ...item, featured: false }));
+    for (const live of [[promoted, edited], [demoted[0]], demoted, [library[0], ...demoted]]) {
+      expect(pickFeatured(mergeResources(live, featuredResources)))
+        .toEqual(pickFeatured(mergeResources(live, resourcesData)));
+    }
+    expect(pickFeatured(mergeResources([promoted, edited], featuredResources)))
+      .toEqual([resourceFromRow(promoted), resourceFromRow(edited), featuredResources[1]]);
+  });
+
+  it('fills a hidden featured slot from a partial library and retains it for admin edits only', async () => {
+    const hidden = { ...featured[0], hidden: true };
+    const snapshot = await resourceSnapshot([hidden]);
+    const picks = pickFeatured(mergeResources(snapshot.rows, snapshot.fallback ?? featuredResources));
+    expect(picks).toEqual([featuredResources[1], featuredResources[2], resourcesData[0]]);
+    expect(mergeResources([hidden], resourcesData).some(item => item.id === hidden.id)).toBe(false);
+    const admin = adminResourceRows([hidden], resourcesData);
+    expect(admin).toHaveLength(resourcesData.length);
+    expect(admin[0]).toMatchObject({ id: hidden.id, hidden: true, bundled: true });
+  });
+
+  it('keeps visibility decisions without needing extra data when enough rows are visible', async () => {
+    const rows = library.map(item => ({ ...item, hidden: !!item.featured }));
+    expect((await resourceSnapshot(rows)).fallback).toBeUndefined();
+    expect(pickFeatured(mergeResources(rows, featuredResources))).toEqual(pickFeatured(mergeResources(rows, resourcesData)));
+    expect(mergeResources(library.map(item => ({ ...item, hidden: true })), resourcesData)).toEqual([]);
+  });
+});
 
 describe('ResourcesPage', () => {
   it('resolves every step in each path to a distinct library item', () => {
