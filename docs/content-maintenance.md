@@ -24,6 +24,7 @@ The Socials section embeds the official Instagram profile. It keeps profile and 
 - [site.ts](../src/config/site.ts) holds the official form, programme site, inboxes, Instagram and LinkedIn. Change both `membershipUrl` and `membershipEmbedUrl` when switching forms. Use the iframe source provided by Google Forms and check both URLs while signed out. Update the expected URLs in the home and join tests. The embedded form loads on request, up to 640 px wide and 1,200 px tall. Keep the direct link available for sign-in. The local frame policies in `vercel.json` and `public/_headers` allow the Google Forms path and Amartya’s Instagram profile embed alongside same-origin frames. There is no local registration store or submission endpoint.
 - [domains.ts](../src/content/domains.ts) lists six study areas. Confirm any organisational change with the society first. Each area links to a slug in [learningPaths.ts](../src/content/learningPaths.ts).
 - [resources.ts](../src/content/resources.ts) holds provider, URL, description, level, access, topics and optional artwork. Verify the destination and price. Reference each resource's stable ID in the suggested reading order under `steps`. Check `/resources?path=markets` as an example.
+- Edit the three homepage picks in [featuredResources.ts](../src/content/featuredResources.ts). Keep the same three entries in the full list in the same relative order. The homepage downloads just these picks from the bundled library.
 
 ## Market Pulse and articles
 
@@ -35,7 +36,9 @@ The Socials section embeds the official Instagram profile. It keeps profile and 
 
 The header button switches between light and dark. The site opens in light for everyone. [theme.js](../public/theme.js) runs before the first paint and remembers a visitor's own choice under `amartya-theme` in local storage. Clear that entry to return to light. Use the paper, ink and green colour variables in [theme.css](../src/styles/theme.css) for new sections. Check the controls in both themes.
 
-The [opening animation](../src/components/fx/Preloader.tsx) runs once per session on the homepage. Use a fresh tab to review it. Direct section links and reduced motion skip the animation.
+The [opening animation](../src/components/fx/Preloader.tsx) runs once per session on the homepage. Use a fresh tab to review it. Direct section links and reduced motion skip the animation. The [motion curves](../src/lib/motion.ts) are shared by the dial, domain wheel and map.
+
+Inter and Fraunces use the weights listed in [fonts.css](../src/styles/fonts.css). If you need a new weight or upgrade Fontsource, regenerate the local font files and licence using [prepare-fonts.py](../scripts/prepare-fonts.py). The script includes setup instructions. Normal builds use the checked-in WOFF2 files.
 
 ## Build and verify
 
