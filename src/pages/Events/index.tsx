@@ -1,51 +1,12 @@
 import { useId, useState } from 'react';
-import { Link } from 'react-router';
-import { CircleText, MaskLines, TextCta } from '@/components/fx/primitives';
+import { MaskLines, TextCta } from '@/components/fx/primitives';
 import { Select } from '@/components/ui/Select';
 import { SearchField } from '@/components/ui/SearchField';
-import { EventImageFrame, FeaturedEvent, FormatGlyph, StatusMark } from '@/components/sections/EventsSection';
-import { EventActions } from '@/components/sections/EventActions';
+import { EventLine, FeaturedEvent } from '@/components/sections/EventsSection';
 import { SEO } from '@/lib/seo';
-import { kindLabels, modeLabels, type AmartyaEvent } from '@/content/events';
-import { getEventStatus, formatDateRange } from '@/lib/dates';
+import { kindLabels, type AmartyaEvent } from '@/content/events';
+import { getEventStatus } from '@/lib/dates';
 import { useCatalog } from '@/lib/useCatalog';
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-function EventEntry({ event }: { event: AmartyaEvent }) {
-  const path = '/events/' + event.slug;
-  return (
-    <article className="grid grid-cols-1 items-center gap-6 border-b border-line py-[clamp(28px,4vw,72px)] md:grid-cols-12 md:gap-9">
-      {event.banner ? (
-        <div className="md:col-span-6">
-          <EventImageFrame
-            banner={event.banner}
-            href={path}
-            sizes="(min-width: 768px) 50vw, 100vw"
-          />
-        </div>
-      ) : (
-        <div className="flex items-center gap-5 text-green md:col-span-3 md:justify-center">
-          <FormatGlyph kind={event.kind} className="w-16 md:w-[clamp(84px,10vw,146px)]" />
-        </div>
-      )}
-      <div className={`min-w-0 ${event.banner ? 'md:col-span-6' : 'md:col-span-9'}`}>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-graphite">
-          <StatusMark status={getEventStatus(event)} />
-          <span>{kindLabels[event.kind]}</span>
-          {event.startDate && <span>{formatDateRange(event.startDate, event.endDate)}</span>}
-          {event.mode && <span>{modeLabels[event.mode]}</span>}
-          {event.featured && <span className="font-medium text-green">Featured</span>}
-        </div>
-        <h2 className="t-display mt-4 max-w-[24ch] text-[clamp(32px,3.7vw,64px)] text-ink [overflow-wrap:anywhere]">
-          <Link to={path} className="hover:text-green">{event.title}</Link>
-        </h2>
-        <p className="t-body mt-5 max-w-[62ch] text-graphite">{event.summary}</p>
-        <EventActions event={event} />
-      </div>
-    </article>
-  );
-}
 
 export default function EventsPage() {
   const { events } = useCatalog();
@@ -79,14 +40,17 @@ export default function EventsPage() {
   // The archive opens with one editorial feature. Searching,
   // filtering and changing the order always operate on the complete list.
   const spotlight = sort === 'featured'
-    ? results.find((event) => event.featured && event.banner)
+    ? results.find((event) => event.featured)
     : undefined;
 
-  const stats = [
-    { label: 'Upcoming', value: upcoming.length },
-    { label: 'Past', value: past.length },
-    { label: 'Formats', value: kinds.length },
-  ];
+  // Everything else runs by date, under the year it took place
+  const groups: { label: string; items: AmartyaEvent[] }[] = [];
+  for (const event of results) {
+    if (event === spotlight) continue;
+    const label = event.startDate?.slice(0, 4) ?? 'Undated';
+    if (groups.at(-1)?.label !== label) groups.push({ label, items: [] });
+    groups.at(-1)!.items.push(event);
+  }
 
   function reset() {
     setQuery('');
@@ -105,33 +69,13 @@ export default function EventsPage() {
         canonicalPath="/events"
       />
 
-      <header className="grid items-end gap-y-8 px-[var(--gutter)] pb-[clamp(36px,5vw,80px)] pt-[clamp(112px,10vw,160px)] md:grid-cols-12 md:gap-x-5">
-        <div className="md:col-span-7 lg:col-span-6">
-          <MaskLines
-            as="h1"
-            lines={['Events']}
-            className="t-display text-[clamp(88px,16vw,260px)] text-ink"
-          />
+      <header className="grid grid-cols-1 items-end gap-y-5 px-[var(--gutter)] pb-[clamp(32px,5vw,72px)] pt-[clamp(112px,11vw,164px)] md:grid-cols-12 md:gap-x-10">
+        <div className="min-w-0 md:col-span-7 lg:col-span-8">
+          <MaskLines as="h1" lines={['Events']} className="t-display text-[clamp(52px,9.5vw,176px)] text-ink" />
         </div>
-        <div aria-hidden="true" className="relative hidden self-center justify-self-center text-ink/70 lg:col-span-2 lg:block">
-          <CircleText text="LEARN · APPLY · DISCUSS · MARKETS · " size={130} />
-          <FormatGlyph kind="bootcamp" className="absolute inset-0 m-auto h-12 w-12 text-green" />
-        </div>
-        <div className="md:col-span-5 lg:col-span-4">
-          <p className="t-body max-w-[34rem] text-graphite">
-            Find your next session or revisit a guest talk, a case study or a full bootcamp.
-          </p>
-          <dl className="mt-5 grid grid-cols-3 border-t border-line">
-            {stats.map((s, i) => (
-              <div key={s.label} className={`pt-3 ${i > 0 ? 'border-l border-line pl-3' : ''}`}>
-                <dt className="t-label text-mute">{s.label}</dt>
-                <dd className="t-display mt-1 text-[clamp(28px,3vw,44px)] tabular-nums text-ink">
-                  {pad(s.value)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        <p className="t-body max-w-[34rem] text-graphite md:col-span-5 lg:col-span-4">
+          Find your next session or revisit a guest talk, a case study or a full bootcamp.
+        </p>
       </header>
 
       <section aria-label="Event listing" className="px-[var(--gutter)] pb-[clamp(56px,7vw,100px)]">
@@ -146,9 +90,9 @@ export default function EventsPage() {
             />
             <Select id={filterId + '-when'} label="When" value={timeframe} onChange={setTimeframe}
               options={[
-                { value: 'all', label: 'All', meta: pad(events.length) },
-                { value: 'upcoming', label: 'Upcoming', meta: pad(upcoming.length) },
-                { value: 'past', label: 'Past', meta: pad(past.length) },
+                { value: 'all', label: 'All', meta: String(events.length) },
+                { value: 'upcoming', label: 'Upcoming', meta: String(upcoming.length) },
+                { value: 'past', label: 'Past', meta: String(past.length) },
               ]}
             />
             <Select id={filterId + '-year'} label="Year" value={year} onChange={setYear}
@@ -190,8 +134,17 @@ export default function EventsPage() {
           </div>
         </div>
 
-        {spotlight && <FeaturedEvent event={spotlight} />}
-        {results.map((event) => event !== spotlight && <EventEntry key={event.slug} event={event} />)}
+        {spotlight && <div className="mt-[clamp(20px,2.4vw,36px)]"><FeaturedEvent event={spotlight} as="h2" /></div>}
+        {groups.map(({ label, items }) => (
+          <section
+            key={label}
+            aria-label={label}
+            className="grid gap-x-[clamp(24px,4vw,72px)] pt-[clamp(40px,5vw,80px)] lg:grid-cols-[clamp(150px,15vw,250px)_minmax(0,1fr)]"
+          >
+            <h2 className="t-display self-start pt-[clamp(0px,1.6vw,26px)] text-[clamp(40px,4.6vw,76px)] text-ink lg:sticky lg:top-24">{label}</h2>
+            <div>{items.map((event) => <EventLine key={event.slug} event={event} inYear />)}</div>
+          </section>
+        ))}
         {!results.length && (
           <div className="py-14">
             {timeframe === 'upcoming' && !upcoming.length ? (

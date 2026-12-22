@@ -24,6 +24,6 @@ it('keeps profile links available and only accepts measurements from the officia
   expect(profile).not.toBeInTheDocument();
   measure(583);
   expect(frame).toHaveAttribute('height', '583');
-  expect(screen.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/amartya_iitmbs/');
-  expect(screen.getByRole('link', { name: 'LinkedIn' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Follow on Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/amartya_iitmbs/');
+  expect(screen.getByRole('link', { name: 'Connect on LinkedIn' })).toBeVisible();
 });

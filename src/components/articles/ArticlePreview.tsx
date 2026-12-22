@@ -44,13 +44,13 @@ export function ArticlePreview({ article }: { article: Article }) {
           </div>
         )}
         <div className="min-w-0 max-w-[46rem] [overflow-wrap:anywhere]">
-          <div className="t-label flex flex-wrap gap-x-3 gap-y-1 text-green">
+          <h2 className="font-display text-[clamp(28px,3vw,44px)] leading-[1.1] font-light tracking-[-0.035em] text-balance transition-colors group-hover:text-green">
+            {title}
+          </h2>
+          <div className="mt-3 text-sm flex flex-wrap gap-x-3 gap-y-1 text-green">
             <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
             {author && <span className="text-graphite">{author}</span>}
           </div>
-          <h2 className="mt-2 font-display text-[clamp(28px,3vw,44px)] leading-[1.1] font-light tracking-[-0.035em] text-balance transition-colors group-hover:text-green">
-            {title}
-          </h2>
           {article.summary && <p className="t-body mt-3 text-graphite">{article.summary}</p>}
           <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-green">
             {actions[platform]}

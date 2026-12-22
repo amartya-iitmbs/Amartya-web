@@ -55,7 +55,7 @@ export default function ArticlesPage() {
       </PageHeader>
 
       <section aria-label="Article archive" className="-mt-8 px-[var(--gutter)] pb-[clamp(56px,7vw,104px)]">
-        <div className="mx-auto max-w-[1200px]">
+        <div>
           {topics.length > 1 && (
             <div role="group" aria-label="Filter by topic" className="mb-4 flex flex-wrap gap-2">
               <Chip active={!tag} onClick={() => setTag(null)}>All articles</Chip>

@@ -41,7 +41,7 @@ export interface TextFieldProps {
   onChange?: (value: string) => void;
   error?: string;
   hint?: ReactNode;
-  type?: 'text' | 'url' | 'email' | 'date' | 'number';
+  type?: 'text' | 'url' | 'email' | 'date' | 'time' | 'number';
   placeholder?: string;
   readOnly?: boolean;
   required?: boolean;

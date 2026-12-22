@@ -159,7 +159,7 @@ export function ResourcesEditor({
                       {r.title}
                     </span>
                     <span className="mt-0.5 block truncate text-[13px] text-mute">
-                      {r.provider} · {labelOf(RESOURCE_KINDS, r.kind)}
+                      {labelOf(RESOURCE_KINDS, r.kind)}, {r.provider}{r.hidden && ' (hidden)'}
                     </span>
                   </span>
                   {r.featured && (
@@ -418,6 +418,15 @@ function ResourceForm({
             hint="Shown under “Start here”."
           />
         </div>
+        <div className="self-end">
+          <CheckboxField
+            id="resource-visible"
+            label="Show on the website"
+            checked={!draft.hidden}
+            onChange={(shown) => set('hidden')(!shown)}
+            hint="Untick to take it off the site without losing it."
+          />
+        </div>
       </FieldGroup>
 
       <FieldGroup title="Poster">
@@ -449,7 +458,7 @@ function ResourceForm({
       <EditorActions
         saving={saving}
         deleting={deleting}
-        canDelete={!isNew}
+        canDelete={!isNew && !row?.bundled}
         onCancel={onCancel}
         onDelete={() => setConfirming(true)}
         status={status}

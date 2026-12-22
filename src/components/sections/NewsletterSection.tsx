@@ -11,7 +11,6 @@ export function NewsletterSection() {
       className="grid items-center gap-7 border-y border-line bg-paper-2 px-[var(--gutter)] py-[clamp(40px,5vw,80px)] md:grid-cols-12 md:gap-10"
     >
       <div className="md:col-span-5">
-        <p className="t-label mb-4 text-green">Amartya’s newsletter</p>
         <MaskLines
           id="newsletter-heading"
           lines={[<>Market <em className="text-green">Pulse</em></>]}
@@ -20,7 +19,7 @@ export function NewsletterSection() {
       </div>
       <div className="md:col-span-7 lg:col-span-6 lg:col-start-7">
         <p className="t-body max-w-[52ch] text-graphite">
-          How can US interest rates affect a home loan in Chennai? Our writers connect global market news to everyday decisions in India.
+          Our newsletter connects global market news to everyday decisions in India. How, for example, can US interest rates affect a home loan in Chennai?
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
           {isRouteLive('articles') ? (

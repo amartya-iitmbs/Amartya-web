@@ -9,6 +9,7 @@ import EventDetail from './Detail';
 
 const catalog = [...eventsData, ...recordedEvents];
 const bootcamp = 'Winter Finance Bootcamp';
+const bullRun = 'Bull Run: The Virtual Trading Challenge';
 const whenSelect = () => screen.getByRole('combobox', { name: 'When' });
 const kindSelect = () => screen.getByRole('combobox', { name: 'Kind' });
 
@@ -40,7 +41,7 @@ describe('EventsPage', () => {
     expect(whenSelect()).toHaveTextContent(/^All$/);
     expect(kindSelect()).toHaveTextContent(/^All kinds$/);
     expect(screen.getByText(bootcamp)).toBeInTheDocument();
-    expect(screen.getByText('2 Jan – 5 Feb 2026')).toBeInTheDocument();
+    expect(screen.getByText('Jan–Feb')).toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(catalog.length);
     expect(screen.getByRole('status')).toHaveTextContent(catalog.length + ' events shown');
     expect(new Set(catalog.map((e) => e.id)).size).toBe(catalog.length);
@@ -48,19 +49,25 @@ describe('EventsPage', () => {
     expect(catalog.every((e) => e.id)).toBe(true);
   });
 
-  it('pins the illustrated programme once and allows strict chronological sorting', () => {
+  it('pins the Bull Run challenge once and allows strict chronological sorting', () => {
     show();
     const entries = () => screen.getAllByRole('article');
-    expect(entries()[0]).toHaveTextContent(bootcamp);
-    expect(entries()[0].querySelector('img')).toHaveAttribute('src', '/assets/images/wfb_hero-section.png');
-    expect(entries()[0].querySelector('img')).toHaveAttribute('loading', 'eager');
-    expect(entries()[0].querySelector('[data-image-reveal]')).toBeNull();
-    expect(entries().filter((entry) => entry.textContent.includes(bootcamp))).toHaveLength(1);
+    expect(entries()[0]).toHaveTextContent(bullRun);
+    // Entries stay short: a date, a title, the format and an icon
+    expect(entries()[0]).not.toHaveTextContent(/qualifying quiz/);
+    expect(entries()[1]).not.toHaveTextContent(/order book/);
+    // An event with an image shows it; every other event shows an icon instead
+    for (const entry of entries()) {
+      const poster = entry.textContent.includes(bootcamp);
+      expect(Boolean(entry.querySelector('img'))).toBe(poster);
+      expect(Boolean(entry.querySelector('svg.lucide:not(.lucide-arrow-right)'))).toBe(!poster);
+    }
+    expect(entries().filter((entry) => entry.textContent.includes(bullRun))).toHaveLength(1);
     choose(screen.getByRole('combobox', { name: 'Sort' }), /^Newest/);
     expect(entries()[0]).toHaveTextContent('16 Dec 2026');
-    expect(entries().filter((entry) => entry.textContent.includes(bootcamp))).toHaveLength(1);
+    expect(entries().filter((entry) => entry.textContent.includes(bullRun))).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    expect(entries()[0]).toHaveTextContent(bootcamp);
+    expect(entries()[0]).toHaveTextContent(bullRun);
   });
 
   it('lists timeframe options and only kinds represented in the archive', () => {
@@ -82,8 +89,7 @@ describe('EventsPage', () => {
     expect(whenSelect()).toHaveTextContent(/^Past$/);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(screen.getByText(bootcamp)).toBeInTheDocument();
-    expect(screen.getByText(/Five weeks of online lessons/i)).toBeInTheDocument();
-    expect(screen.getByText('2 Jan – 5 Feb 2026')).toBeInTheDocument();
+    expect(screen.getByText('Jan–Feb')).toBeInTheDocument();
   });
 
   it('combines year, kind and search filters and can clear all criteria', () => {
@@ -111,12 +117,12 @@ describe('EventsPage', () => {
     expect(entries.at(-1)).toHaveTextContent('Speaker session');
     fireEvent.click(screen.getByRole('checkbox', { name: /Featured/ }));
     expect(screen.getAllByRole('article')).toHaveLength(catalog.filter((e) => e.featured).length);
-    expect(screen.getByText(bootcamp)).toBeInTheDocument();
+    expect(screen.getByText(bullRun)).toBeInTheDocument();
   });
 
   it('opens the detail page and exposes curriculum, resources and a working return link', () => {
     show();
-    fireEvent.click(screen.getByRole('link', { name: 'View details for ' + bootcamp }));
+    fireEvent.click(screen.getByRole('link', { name: bootcamp }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(bootcamp);
     expect(screen.getByText('2 January 2026 – 5 February 2026')).toBeInTheDocument();
     expect(screen.getByText('Weekly curriculum')).toBeInTheDocument();

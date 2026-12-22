@@ -13,8 +13,11 @@ export async function adminRequest(method: 'GET' | 'POST' | 'DELETE', body?: unk
   });
   const data = (await res.json().catch(() => ({}))) as {
     authenticated?: boolean;
+    /** False when the server has no Supabase secret key, so nothing can be saved. */
+    canSave?: boolean;
     error?: string;
     rows?: unknown[];
+    url?: string;
   };
   return { ok: res.ok, status: res.status, ...data };
 }
@@ -48,4 +51,27 @@ export async function mutate(body: MutationBody): Promise<MutationResult> {
   } catch {
     return { ok: false, expired: false, error: 'Could not reach the server. Check your connection and try again.' };
   }
+}
+
+/** Largest side kept: sharp on a wide screen, still quick to load. */
+const MAX_SIDE = 1600;
+
+/**
+ * Shrink a chosen image in the browser, store it in Supabase and return its
+ * link and size. Throws an Error with a message to show.
+ */
+export async function uploadImage(file: File): Promise<{ url: string; width: number; height: number }> {
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) throw new Error('This file could not be read as an image. Choose a JPG, PNG or WebP.');
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const data = canvas.toDataURL('image/webp', 0.88).split(',')[1];
+  const r = await adminRequest('POST', { action: 'upload', data }).catch(() => null);
+  if (!r) throw new Error('Could not reach the server. Check your connection and try again.');
+  if (!r.ok || !r.url) throw new Error(r.error ?? 'The image could not be uploaded.');
+  return { url: r.url, width: canvas.width, height: canvas.height };
 }

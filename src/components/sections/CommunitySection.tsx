@@ -12,13 +12,10 @@ import { CITY, INDIA_DOTS } from '@/content/indiaMap';
 
 const LEVELS = [
   { name: 'Foundation', note: 'First steps into the programme' },
-  { name: 'Diploma', note: 'Programming & data science' },
+  { name: 'Diploma', note: 'Programming and data science' },
   { name: 'BSc', note: 'Degree-level depth' },
-  { name: 'BS', note: 'Advanced electives & projects' },
+  { name: 'BS', note: 'Advanced electives and projects' },
 ] as const;
-
-/** Hairline grid: 2×2 on mobile, 1×4 from sm. */
-const LEVEL_CELL = ['', 'border-l pl-4', 'border-t sm:border-t-0 sm:border-l sm:pl-4', 'border-t border-l pl-4 sm:border-t-0'];
 
 const INTERESTS = [
   'Equity research',
@@ -95,8 +92,6 @@ function CoinMark() {
   );
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-
 export function CommunitySection() {
   const rootRef = useRef<HTMLElement>(null);
 
@@ -139,7 +134,7 @@ export function CommunitySection() {
       className="relative px-[var(--gutter)] pt-[clamp(56px,7vw,104px)]"
     >
       {/* ── Intro + map ── */}
-      <div className="grid gap-16 lg:grid-cols-12 lg:gap-8">
+      <div className="grid gap-16 lg:grid-cols-12 lg:items-center lg:gap-8">
         <div className="lg:col-span-7">
           <MaskLines
             id="community-title"
@@ -151,31 +146,29 @@ export function CommunitySection() {
             ]}
             className="t-display text-[clamp(40px,6vw,96px)]"
           />
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 sm:gap-10" data-reveal-group>
-            <p data-reveal className="t-body max-w-[34rem] text-graphite">
+          <div className="mt-8 space-y-5" data-reveal-group>
+            <p data-reveal className="t-body max-w-[40rem] text-graphite">
               Our members study in cities and small towns across India. Online workshops and study groups connect students from different houses and stages of the BS Degree.
             </p>
-            <p data-reveal className="t-body max-w-[34rem] text-graphite">
+            <p data-reveal className="t-body max-w-[40rem] text-graphite">
               What happens to household spending when oil prices change? We take questions like this to our peers, compare evidence and publish what we learn.
             </p>
           </div>
 
-          {/* Levels */}
-          <div className="mt-14">
-            <p data-reveal="fade" className="text-[14px] text-mute">
+          {/* Levels, one per line so every name has room */}
+          <div className="mt-[clamp(36px,4vw,60px)] max-w-[44rem]">
+            <h3 data-reveal="fade" className="font-display text-[clamp(22px,2vw,28px)] font-light text-ink">
               Open to every level
-            </p>
-            <div data-reveal="rule" className="mt-4 h-px w-full bg-line" />
-            <ol className="grid grid-cols-2 sm:grid-cols-4" data-reveal-group>
-              {LEVELS.map((l, i) => (
+            </h3>
+            <ol className="mt-4 border-t border-line" data-reveal-group>
+              {LEVELS.map((l) => (
                 <li
                   key={l.name}
                   data-reveal
-                  className={`border-line py-5 pr-4 ${LEVEL_CELL[i]}`}
+                  className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-5 border-b border-line py-3.5"
                 >
-                  <span className="t-label text-green">{pad(i + 1)}</span>
-                  <span className="t-display mt-2 block text-[clamp(20px,3vw,34px)]">{l.name}</span>
-                  <span className="mt-1 block text-[13px] leading-snug text-mute">{l.note}</span>
+                  <span className="font-display text-[clamp(21px,1.8vw,27px)] font-light leading-[1.2] tracking-[-0.02em] text-ink">{l.name}</span>
+                  <span className="text-[15px] leading-snug text-graphite">{l.note}</span>
                 </li>
               ))}
             </ol>
@@ -204,14 +197,14 @@ export function CommunitySection() {
       </div>
 
       {/* ── Interests marquee ── */}
-      <div className="-mx-[var(--gutter)] mt-[clamp(80px,7vw,112px)] border-y border-line py-6 sm:py-8">
+      <div className="-mx-[var(--gutter)] mt-[clamp(80px,7vw,112px)] border-y border-line py-3 sm:py-4">
         <p className="sr-only">Interest areas: {INTERESTS.join(', ')}.</p>
         <div aria-hidden="true">
           <Marquee speed={55}>
             {INTERESTS.map((t) => (
               <span
                 key={t}
-                className="t-display flex items-center whitespace-nowrap text-[clamp(44px,7vw,112px)] italic leading-[1.1]"
+                className="t-display flex items-center whitespace-nowrap text-[clamp(44px,7vw,112px)] italic leading-[1.3]"
               >
                 {t}
                 <CoinMark />

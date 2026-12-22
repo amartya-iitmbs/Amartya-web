@@ -33,7 +33,7 @@ The Socials section embeds the official Instagram profile. It keeps profile and 
 
 ## Appearance and motion
 
-The header button switches between light and dark. [theme.js](../public/theme.js) reads the system preference before the first paint and remembers an explicit choice under `amartya-theme` in local storage. Clear that entry to follow the system again. Use the paper, ink and green colour variables in [theme.css](../src/styles/theme.css) for new sections. Check the controls in both themes.
+The header button switches between light and dark. The site opens in light for everyone. [theme.js](../public/theme.js) runs before the first paint and remembers a visitor's own choice under `amartya-theme` in local storage. Clear that entry to return to light. Use the paper, ink and green colour variables in [theme.css](../src/styles/theme.css) for new sections. Check the controls in both themes.
 
 The [opening animation](../src/components/fx/Preloader.tsx) runs once per session on the homepage. Use a fresh tab to review it. Direct section links and reduced motion skip the animation.
 
@@ -41,4 +41,4 @@ The [opening animation](../src/components/fx/Preloader.tsx) runs once per sessio
 
 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run check-budgets`. Use `npm run preview` to check direct URLs and page metadata. The build prerenders public routes and generates `dist/sitemap.xml`. When adding routes, sync the default build's sitemap to `public/sitemap.xml` for local development.
 
-If Supabase is configured, public rows merge with bundled events by slug and resources by ID. The known mistimed bootcamp seed is ignored. Keep matching admin rows aligned with the files when editing or retiring entries. Removing only a live row leaves the bundled entry visible. Database-only entries require JavaScript until included in a build. The migration generator contains destructive SQL and is unnecessary for content updates.
+If Supabase is configured, its rows merge with the bundled events by slug and resources by ID, and the database wins. The files still supply what the database has no column for: schedules, galleries, testimonials and collaborators. To retire an entry that is also in the files, untick "Show on the website" in `/admin`. Database-only entries require JavaScript until included in a build. After changing the content files, run `npm run content:migration` and run the generated SQL in Supabase. It keeps rows that were edited in `/admin`.

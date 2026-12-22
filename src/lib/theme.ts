@@ -20,7 +20,7 @@ function applyToggle() {
 let active: ViewTransition | undefined;
 let fadeTimer: number | undefined;
 
-// Only explicit user changes animate. First paint, system and storage updates
+// Only explicit user changes animate. First paint and changes from other tabs
 // still go directly through the startup script.
 export function toggleTheme(button: HTMLButtonElement) {
   active?.skipTransition();

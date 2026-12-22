@@ -158,7 +158,6 @@ export const eventsData: AmartyaEvent[] = [
         ],
       },
     ],
-    featured: true,
   },
   {
     // Paradox's public orientation credits Amartya at 3:50 and shows the
@@ -169,6 +168,7 @@ export const eventsData: AmartyaEvent[] = [
     slug: 'bull-run-saavan-2026',
     title: 'Bull Run: The Virtual Trading Challenge',
     kind: 'competition',
+    featured: true,
     startDate: '2026-09-22',
     endDate: '2026-09-27',
     mode: 'online',

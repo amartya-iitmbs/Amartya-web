@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/Button';
-import { contentIsLive, loadRows, refreshContent } from '@/lib/content';
+import { contentIsLive, databaseIsCurrent, loadRows, refreshContent } from '@/lib/content';
 import type { EventRow, ResourceRow, SettingRow } from '@/lib/content';
-import { mutate, type Load, type MutationBody, type Run } from './adminApi';
+import { adminRequest, mutate, type Load, type MutationBody, type Run } from './adminApi';
 import { SETTINGS, type Table } from './model';
 import { Notice } from './fields';
 import { EventsEditor } from './EventsEditor';
@@ -37,6 +37,7 @@ export function AdminConsole({ onLock, onExpired }: { onLock: () => void; onExpi
   const [events, setEvents] = useState<Load<EventRow>>({ status: 'loading' });
   const [resources, setResources] = useState<Load<ResourceRow>>({ status: 'loading' });
   const [settings, setSettings] = useState<Load<SettingRow>>({ status: 'loading' });
+  const [setup, setSetup] = useState({ database: true, key: true });
   const tabRefs = useRef<Partial<Record<Table, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
@@ -50,6 +51,12 @@ export function AdminConsole({ onLock, onExpired }: { onLock: () => void; onExpi
     void settle(loadRows('site_settings')).then((s) => {
       if (alive) setSettings(s);
     });
+    // What still has to be set up before saving works
+    void Promise.all([databaseIsCurrent().catch(() => true), adminRequest('GET').catch(() => null)]).then(
+      ([database, server]) => {
+        if (alive) setSetup({ database, key: server?.canSave !== false });
+      }
+    );
     return () => {
       alive = false;
     };
@@ -138,13 +145,34 @@ export function AdminConsole({ onLock, onExpired }: { onLock: () => void; onExpi
         <div className="mt-6">
           <Notice title="Site content can’t be read yet">
             <p>
-              To edit content, run <code className="font-mono text-[13px] text-ink [overflow-wrap:anywhere]">supabase/migrations/0004_content.sql</code>{' '}
+              To edit content, run <code className="font-mono text-[13px] text-ink [overflow-wrap:anywhere]">supabase/migrations/0005_sync_content.sql</code>{' '}
               in the Supabase SQL editor, then set <code className="font-mono text-[13px] text-ink">SUPABASE_URL</code> and{' '}
               <code className="font-mono text-[13px] text-ink">SUPABASE_SECRET_KEY</code> on the server and reload this page.
               The site reads with <code className="font-mono text-[13px] text-ink">VITE_SUPABASE_URL</code> and{' '}
               <code className="font-mono text-[13px] text-ink">VITE_SUPABASE_PUBLISHABLE_KEY</code>.
             </p>
             <p className="mt-2 text-[13px] text-mute [overflow-wrap:anywhere]">Details: {failures[0].message}</p>
+          </Notice>
+        </div>
+      )}
+      {failures.length === 0 && (!setup.database || !setup.key) && (
+        <div className="mt-6">
+          <Notice title="Finish the setup to save changes">
+            <ol className="list-decimal space-y-1.5 pl-5">
+              {!setup.database && (
+                <li>
+                  In Supabase, open the SQL editor, paste{' '}
+                  <code className="font-mono text-[13px] text-ink [overflow-wrap:anywhere]">supabase/migrations/0005_sync_content.sql</code>{' '}
+                  and run it. It adds every event and resource below to the database.
+                </li>
+              )}
+              {!setup.key && (
+                <li>
+                  Set <code className="font-mono text-[13px] text-ink">SUPABASE_SECRET_KEY</code> on the server
+                  (Supabase, Project Settings, API Keys), then restart or redeploy.
+                </li>
+              )}
+            </ol>
           </Notice>
         </div>
       )}

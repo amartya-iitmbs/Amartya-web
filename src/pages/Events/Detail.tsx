@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { TextCta } from '@/components/fx/primitives';
 import { EventActions } from '@/components/sections/EventActions';
-import { StatusMark } from '@/components/sections/EventsSection';
+import { EventLine, StatusMark } from '@/components/sections/EventsSection';
 import { siteConfig } from '@/config/site';
 import { kindLabels, modeLabels, type AmartyaEvent } from '@/content/events';
 import { formatFullDateRange, getEventStatus } from '@/lib/dates';
@@ -52,7 +52,7 @@ export default function EventDetail() {
       || (b.startDate ?? '').localeCompare(a.startDate ?? ''))
     .slice(0, 2);
   return (
-    <article className="mx-auto max-w-[1600px] px-[var(--gutter)] pb-[clamp(56px,8vw,116px)] pt-[clamp(112px,10vw,160px)]">
+    <article className="px-[var(--gutter)] pb-[clamp(56px,8vw,116px)] pt-[clamp(104px,9vw,144px)]">
       <SEO
         title={event.title + ' | ' + siteConfig.name}
         description={event.summary}
@@ -63,7 +63,10 @@ export default function EventDetail() {
       <Link to="/events" className="link-under text-sm text-green">← All events</Link>
       <header className="mt-8 grid items-center gap-9 md:grid-cols-12">
         <div className={event.banner ? 'md:col-span-6' : 'md:col-span-10'}>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-graphite">
+          <h1 className="t-display max-w-[21ch] text-[clamp(38px,5.6vw,92px)] text-ink [overflow-wrap:anywhere]">
+            {event.title}
+          </h1>
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-graphite">
             <StatusMark status={getEventStatus(event)} />
             <span>{kindLabels[event.kind]}</span>
             {event.startDate && <span>{formatFullDateRange(event.startDate, event.endDate)}</span>}
@@ -71,10 +74,7 @@ export default function EventDetail() {
             {event.mode && <span>{modeLabels[event.mode]}</span>}
             {event.venue && <span>{event.venue}</span>}
           </div>
-          <h1 className="t-display mt-6 max-w-[21ch] text-[clamp(38px,6vw,100px)] text-ink [overflow-wrap:anywhere]">
-            {event.title}
-          </h1>
-          <p className="t-body mt-6 max-w-[62ch] text-graphite">{event.summary}</p>
+          <p className="t-body mt-5 max-w-[62ch] text-graphite">{event.summary}</p>
           <EventActions event={event} detail />
         </div>
         {event.banner && (
@@ -167,12 +167,10 @@ export default function EventDetail() {
 
       {!!related.length && (
         <nav aria-label="Related events" className={divider}>
-          <h2 className={heading}>Related events</h2>
-          <ul className="mt-7 grid gap-6 text-green sm:grid-cols-2">
-            {related.map((item) => (
-              <li key={item.slug}><TextCta to={'/events/' + item.slug}>{item.title}</TextCta></li>
-            ))}
-          </ul>
+          <h2 className={heading}>More events</h2>
+          <div className="mt-4">
+            {related.map((item) => <EventLine key={item.slug} event={item} />)}
+          </div>
         </nav>
       )}
     </article>

@@ -47,19 +47,17 @@ export function Header() {
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
-  const [section, setSection] = useState('');
+  // Only a click marks a home section, never scrolling past it
+  const section = location.pathname === '/' ? location.hash.slice(1) : '';
   const progressRef = useRef<HTMLSpanElement>(null);
   const navRoutes = getNavRoutes();
 
   // progress hairline + glass bar once the page has scrolled
   useEffect(() => {
-    const sections = location.pathname === '/' ? [...document.querySelectorAll('main > section[id]')] : [];
     const onScroll = () => {
       const y = window.scrollY;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       if (progressRef.current) progressRef.current.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
-      const current = sections.findLast((el) => el.getBoundingClientRect().top <= window.innerHeight * 0.32);
-      setSection(current?.id ?? '');
       setScrolled(y > 40);
     };
     onScroll();
@@ -107,11 +105,10 @@ export function Header() {
 
   const island = scrolled && !open;
   const destinations = [
-    { path: '/#philosophy', label: 'About', active: section === 'philosophy' || section === 'impact' },
+    { path: '/#philosophy', label: 'About', active: section === 'philosophy' },
     { path: '/#domains', label: 'Domains', active: section === 'domains' },
     ...navRoutes.filter((route) => route.path !== '/').map(({ path, label }) => ({
-      path, label, active: location.pathname.startsWith(path) || section === path.slice(1) || section === path.slice(1) + '-teaser'
-        || (path === '/articles' && section === 'newsletter'),
+      path, label, active: location.pathname.startsWith(path),
     })),
     { path: '/#socials', label: 'Socials', active: section === 'socials' },
   ];

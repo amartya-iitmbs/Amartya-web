@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { domains } from '@/content/domains';
 import { DomainsSection } from './DomainsSection';
@@ -40,5 +40,29 @@ describe('Domain discovery', () => {
     expect(screen.getByRole('button', { name: '01 Show Financial Markets' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: /Previous domain/ }));
     expect(last).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('turns the wheel when a scroll starts on it and lets the page scroll on at the ends', () => {
+    renderDomains();
+    const coin = screen.getByRole('heading', { level: 3 });
+    const pressed = () => screen.getAllByRole('button', { pressed: true }).at(-1);
+    let time = 0;
+    const scroll = (target: Element, deltaY: number, after = 500) => {
+      const event = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'timeStamp', { value: (time += after) });
+      act(() => { target.dispatchEvent(event); });
+      return event.defaultPrevented;
+    };
+    expect(scroll(coin, -100)).toBe(false); // already on the first domain
+    expect(scroll(document.body, 100)).toBe(false);
+    expect(scroll(coin, 100, 50)).toBe(false); // a scroll that began elsewhere passes through
+    expect(pressed()).toHaveTextContent('Financial Markets');
+    expect(scroll(coin, 100)).toBe(true);
+    expect(pressed()).toHaveTextContent('02');
+    for (let i = 0; i < 4; i++) scroll(coin, 100);
+    expect(pressed()).toHaveTextContent('06');
+    expect(scroll(coin, 100)).toBe(false);
+    expect(scroll(coin, -100)).toBe(true);
+    expect(pressed()).toHaveTextContent('05');
   });
 });

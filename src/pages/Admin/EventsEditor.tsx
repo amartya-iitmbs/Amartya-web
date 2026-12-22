@@ -1,10 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Plus, Star, X } from 'lucide-react';
+import { EyeOff, ImageUp, Plus, Star, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import type { EventRow } from '@/lib/content';
-import type { Load, Run } from './adminApi';
+import { uploadImage, type Load, type Run } from './adminApi';
 import {
   EVENT_KINDS,
   EVENT_MODES,
@@ -14,6 +14,7 @@ import {
   formatDates,
   labelOf,
   newLink,
+  newSpeaker,
   slugify,
   validateEvent,
   type Errors,
@@ -31,6 +32,9 @@ import {
   TextField,
 } from './fields';
 
+/** Events that only exist in the site's code have no database id yet. */
+const keyOf = (r: EventRow) => r.id ?? r.slug;
+
 type Status = { tone: 'ok' | 'error'; text: string } | null;
 
 export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; run: Run; onRetry: () => void }) {
@@ -41,7 +45,7 @@ export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; r
   if (state.status !== 'ready') return <LoadState state={state} what="events" onRetry={onRetry} />;
 
   const rows = state.rows;
-  const row = selected && selected !== 'new' ? rows.find((r) => r.id === selected) : undefined;
+  const row = selected && selected !== 'new' ? rows.find((r) => keyOf(r) === selected) : undefined;
   const open = selected === 'new' || Boolean(row);
 
   const select = (id: string | null) => {
@@ -67,12 +71,12 @@ export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; r
       ) : (
         <ul className="mt-5 border-b border-line" aria-label="Events">
           {rows.map((r) => {
-            const current = r.id === selected;
+            const current = keyOf(r) === selected;
             return (
-              <li key={r.id ?? r.slug} className="border-t border-line">
+              <li key={keyOf(r)} className="border-t border-line">
                 <button
                   type="button"
-                  onClick={() => select(r.id ?? null)}
+                  onClick={() => select(keyOf(r))}
                   aria-current={current ? 'true' : undefined}
                   className={`flex min-h-[64px] w-full cursor-pointer items-start gap-3 px-3 py-3.5 text-left transition-colors duration-200 ${
                     current ? 'bg-mint-2' : 'hover:bg-paper-2'
@@ -83,10 +87,16 @@ export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; r
                       {r.title}
                     </span>
                     <span className="mt-1 block text-[13px] text-mute">
-                      {formatDates(r.start_date, r.end_date)} · {labelOf(EVENT_KINDS, r.kind)}
+                      {labelOf(EVENT_KINDS, r.kind)}, {formatDates(r.start_date, r.end_date).replace('No date', 'no date')}
                     </span>
                   </span>
-                  {r.featured && (
+                  {r.hidden && (
+                    <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-[12px] text-mute">
+                      <EyeOff className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                      Hidden
+                    </span>
+                  )}
+                  {r.featured && !r.hidden && (
                     <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-[12px] text-green">
                       <Star className="h-3.5 w-3.5 fill-current" strokeWidth={1.5} aria-hidden="true" />
                       Featured
@@ -118,9 +128,10 @@ export function EventsEditor({ state, run, onRetry }: { state: Load<EventRow>; r
             initialStatus={flash}
             onCancel={() => select(null)}
             onSaved={(id) => {
-              if (selected === 'new' && id) {
+              // A new event, or one saved to the database for the first time
+              if (id && id !== selected) {
                 setSelected(id);
-                setFlash({ tone: 'ok', text: 'Saved. The event is live on the website.' });
+                setFlash({ tone: 'ok', text: 'Saved. The website is up to date.' });
               }
             }}
             onDeleted={(title) => {
@@ -181,6 +192,46 @@ function EventForm({
     clearError('title', ...(slugTouched ? [] : ['slug']));
   };
 
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+
+  /** Set the image and its size; a pasted link is measured once it loads. */
+  const setImage = (src: string, width?: number, height?: number) => {
+    setUploadError('');
+    clearError('banner_src');
+    setDraft((d) => ({
+      ...d,
+      banner_src: src,
+      banner_alt: src ? d.banner_alt : '',
+      banner_width: width ? String(width) : '',
+      banner_height: height ? String(height) : '',
+    }));
+    if (!src || width) return;
+    const probe = new Image();
+    probe.onload = () =>
+      setDraft((d) =>
+        d.banner_src === src ? { ...d, banner_width: String(probe.naturalWidth), banner_height: String(probe.naturalHeight) } : d
+      );
+    probe.src = src;
+  };
+
+  const upload = async (file: File) => {
+    setUploading(true);
+    setUploadError('');
+    try {
+      const { url, width, height } = await uploadImage(file);
+      setImage(url, width, height);
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : 'The image could not be uploaded.');
+    }
+    setUploading(false);
+  };
+
+  const setSpeaker = (key: number, field: 'name' | 'role', value: string) => {
+    setDraft((d) => ({ ...d, speakers: d.speakers.map((s) => (s.key === key ? { ...s, [field]: value } : s)) }));
+    clearError(`speaker-${key}-${field}`);
+  };
+
   const setLink = (key: number, field: 'label' | 'url', value: string) => {
     setDraft((d) => ({ ...d, links: d.links.map((l) => (l.key === key ? { ...l, [field]: value } : l)) }));
     clearError(`link-${key}-${field}`, 'links');
@@ -207,7 +258,7 @@ function EventForm({
       setStatus({ tone: 'error', text: result.error });
       return;
     }
-    setStatus({ tone: 'ok', text: 'Saved. The website now shows this version.' });
+    setStatus({ tone: 'ok', text: 'Saved. The website is up to date.' });
     onSaved(typeof result.row?.id === 'string' ? result.row.id : undefined);
   };
 
@@ -282,7 +333,7 @@ function EventForm({
           id="event-start"
           label="Start date"
           type="date"
-          required
+          required={isNew || Boolean(row?.start_date)}
           value={draft.start_date}
           onChange={set('start_date')}
           error={errors.start_date}
@@ -297,6 +348,31 @@ function EventForm({
           error={errors.end_date}
           hint="Leave empty for a one-day event."
         />
+        <TextField
+          id="event-start-time"
+          label="Start time (IST)"
+          type="time"
+          value={draft.start_time}
+          onChange={set('start_time')}
+          error={errors.start_time}
+        />
+        <TextField
+          id="event-end-time"
+          label="End time (IST)"
+          type="time"
+          value={draft.end_time}
+          onChange={set('end_time')}
+          error={errors.end_time}
+        />
+        <TextField
+          id="event-venue"
+          label="Venue or platform"
+          className="sm:col-span-2"
+          value={draft.venue}
+          onChange={set('venue')}
+          error={errors.venue}
+          placeholder="Google Meet"
+        />
         <div className="sm:col-span-2">
           <TextAreaField
             id="event-summary"
@@ -308,6 +384,18 @@ function EventForm({
           />
         </div>
         <div className="sm:col-span-2">
+          <TextAreaField
+            id="event-highlights"
+            label="Highlights"
+            value={draft.highlights}
+            onChange={set('highlights')}
+            error={errors.highlights}
+            max={LIMITS.highlights}
+            rows={3}
+            hint="What people learned or can expect. Shown larger on the event page."
+          />
+        </div>
+        <div className="sm:col-span-2">
           <CheckboxField
             id="event-featured"
             label="Featured"
@@ -316,50 +404,119 @@ function EventForm({
             hint="Featured events are highlighted on the home and events pages."
           />
         </div>
+        <div className="sm:col-span-2">
+          <CheckboxField
+            id="event-visible"
+            label="Show on the website"
+            checked={!draft.hidden}
+            onChange={(shown) => set('hidden')(!shown)}
+            hint="Untick to take the event off the site without losing it."
+          />
+        </div>
       </FieldGroup>
 
-      <FieldGroup title="Banner">
+      <FieldGroup title="Speakers">
+        <div className="space-y-5 sm:col-span-2">
+          {draft.speakers.length === 0 && <p className="text-[14px] text-mute">No speakers added.</p>}
+          {draft.speakers.map((s, i) => (
+            <div
+              key={s.key}
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4 rounded-[4px] border border-line p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:border-0 sm:p-0"
+            >
+              <TextField
+                id={`event-speaker-${s.key}-name`}
+                label={`Speaker ${i + 1} name`}
+                value={s.name}
+                onChange={(v) => setSpeaker(s.key, 'name', v)}
+                error={errors[`speaker-${s.key}-name`]}
+              />
+              <TextField
+                id={`event-speaker-${s.key}-role`}
+                label={`Speaker ${i + 1} role`}
+                className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto"
+                value={s.role}
+                onChange={(v) => setSpeaker(s.key, 'role', v)}
+                error={errors[`speaker-${s.key}-role`]}
+                placeholder="Chartered accountant"
+              />
+              <button
+                type="button"
+                aria-label={`Remove speaker ${i + 1}`}
+                onClick={() => setDraft((d) => ({ ...d, speakers: d.speakers.filter((x) => x.key !== s.key) }))}
+                className="col-start-2 row-start-1 mt-5 flex h-10 w-10 cursor-pointer items-center justify-center self-start rounded-full text-mute transition-colors hover:bg-paper-2 hover:text-danger sm:col-start-auto sm:row-start-auto"
+              >
+                <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={draft.speakers.length >= LIMITS.speakers}
+            onClick={() => setDraft((d) => ({ ...d, speakers: [...d.speakers, newSpeaker()] }))}
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            Add speaker
+          </Button>
+        </div>
+      </FieldGroup>
+
+      <FieldGroup title="Image">
+        <div className="space-y-4 sm:col-span-2">
+          <ImagePreview src={draft.banner_src} alt={draft.banner_alt} ratio={ratio} />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-ink/25 px-5 text-[14px] font-medium text-ink transition-colors focus-within:outline-2 focus-within:outline-offset-3 focus-within:outline-green hover:border-green hover:text-green has-disabled:pointer-events-none has-disabled:opacity-45">
+              <ImageUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              {uploading ? 'Uploading…' : draft.banner_src ? 'Replace image' : 'Upload image'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Upload image"
+                disabled={uploading}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) void upload(file);
+                }}
+                className="sr-only"
+              />
+            </label>
+            {draft.banner_src && !uploading && (
+              <button
+                type="button"
+                onClick={() => setImage('')}
+                className="min-h-11 cursor-pointer text-[14px] text-mute underline underline-offset-4 hover:text-danger"
+              >
+                Remove image
+              </button>
+            )}
+          </div>
+          <p role="status" className={`text-[13px] leading-snug ${uploadError ? 'text-danger' : 'text-mute'}`}>
+            {uploadError || 'Optional. Without an image the event shows a simple icon. Press Save after uploading.'}
+          </p>
+        </div>
         <TextField
           id="event-banner-src"
-          label="Banner image URL"
+          label="Or paste an image link"
           type="url"
           inputMode="url"
           className="sm:col-span-2"
           value={draft.banner_src}
-          onChange={set('banner_src')}
+          onChange={(src) => setImage(src)}
           error={errors.banner_src}
-          hint="An https:// link, or a path on this site such as /assets/images/banner.png."
+          placeholder="https://"
         />
-        <div className="sm:col-span-2">
-          <ImagePreview src={draft.banner_src} alt={draft.banner_alt} ratio={ratio} />
-        </div>
-        <TextField
-          id="event-banner-alt"
-          label="Alt text"
-          className="sm:col-span-2"
-          value={draft.banner_alt}
-          onChange={set('banner_alt')}
-          error={errors.banner_alt}
-          hint="Describe the image for people who can’t see it."
-        />
-        <TextField
-          id="event-banner-width"
-          label="Width (px)"
-          inputMode="numeric"
-          value={draft.banner_width}
-          onChange={set('banner_width')}
-          error={errors.banner_width}
-          placeholder="1200"
-        />
-        <TextField
-          id="event-banner-height"
-          label="Height (px)"
-          inputMode="numeric"
-          value={draft.banner_height}
-          onChange={set('banner_height')}
-          error={errors.banner_height}
-          placeholder="675"
-        />
+        {draft.banner_src && (
+          <TextField
+            id="event-banner-alt"
+            label="Image description"
+            className="sm:col-span-2"
+            value={draft.banner_alt}
+            onChange={set('banner_alt')}
+            error={errors.banner_alt}
+            hint="For people who can’t see it. Left empty, the event title is used."
+          />
+        )}
       </FieldGroup>
 
       <FieldGroup title="Registration and links">
@@ -429,7 +586,7 @@ function EventForm({
       <EditorActions
         saving={saving}
         deleting={deleting}
-        canDelete={!isNew}
+        canDelete={Boolean(row?.id) && !row?.bundled}
         onCancel={onCancel}
         onDelete={() => setConfirming(true)}
         status={status}

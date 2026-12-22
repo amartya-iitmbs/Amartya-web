@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { TextCta } from '@/components/fx/primitives';
+import { ArrowUpRight } from 'lucide-react';
 import { AmartyaLogo } from '@/components/ui/AmartyaLogo';
 import { siteConfig } from '@/config/site';
 import { highlights } from '@/content/community';
@@ -35,11 +35,11 @@ function InstagramProfile() {
   }, []);
 
   return (
-    <div className="mx-auto w-full max-w-[540px] md:row-span-2" style={{ containerType: 'inline-size' }}>
-      <div className="relative grid items-center" style={{ minHeight: 'calc(66.67cqw + 228px)' }}>
+    <div className="mx-auto w-full max-w-[540px]" style={{ containerType: 'inline-size' }}>
+      <div className="relative grid items-center overflow-hidden rounded-[4px] border border-line bg-white" style={{ minHeight: 'calc(66.67cqw + 228px)' }}>
         {!height && (
           <a href={siteConfig.contacts.instagramUrl} target="_blank" rel="noopener noreferrer"
-            className="tex-ledger absolute inset-0 flex flex-col items-center justify-center gap-4 border border-line text-green">
+            className="tex-ledger absolute inset-0 flex flex-col items-center justify-center gap-4 bg-paper text-green">
             <AmartyaLogo className="h-10 w-10" />
             <span className="font-display text-2xl">{siteConfig.contacts.instagramHandle}</span>
             <span className="link-under text-sm">View profile on Instagram ↗</span>
@@ -60,42 +60,56 @@ function InstagramProfile() {
   );
 }
 
+const profileLink =
+  'inline-flex min-h-12 items-center rounded-full border px-7 text-[15px] font-medium transition-colors duration-300';
+
 export function SocialSection() {
   const contacts = useContacts();
   return (
-    <section id="socials" aria-labelledby="socials-title"
-      className="grid items-center gap-8 px-[var(--gutter)] py-[clamp(56px,7vw,104px)] md:grid-cols-2 md:gap-x-10">
-      <div className="min-w-0 md:self-end">
-        <p className="t-label mb-4 text-green">Socials</p>
-        <h2 id="socials-title" className="t-display text-[clamp(40px,6vw,96px)]">
-          Follow <em className="text-green">Amartya</em>
-        </h2>
-        <p className="t-body mt-5 max-w-[50ch] text-graphite">
-          Find our next guest session, read student analyses and catch up on society news.
-        </p>
-        <nav aria-label="Social media" className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-2 text-green">
-          <TextCta to={contacts.instagramUrl} className="min-h-11">Instagram</TextCta>
-          <TextCta to={contacts.linkedinUrl} className="min-h-11">LinkedIn</TextCta>
+    <section id="socials" aria-labelledby="socials-title" className="px-[var(--gutter)] py-[clamp(56px,7vw,112px)]">
+      <div className="grid items-end gap-x-10 gap-y-7 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
+          <h2 id="socials-title" className="t-display text-[clamp(40px,6vw,96px)]">
+            Follow <em className="text-green">Amartya</em>
+          </h2>
+          <p className="t-body mt-5 max-w-[50ch] text-graphite">
+            Find our next guest session, read student analyses and catch up on society news.
+          </p>
+        </div>
+        <nav aria-label="Social media" className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
+          <a href={contacts.instagramUrl} target="_blank" rel="noopener noreferrer"
+            className={`${profileLink} border-green bg-green text-paper hover:border-ink hover:bg-ink`}>
+            Follow on Instagram
+          </a>
+          <a href={contacts.linkedinUrl} target="_blank" rel="noopener noreferrer"
+            className={`${profileLink} border-ink/25 text-ink hover:border-green hover:text-green`}>
+            Connect on LinkedIn
+          </a>
         </nav>
       </div>
-      <InstagramProfile />
-      <div className="min-w-0 md:self-start">
-        <h3 className="t-label mb-4 text-mute">Selected posts</h3>
-        <ul>
-          {highlights.map((item) => (
-            <li key={item.url} className="border-t border-line last:border-b">
-              <a href={item.url} target="_blank" rel="noopener noreferrer"
-                className="group flex items-center justify-between gap-6 py-4 hover:text-green">
-                <span>
-                  <span className="t-label mb-2 block text-mute">{item.kind}</span>
-                  <span className="font-display text-[clamp(20px,2vw,32px)] font-light leading-tight">{item.title}</span>
+
+      <div className="mt-[clamp(36px,4.5vw,72px)] grid items-start gap-[clamp(40px,4vw,64px)] lg:grid-cols-12">
+        <ul aria-label="Posts to start with" className="border-t border-line lg:col-span-7">
+          {highlights.map((post) => (
+            <li key={post.url} className="border-b border-line">
+              <a href={post.url} target="_blank" rel="noopener noreferrer"
+                className="group flex items-center justify-between gap-6 py-[clamp(22px,2.6vw,38px)]">
+                <span className="min-w-0">
+                  <span className="block font-display text-[clamp(24px,2.5vw,40px)] font-light leading-[1.12] tracking-[-0.03em] text-balance text-ink transition-colors duration-300 group-hover:text-green">
+                    {post.title}
+                  </span>
+                  <span className="mt-2 block text-[15px] text-graphite">{post.kind}</span>
                   <span className="sr-only"> on Instagram (opens in a new tab)</span>
                 </span>
-                <span aria-hidden="true" className="text-xl text-green transition-transform group-hover:translate-x-1">↗</span>
+                <ArrowUpRight aria-hidden="true" strokeWidth={1.25}
+                  className="size-7 shrink-0 text-green transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" />
               </a>
             </li>
           ))}
         </ul>
+        <div className="min-w-0 lg:col-span-5">
+          <InstagramProfile />
+        </div>
       </div>
     </section>
   );

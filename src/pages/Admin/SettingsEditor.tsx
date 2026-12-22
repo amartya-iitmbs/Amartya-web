@@ -16,7 +16,7 @@ export function SettingsEditor({ state, run, onRetry }: { state: Load<SettingRow
 function SettingsForm({ rows, run }: { rows: SettingRow[]; run: Run }) {
   const formRef = useRef<HTMLFormElement>(null);
   const saved: Record<string, string> = Object.fromEntries(
-    SETTINGS.map((s) => [s.key, rows.find((r) => r.key === s.key)?.value ?? ''])
+    SETTINGS.map((s) => [s.key, rows.find((r) => r.key === s.key)?.value ?? s.fallback])
   );
   const [values, setValues] = useState<Record<string, string>>(saved);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -75,7 +75,7 @@ function SettingsForm({ rows, run }: { rows: SettingRow[]; run: Run }) {
         Site settings
       </h2>
       <p className="mt-2 text-[14px] text-graphite">
-        Contact details and links used across the website. Only changed values are saved.
+        Contact details, links and homepage numbers. Only changed values are saved.
       </p>
 
       <div className="mt-8 grid grid-cols-1 gap-y-7">

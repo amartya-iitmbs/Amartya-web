@@ -17,7 +17,8 @@ import { createScrollScope, gsap, prefersReducedMotion } from '@/lib/animations'
    Our Domains — a wheel of six coins (after davincii.com's carousel).
    Only the top arc of a large wheel is visible; the selected coin sits
    at top-centre and its neighbours wait lower down the rim. Prev/Next,
-   arrow keys, Home/End, clicking a coin, or dragging the wheel turn it;
+   arrow keys, Home/End, clicking a coin, dragging or scrolling over the
+   wheel turn it;
    coins counter-rotate so they stay upright. The name, one line and tags
    sit inside the curve and swap as soon as the wheel starts to move.
    ───────────────────────────────────────────────────────────────────── */
@@ -228,7 +229,7 @@ export function DomainsSection() {
 
   /** Turn the wheel (shortest way) so coin `index` arrives at top-centre. */
   const rotateTo = useCallback(
-    (index: number) => {
+    (index: number, ease = EASE) => {
       const wheel = wheelRef.current;
       const i = wrap(index);
       const prev = activeRef.current;
@@ -246,14 +247,14 @@ export function DomainsSection() {
         gsap.set(wheel, { rotation: target });
         syncCoins();
       } else {
-        gsap.to(wheel, { rotation: target, duration: DURATION, ease: EASE, overwrite: true, onUpdate: syncCoins });
+        gsap.to(wheel, { rotation: target, duration: DURATION, ease, overwrite: true, onUpdate: syncCoins });
       }
 
       coinsRef.current.forEach((el, k) => {
         if (!el) return;
         const vars = { scale: k === i ? 1 : SMALL, opacity: k === i ? 1 : DIM };
         if (reduced) gsap.set(el, vars);
-        else gsap.to(el, { ...vars, duration: DURATION, ease: EASE, overwrite: 'auto' });
+        else gsap.to(el, { ...vars, duration: DURATION, ease, overwrite: 'auto' });
       });
 
       if (prev !== i) {
@@ -320,6 +321,45 @@ export function DomainsSection() {
       });
     });
   }, []);
+
+  /* ── Scrolling over the wheel turns it, one coin at a time ──
+     Only a scroll that starts on the wheel is taken, so scrolling past the
+     section is never interrupted, and after the first or last coin the page
+     moves on as usual. */
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    let last = 0;
+    let turned = 0;
+    let travel = 0;
+    let taken = false;
+    const onAnyWheel = (e: WheelEvent) => {
+      const fresh = e.timeStamp - last > 180;
+      last = e.timeStamp;
+      const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (e.ctrlKey || !delta) return;
+      const dir = delta > 0 ? 1 : -1;
+      const next = activeRef.current + dir;
+      const canTurn = next >= 0 && next < N;
+      if (fresh) {
+        const rect = stage.getBoundingClientRect();
+        const inView = rect.top > -40 && rect.top < window.innerHeight * 0.6;
+        taken = canTurn && inView && e.target instanceof Node && stage.contains(e.target);
+        travel = 0;
+      }
+      if (!taken) return;
+      e.preventDefault();
+      e.stopImmediatePropagation(); // keep the page's smooth scroll still
+      travel += delta * (e.deltaMode === 1 ? 30 : 1);
+      if (!canTurn || Math.abs(travel) < 40 || e.timeStamp - turned < 380) return;
+      turned = e.timeStamp;
+      travel = 0;
+      rotateTo(next, 'power3.out');
+    };
+    // Capture on the window: smooth scrolling listens there too
+    window.addEventListener('wheel', onAnyWheel, { passive: false, capture: true });
+    return () => window.removeEventListener('wheel', onAnyWheel, { capture: true });
+  }, [rotateTo]);
 
   /* ── Pointer drag / swipe: the wheel follows the finger, then snaps ── */
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -409,7 +449,7 @@ export function DomainsSection() {
           />
           <div className="max-w-[30rem] lg:col-span-4 lg:justify-self-end">
             <p className="t-body text-graphite">
-              Choose a domain for a practical exercise and a learning path.
+              Scroll or drag the wheel to choose a domain, then follow its learning path.
             </p>
             <button
               type="button"
@@ -451,7 +491,7 @@ export function DomainsSection() {
           ref={carouselRef}
           role="region"
           aria-roledescription="carousel"
-          aria-label="Domains of study. Use the left and right arrow keys to browse."
+          aria-label="Domains of study. Use the left and right arrow keys, or scroll over the wheel, to browse."
           tabIndex={0}
           onKeyDown={onKeyDown}
           className="mt-[clamp(20px,3vw,40px)] rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-8 focus-visible:outline-green"
@@ -514,7 +554,7 @@ export function DomainsSection() {
                         className={`pointer-events-auto absolute text-ink ${i === active ? '' : 'cursor-pointer'}`}
                         style={{ width: g.coin, height: g.coin, left: -g.coin / 2, top: -g.coin / 2 }}
                       >
-                        <Disc className="h-full w-full bg-paper">
+                        <Disc className="dm-coin h-full w-full bg-paper">
                           <CoinFace domain={d} index={i} iconSize={g.icon} active={i === active} />
                         </Disc>
                       </div>

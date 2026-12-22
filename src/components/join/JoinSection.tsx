@@ -18,7 +18,6 @@ export function JoinSection() {
         className="pointer-events-none absolute left-1/2 top-10 aspect-square w-[min(160vw,1320px)] -translate-x-1/2 rounded-full border border-ink/15"
       />
       <div className="relative z-10">
-        <p className="mb-6 text-sm font-medium text-green">Society membership</p>
         <MaskLines
           id="join-heading"
           lines={[<><em className="text-green">Enter</em> the Ledger</>]}

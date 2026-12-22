@@ -62,7 +62,7 @@ function topicsOf(items: Resource[]) {
 /* ─── Small parts ───────────────────────────────────────────────────── */
 
 const GRID =
-  'grid grid-cols-1 gap-x-[clamp(20px,2.6vw,40px)] gap-y-[clamp(48px,5vw,72px)] md:grid-cols-2 lg:grid-cols-3';
+  'grid grid-cols-1 gap-x-[clamp(20px,2.6vw,40px)] gap-y-[clamp(32px,5vw,72px)] md:grid-cols-2 lg:grid-cols-3';
 
 const quietButton =
   'inline-flex min-h-[44px] cursor-pointer items-center text-[14px] font-medium tracking-[-0.01em] text-ink hover:text-green';
@@ -175,13 +175,13 @@ export default function ResourcesPage() {
       />
 
       {/* ── Hero ─────────────────────────────────────────────────── */}
-      <header className="relative px-[var(--gutter)] pb-[clamp(32px,5vw,72px)] pt-[clamp(108px,12vw,160px)]">
+      <header className="relative px-[var(--gutter)] pb-[clamp(32px,5vw,72px)] pt-[clamp(112px,11vw,164px)]">
         <div className="grid grid-cols-1 items-end gap-y-5 md:grid-cols-12 md:gap-x-10">
           <div className="min-w-0 md:col-span-7 lg:col-span-8">
             <MaskLines
               as="h1"
               lines={['Resources']}
-              className="t-display text-[clamp(48px,9.5vw,176px)] leading-[0.95] text-ink"
+              className="t-display text-[clamp(52px,9.5vw,176px)] leading-[0.95] text-ink"
             />
           </div>
 

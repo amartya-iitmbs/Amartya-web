@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Lock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { SEO } from '@/lib/seo';
 import { adminRequest } from './adminApi';
@@ -89,11 +88,7 @@ export default function AdminPage() {
         <div className={`mx-auto ${unlocked ? 'max-w-[1360px]' : 'max-w-4xl'}`}>
           {!unlocked ? (
             <div className="mx-auto max-w-md border-y border-line py-12">
-              <p className="t-label flex items-center gap-3 text-mute">
-                <Lock className="h-3.5 w-3.5 text-green" aria-hidden="true" />
-                <span>Restricted</span>
-              </p>
-              <h1 className="t-display mt-5 text-[clamp(40px,6vw,64px)]">
+              <h1 className="t-display text-[clamp(40px,6vw,64px)]">
                 Super <em>Admin</em>
               </h1>
               <p className="t-body mt-4 text-graphite">

@@ -36,7 +36,7 @@ export function Footer() {
 
   return (
     <footer id="contact" className="tex-grain relative overflow-hidden border-t border-line px-[var(--gutter)] pt-[clamp(64px,8vw,112px)]">
-      <div className="relative z-10 mx-auto max-w-[1200px]">
+      <div className="relative z-10">
         <div className="grid gap-12 lg:grid-cols-12" data-reveal-group>
           <div className="lg:col-span-5" data-reveal>
             <AmartyaLogo className="h-10 w-10" />

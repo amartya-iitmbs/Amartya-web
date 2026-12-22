@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import { siteConfig } from '@/config/site';
 import { useEffect, useRef } from 'react';
 import { createScrollScope, gsap, prefersReducedMotion } from '@/lib/animations';
 import { onIntroDone } from '@/lib/intro';
@@ -202,7 +201,7 @@ export function HeroSection() {
     const guilloche = svg.querySelector('[data-dial-guilloche]');
     const index = svg.querySelector('[data-dial-index]');
 
-    gsap.set(lines, { yPercent: 105 });
+    gsap.set(lines, { yPercent: 125 });
     gsap.set(fades, { opacity: 0 });
     gsap.set(disc, { scale: 0.94, opacity: 0 });
     gsap.set([ticks, symbols, guilloche, index], { opacity: 0 });
@@ -268,9 +267,6 @@ export function HeroSection() {
         className="absolute inset-0 z-10 flex items-center justify-center px-[var(--gutter)]"
       >
         <div className="flex w-[var(--dial)] shrink-0 flex-col items-center text-center">
-          <p className="mb-[clamp(10px,2svh,24px)] text-[clamp(10px,1.3svh,14px)] font-medium tracking-[0.13em] text-green uppercase">
-            {siteConfig.name}
-          </p>
           <h1
             id="hero-title"
             className="t-display text-[min(124px,calc(var(--dial)*0.078))] leading-[1.02] text-ink"
@@ -290,11 +286,14 @@ export function HeroSection() {
             data-hero-fade
             className="mt-[clamp(12px,2.2svh,24px)] w-[52%] max-w-[32ch] text-balance font-display text-[clamp(14px,calc(var(--dial)*0.026),25px)] font-light leading-snug text-graphite"
           >
-            The student-led finance society of the IIT Madras BS Degree.
+            Amartya is the student-led finance society of the IIT Madras BS Degree.
           </p>
-          <Link data-hero-fade to="/events" className="group mt-[clamp(8px,2.5svh,28px)] inline-flex min-h-11 items-center gap-2 text-sm font-medium text-green">
-            <span className="link-under">Explore Events</span>
-            <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+          <Link
+            data-hero-fade
+            to="/events"
+            className="mt-[clamp(14px,3svh,34px)] inline-flex min-h-11 items-center rounded-full bg-green px-6 text-sm font-medium text-paper transition-colors duration-300 hover:bg-ink"
+          >
+            Explore events
           </Link>
         </div>
       </div>

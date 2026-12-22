@@ -7,6 +7,8 @@
  *
  *   POST   → { action: 'save' | 'delete', table, row | id } edits site content
  *            in Supabase (events, resources, site_settings); needs a session
+ *   POST   → { action: 'upload', data } stores an event image (base64) in the
+ *            public event-images bucket and returns its link; needs a session
  *
  * The key lives only in the server environment (ADMIN_KEY — never a VITE_
  * variable), is compared in constant time, and wrong guesses are rate-limited.
@@ -15,7 +17,7 @@
  * Runs as a Vercel Node function in production; vite.config.ts mounts the same
  * handler for local development.
  */
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 export interface AdminEnv {
@@ -98,6 +100,7 @@ class InputError extends Error {}
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const UUID = /^[0-9a-f-]{36}$/i;
 
 function str(v: unknown, field: string, { required = false, max = 2000 } = {}): string | null {
@@ -134,11 +137,26 @@ function int(v: unknown, field: string): number | null {
   return n;
 }
 
+function time(v: unknown, field: string): string | null {
+  const t = str(v, field);
+  if (t && !TIME.test(t)) throw new InputError(`${field} must be HH:MM.`);
+  return t;
+}
+
 function cleanEvent(r: Row): Row {
-  const start = str(r.start_date, 'Start date', { required: true });
-  if (!DATE.test(start!)) throw new InputError('Start date must be YYYY-MM-DD.');
+  // Only past sessions whose date was never confirmed go without one
+  const start = str(r.start_date, 'Start date');
+  if (start && !DATE.test(start)) throw new InputError('Start date must be YYYY-MM-DD.');
   const end = str(r.end_date, 'End date');
+  if (end && !start) throw new InputError('Add a start date before the end date.');
   if (end && (!DATE.test(end) || end < start!)) throw new InputError('End date must be YYYY-MM-DD and not before the start.');
+  const startTime = time(r.start_time, 'Start time');
+  const endTime = time(r.end_time, 'End time');
+  if ((startTime || endTime) && !start) throw new InputError('Add a start date before the time.');
+  if (endTime && !startTime) throw new InputError('Add a start time before the end time.');
+  if (startTime && endTime && (!end || end === start) && endTime <= startTime) throw new InputError('End time must be after the start time.');
+  const speakers = Array.isArray(r.speakers) ? r.speakers : [];
+  if (speakers.length > 12) throw new InputError('At most 12 speakers.');
   const slug = str(r.slug, 'Slug', { required: true, max: 120 });
   if (!SLUG.test(slug!)) throw new InputError('Slug may use lowercase letters, numbers and single hyphens.');
   const links = Array.isArray(r.links) ? r.links : [];
@@ -146,11 +164,20 @@ function cleanEvent(r: Row): Row {
   const row: Row = {
     slug,
     title: str(r.title, 'Title', { required: true, max: 200 }),
-    kind: oneOf(r.kind, 'Kind', ['bootcamp', 'workshop', 'competition', 'speaker-session', 'case-study'] as const),
+    kind: oneOf(r.kind, 'Kind', ['bootcamp', 'workshop', 'competition', 'speaker-session', 'case-study', 'orientation'] as const),
     summary: str(r.summary, 'Summary', { max: 1000 }) ?? '',
     start_date: start,
     end_date: end,
-    mode: oneOf(r.mode, 'Mode', ['online', 'offline', 'hybrid'] as const),
+    start_time: startTime,
+    end_time: endTime,
+    mode: r.mode ? oneOf(r.mode, 'Mode', ['online', 'offline', 'hybrid'] as const) : null,
+    venue: str(r.venue, 'Venue', { max: 200 }),
+    speakers: speakers.map((s, i) => {
+      const name = str((s as Row)?.name, `Speaker ${i + 1} name`, { required: true, max: 120 });
+      const role = str((s as Row)?.role, `Speaker ${i + 1} role`, { max: 200 });
+      return role ? { name, role } : { name };
+    }),
+    highlights: str(r.highlights, 'Highlights', { max: 1000 }),
     banner_src: url(r.banner_src, 'Banner image'),
     banner_alt: str(r.banner_alt, 'Banner description', { max: 300 }),
     banner_width: int(r.banner_width, 'Banner width'),
@@ -161,6 +188,7 @@ function cleanEvent(r: Row): Row {
     })),
     registration_url: url(r.registration_url, 'Registration link'),
     featured: Boolean(r.featured),
+    hidden: Boolean(r.hidden),
   };
   if (r.id !== undefined && r.id !== null && r.id !== '') {
     if (typeof r.id !== 'string' || !UUID.test(r.id)) throw new InputError('Invalid event id.');
@@ -187,16 +215,20 @@ function cleanResource(r: Row): Row {
     image_alt: str(r.image_alt, 'Poster description', { max: 300 }),
     featured: Boolean(r.featured),
     sort_order: int(r.sort_order, 'Order') ?? 0,
+    hidden: Boolean(r.hidden),
   };
 }
 
-const SETTING_KEYS = ['contact_email', 'society_email', 'instagram_url', 'instagram_handle', 'bootcamp_schedule_url'] as const;
+const SETTING_KEYS = [
+  'contact_email', 'society_email', 'instagram_url', 'instagram_handle', 'linkedin_url', 'bootcamp_schedule_url',
+  'stat_members', 'stat_cohorts', 'stat_case_studies', 'stat_projects'] as const;
 
 function cleanSetting(r: Row): Row {
   const key = oneOf(r.key, 'Setting', SETTING_KEYS);
   let value = str(r.value, 'Value', { required: true, max: 500 })!;
   if (key.endsWith('_url')) value = url(value, 'Value', true)!;
   if (key.endsWith('_email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new InputError('Enter a valid email address.');
+  if (key.startsWith('stat_') && !/^\d{1,7}\D{0,4}$/.test(value)) throw new InputError('Enter a number, for example 260 or 260+.');
   return { key, value };
 }
 
@@ -227,13 +259,60 @@ async function supabase(env: AdminEnv, method: string, pathAndQuery: string, bod
     data = null;
   }
   if (!res.ok) {
-    const msg = (data as { message?: string } | null)?.message ?? `Database error (${res.status}).`;
+    const { code, message } = (data ?? {}) as { code?: string; message?: string };
+    // Missing column or table: the setup SQL hasn't been run on this project yet
+    if (code === 'PGRST204' || code === 'PGRST205' || code === '42703' || code === '42P01') {
+      return { status: 400, body: { error: 'The database needs an update first: run supabase/migrations/0005_sync_content.sql in the Supabase SQL editor.' } };
+    }
+    if (code === '23505') return { status: 400, body: { error: 'Another entry already uses this slug.' } };
+    const msg = message ?? `Database error (${res.status}).`;
     return { status: res.status >= 500 ? 502 : 400, body: { error: msg } };
   }
   return { status: 200, body: { ok: true, rows: data } };
 }
 
+const BUCKET = 'event-images';
+const MAX_IMAGE = 3 * 1024 * 1024;
+
+/** Trust the file's own first bytes, not the name or type the browser sends. */
+function imageType(b: Buffer): { ext: string; mime: string } | null {
+  if (b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP') return { ext: 'webp', mime: 'image/webp' };
+  if (b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return { ext: 'jpg', mime: 'image/jpeg' };
+  if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { ext: 'png', mime: 'image/png' };
+  return null;
+}
+
+async function uploadImage(data: unknown, env: AdminEnv): Promise<AdminResult> {
+  const base = env.SUPABASE_URL?.replace(/\/+$/, '');
+  const secret = env.SUPABASE_SECRET_KEY;
+  if (!base || !secret) {
+    return { status: 503, body: { error: 'Uploading is not configured: set SUPABASE_URL and SUPABASE_SECRET_KEY on the server.' } };
+  }
+  const file = Buffer.from(typeof data === 'string' ? data : '', 'base64');
+  if (file.length > MAX_IMAGE) return { status: 400, body: { error: 'The image is too large (max 3 MB).' } };
+  const type = imageType(file);
+  if (!type) return { status: 400, body: { error: 'Choose a JPG, PNG or WebP image.' } };
+
+  const name = `${randomUUID()}.${type.ext}`;
+  const headers: Record<string, string> = { apikey: secret, 'Content-Type': type.mime, 'Cache-Control': 'max-age=31536000' };
+  if (secret.startsWith('eyJ')) headers.Authorization = `Bearer ${secret}`;
+  const res = await fetch(`${base}/storage/v1/object/${BUCKET}/${name}`, { method: 'POST', headers, body: new Uint8Array(file) });
+  if (!res.ok) {
+    const { message = '' } = (await res.json().catch(() => ({}))) as { message?: string };
+    return {
+      status: res.status >= 500 ? 502 : 400,
+      body: {
+        error: /bucket not found/i.test(message)
+          ? 'Image storage needs setting up first: run supabase/migrations/0005_sync_content.sql in the Supabase SQL editor.'
+          : message || `The image could not be stored (${res.status}).`,
+      },
+    };
+  }
+  return { status: 200, body: { ok: true, url: `${base}/storage/v1/object/public/${BUCKET}/${name}` } };
+}
+
 async function handleContent(body: Row, env: AdminEnv): Promise<AdminResult> {
+  if (body.action === 'upload') return uploadImage(body.data, env);
   const table = body.table as Table;
   if (!(table in TABLES)) return { status: 400, body: { error: 'Unknown table.' } };
   const { pk, clean } = TABLES[table];
@@ -265,7 +344,8 @@ export async function handleAdmin(req: AdminRequest, env: AdminEnv): Promise<Adm
   }
 
   if (req.method === 'GET') {
-    return { status: 200, body: { authenticated: validSession(readCookie(req.cookieHeader, COOKIE), env) } };
+    const authenticated = validSession(readCookie(req.cookieHeader, COOKIE), env);
+    return { status: 200, body: { authenticated, ...(authenticated && { canSave: Boolean(env.SUPABASE_URL && env.SUPABASE_SECRET_KEY) }) } };
   }
 
   if (req.method === 'DELETE') {
@@ -302,13 +382,13 @@ export async function handleAdmin(req: AdminRequest, env: AdminEnv): Promise<Adm
   return { status: 405, body: { error: 'Method not allowed.' } };
 }
 
-async function readBody(req: IncomingMessage & { body?: unknown }): Promise<unknown> {
+async function readBody(req: IncomingMessage & { body?: unknown }, limit: number): Promise<unknown> {
   if (req.body !== undefined) return req.body; // already parsed by the platform
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > 65536) return null;
+    if (size > limit) return null;
     chunks.push(chunk as Buffer);
   }
   if (!chunks.length) return null;
@@ -323,13 +403,15 @@ async function readBody(req: IncomingMessage & { body?: unknown }): Promise<unkn
 export async function nodeAdminHandler(req: IncomingMessage, res: ServerResponse, env: AdminEnv): Promise<void> {
   const forwarded = req.headers['x-forwarded-for'];
   const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
+  // Only a signed-in admin may send something as large as an image
+  const limit = validSession(readCookie(req.headers.cookie ?? '', COOKIE), env) ? 4.4 * 1024 * 1024 : 65536;
   const result = await handleAdmin(
     {
       method: req.method ?? 'GET',
       cookieHeader: req.headers.cookie ?? '',
       host: req.headers.host ?? '',
       ip,
-      body: req.method === 'POST' ? await readBody(req) : null,
+      body: req.method === 'POST' ? await readBody(req, limit) : null,
     },
     env
   );

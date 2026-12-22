@@ -21,8 +21,8 @@ export function CollaborationsSection() {
       <div className="lg:col-span-5 lg:col-start-8">
         {past.map((event) => (
           <div key={event.slug} className="mb-4 border-t border-line pt-5">
-            <p className="text-sm text-graphite">Past collaboration{event.startDate && ' · ' + formatDate(event.startDate)}</p>
-            <h3 className="t-display my-5 text-[clamp(30px,3vw,48px)]">{event.collaborators?.join(' & ')}</h3>
+            <h3 className="t-display text-[clamp(30px,3vw,48px)]">{event.collaborators?.join(' & ')}</h3>
+            <p className="mt-3 mb-5 text-[15px] text-graphite">We worked together{event.startDate && ' on ' + formatDate(event.startDate)}.</p>
             <TextCta to={'/events/' + event.slug}>{event.title}</TextCta>
           </div>
         ))}

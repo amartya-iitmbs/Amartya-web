@@ -5,6 +5,8 @@
  */
 import type { EventKind } from '@/content/events';
 import type { ResourceKind, ResourceLevel } from '@/content/resources';
+import { siteConfig } from '@/config/site';
+import { statsData } from '@/content/stats';
 import type { EventRow, ResourceRow } from '@/lib/content';
 
 export type Table = 'events' | 'resources' | 'site_settings';
@@ -18,12 +20,15 @@ export const EVENT_KINDS: { value: EventKind; label: string }[] = [
   { value: 'competition', label: 'Competition' },
   { value: 'speaker-session', label: 'Speaker session' },
   { value: 'case-study', label: 'Case study' },
+  { value: 'orientation', label: 'Orientation' },
 ];
 
-export const EVENT_MODES: { value: EventRow['mode']; label: string }[] = [
+/** An empty mode is for past sessions where nobody recorded it. */
+export const EVENT_MODES: { value: NonNullable<EventRow['mode']> | ''; label: string }[] = [
   { value: 'online', label: 'Online' },
-  { value: 'offline', label: 'Offline' },
+  { value: 'offline', label: 'In person' },
   { value: 'hybrid', label: 'Hybrid' },
+  { value: '', label: 'Not stated' },
 ];
 
 export const RESOURCE_KINDS: { value: ResourceKind; label: string }[] = [
@@ -48,17 +53,28 @@ export const SETTINGS: {
   label: string;
   hint: string;
   type: 'email' | 'url' | 'text';
+  /** What the website uses until a value is saved. */
+  fallback: string;
 }[] = [
-  { key: 'contact_email', label: 'Contact email', hint: 'Shown on the contact and join sections.', type: 'email' },
-  { key: 'society_email', label: 'Society email', hint: 'Society inbox for collaboration proposals.', type: 'email' },
-  { key: 'instagram_url', label: 'Instagram link', hint: 'Full profile link, starting with https://', type: 'url' },
-  { key: 'instagram_handle', label: 'Instagram handle', hint: 'For example @amartya.iitmbs', type: 'text' },
+  { key: 'contact_email', label: 'Contact email', hint: 'Shown on the contact and join sections.', type: 'email', fallback: siteConfig.contacts.email },
+  { key: 'society_email', label: 'Society email', hint: 'Society inbox for collaboration proposals.', type: 'email', fallback: siteConfig.contacts.societyEmail },
+  { key: 'instagram_url', label: 'Instagram link', hint: 'Full profile link, starting with https://', type: 'url', fallback: siteConfig.contacts.instagramUrl },
+  { key: 'instagram_handle', label: 'Instagram handle', hint: 'For example @amartya_iitmbs', type: 'text', fallback: siteConfig.contacts.instagramHandle },
+  { key: 'linkedin_url', label: 'LinkedIn link', hint: 'Full page link, starting with https://', type: 'url', fallback: siteConfig.contacts.linkedinUrl },
   {
     key: 'bootcamp_schedule_url',
     label: 'Bootcamp schedule link',
     hint: 'Page with the current bootcamp schedule.',
     type: 'url',
+    fallback: siteConfig.contacts.bootcampScheduleUrl,
   },
+  ...statsData.items.map((item) => ({
+    key: `stat_${item.id.replace(/-/g, '_')}`,
+    label: item.label,
+    hint: 'Homepage number, for example 260 or 260+',
+    type: 'text' as const,
+    fallback: `${item.numericValue}${item.suffix ?? ''}`,
+  })),
 ];
 
 export const LIMITS = {
@@ -68,6 +84,11 @@ export const LIMITS = {
   url: 1000,
   alt: 300,
   linkLabel: 80,
+  venue: 200,
+  highlights: 1000,
+  speakerName: 120,
+  speakerRole: 200,
+  speakers: 12,
   links: 10,
   provider: 120,
   description: 600,
@@ -80,6 +101,7 @@ export const LIMITS = {
 
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** "Winter Finance Bootcamp 2026!" → "winter-finance-bootcamp-2026" */
@@ -147,15 +169,26 @@ export interface LinkDraft {
   url: string;
 }
 
+export interface SpeakerDraft {
+  key: number;
+  name: string;
+  role: string;
+}
+
 export interface EventDraft {
   id?: string;
   title: string;
   slug: string;
   kind: EventKind;
-  mode: EventRow['mode'];
+  mode: NonNullable<EventRow['mode']> | '';
   start_date: string;
   end_date: string;
+  start_time: string;
+  end_time: string;
+  venue: string;
   summary: string;
+  highlights: string;
+  speakers: SpeakerDraft[];
   banner_src: string;
   banner_alt: string;
   banner_width: string;
@@ -163,10 +196,12 @@ export interface EventDraft {
   registration_url: string;
   links: LinkDraft[];
   featured: boolean;
+  hidden: boolean;
 }
 
-let linkKey = 0;
-export const newLink = (label = '', url = ''): LinkDraft => ({ key: ++linkKey, label, url });
+let draftKey = 0;
+export const newLink = (label = '', url = ''): LinkDraft => ({ key: ++draftKey, label, url });
+export const newSpeaker = (name = '', role = ''): SpeakerDraft => ({ key: ++draftKey, name, role });
 
 export function eventDraft(row?: EventRow): EventDraft {
   return {
@@ -174,10 +209,15 @@ export function eventDraft(row?: EventRow): EventDraft {
     title: row?.title ?? '',
     slug: row?.slug ?? '',
     kind: row?.kind ?? 'workshop',
-    mode: row?.mode ?? 'online',
+    mode: row ? (row.mode ?? '') : 'online',
     start_date: row?.start_date ?? '',
     end_date: row?.end_date ?? '',
+    start_time: row?.start_time ?? '',
+    end_time: row?.end_time ?? '',
+    venue: row?.venue ?? '',
     summary: row?.summary ?? '',
+    highlights: row?.highlights ?? '',
+    speakers: (Array.isArray(row?.speakers) ? row.speakers : []).map((s) => newSpeaker(s.name, s.role ?? '')),
     banner_src: row?.banner_src ?? '',
     banner_alt: row?.banner_alt ?? '',
     banner_width: row?.banner_width != null ? String(row.banner_width) : '',
@@ -185,11 +225,13 @@ export function eventDraft(row?: EventRow): EventDraft {
     registration_url: row?.registration_url ?? '',
     links: (Array.isArray(row?.links) ? row.links : []).map((l) => newLink(l.label, l.url)),
     featured: row?.featured ?? false,
+    hidden: row?.hidden ?? false,
   };
 }
 
 /** Links with both fields blank are treated as removed. */
 const filledLinks = (d: EventDraft) => d.links.filter((l) => l.label.trim() || l.url.trim());
+const filledSpeakers = (d: EventDraft) => d.speakers.filter((s) => s.name.trim() || s.role.trim());
 
 export function validateEvent(d: EventDraft, others: EventRow[]): Errors {
   const e: Errors = {};
@@ -204,14 +246,29 @@ export function validateEvent(d: EventDraft, others: EventRow[]): Errors {
   if (!EVENT_KINDS.some((k) => k.value === d.kind)) e.kind = 'Choose a kind.';
   if (!EVENT_MODES.some((m) => m.value === d.mode)) e.mode = 'Choose a mode.';
 
-  if (!d.start_date) e.start_date = 'Start date is required.';
-  else if (!validDate(d.start_date)) e.start_date = 'Enter a valid date.';
+  // Only an event that already has no date may stay undated
+  const undated = !d.start_date && others.some((o) => o.slug === slug && !o.start_date);
+  if (!d.start_date && !undated) e.start_date = 'Start date is required.';
+  else if (d.start_date && !validDate(d.start_date)) e.start_date = 'Enter a valid date.';
+  if ((d.end_date || d.start_time) && !d.start_date) e.start_date = 'Add the start date first.';
+  if (d.start_time && !TIME.test(d.start_time)) e.start_time = 'Enter a valid time.';
+  if (d.end_time) {
+    if (!TIME.test(d.end_time)) e.end_time = 'Enter a valid time.';
+    else if (!d.start_time) e.start_time = 'Add a start time too.';
+    else if ((!d.end_date || d.end_date === d.start_date) && d.end_time <= d.start_time) e.end_time = 'End time must be after the start time.';
+  }
   if (d.end_date) {
     if (!validDate(d.end_date)) e.end_date = 'Enter a valid date.';
     else if (validDate(d.start_date) && d.end_date < d.start_date) e.end_date = 'End date can’t be before the start date.';
   }
 
+  checkText(e, 'venue', d.venue, 'Venue', LIMITS.venue);
   checkText(e, 'summary', d.summary, 'Summary', LIMITS.summary);
+  checkText(e, 'highlights', d.highlights, 'Highlights', LIMITS.highlights);
+  filledSpeakers(d).forEach((s) => {
+    checkText(e, `speaker-${s.key}-name`, s.name, 'Name', LIMITS.speakerName, true);
+    checkText(e, `speaker-${s.key}-role`, s.role, 'Role', LIMITS.speakerRole);
+  });
   checkUrl(e, 'banner_src', d.banner_src, 'Banner image');
   checkText(e, 'banner_alt', d.banner_alt, 'Alt text', LIMITS.alt);
   checkInt(e, 'banner_width', d.banner_width, 'Width');
@@ -234,9 +291,14 @@ export function eventRowFromDraft(d: EventDraft): Omit<EventRow, 'id'> & { id?: 
     title: d.title.trim(),
     kind: d.kind,
     summary: d.summary.trim(),
-    start_date: d.start_date,
+    start_date: d.start_date || null,
     end_date: d.end_date || null,
-    mode: d.mode,
+    start_time: d.start_time || null,
+    end_time: d.end_time || null,
+    mode: d.mode || null,
+    venue: orNull(d.venue),
+    speakers: filledSpeakers(d).map(({ name, role }) => ({ name: name.trim(), ...(role.trim() && { role: role.trim() }) })),
+    highlights: orNull(d.highlights),
     banner_src: orNull(d.banner_src),
     banner_alt: orNull(d.banner_alt),
     banner_width: intOrNull(d.banner_width),
@@ -244,6 +306,7 @@ export function eventRowFromDraft(d: EventDraft): Omit<EventRow, 'id'> & { id?: 
     links: filledLinks(d).map((l) => ({ label: l.label.trim(), url: l.url.trim() })),
     registration_url: orNull(d.registration_url),
     featured: d.featured,
+    hidden: d.hidden,
   };
   if (d.id) row.id = d.id;
   return row;
@@ -264,6 +327,7 @@ export interface ResourceDraft {
   image_src: string;
   image_alt: string;
   featured: boolean;
+  hidden: boolean;
   sort_order: string;
 }
 
@@ -281,6 +345,7 @@ export function resourceDraft(row?: ResourceRow): ResourceDraft {
     image_src: row?.image_src ?? '',
     image_alt: row?.image_alt ?? '',
     featured: row?.featured ?? false,
+    hidden: row?.hidden ?? false,
     sort_order: String(row?.sort_order ?? 0),
   };
 }
@@ -331,6 +396,7 @@ export function resourceRowFromDraft(d: ResourceDraft): ResourceRow {
     image_src: orNull(d.image_src),
     image_alt: orNull(d.image_alt),
     featured: d.featured,
+    hidden: d.hidden,
     sort_order: intOrNull(d.sort_order) ?? 0,
   };
 }
@@ -343,6 +409,7 @@ export function validateSetting(key: string, value: string): string | undefined 
   if (!t) return 'A value is required.';
   if (t.length > LIMITS.setting) return `Too long (max ${LIMITS.setting}).`;
   if (spec?.type === 'url' && !t.startsWith('/') && !isHttps(t)) return 'Must start with https://';
+  if (key.startsWith('stat_') && !/^\d{1,7}\D{0,4}$/.test(t)) return 'Enter a number, for example 260 or 260+.';
   if (spec?.type === 'email' && !EMAIL.test(t)) return 'Enter a valid email address.';
   return undefined;
 }
@@ -353,7 +420,8 @@ export const previewable = (src: string) => {
   return t.startsWith('/') || isHttps(t) ? t : '';
 };
 
-export function formatDates(start: string, end: string | null): string {
+export function formatDates(start: string | null, end: string | null): string {
+  if (!start) return 'No date';
   const fmt = (v: string) => {
     if (!validDate(v)) return v;
     return new Date(`${v}T00:00:00Z`).toLocaleDateString('en-IN', {

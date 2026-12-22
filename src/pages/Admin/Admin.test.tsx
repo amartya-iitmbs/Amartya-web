@@ -62,12 +62,14 @@ const SETTINGS: SettingRow[] = [{ key: 'contact_email', value: 'hello@example.or
 const content = vi.hoisted(() => ({
   loadRows: vi.fn(),
   refreshContent: vi.fn(async () => undefined),
+  databaseIsCurrent: vi.fn(async () => true),
 }));
 
 vi.mock('@/lib/content', () => ({
   loadRows: content.loadRows,
   refreshContent: content.refreshContent,
   contentIsLive: true,
+  databaseIsCurrent: content.databaseIsCurrent,
 }));
 
 type Call = { method: string; body: Record<string, unknown> | null };
@@ -131,7 +133,7 @@ describe('Admin console', () => {
     content.loadRows.mockRejectedValue(new Error('events: 404'));
     render(<AdminPage />);
     expect(await screen.findByText('Site content can’t be read yet')).toBeInTheDocument();
-    expect(screen.getByText('supabase/migrations/0004_content.sql')).toBeInTheDocument();
+    expect(screen.getByText('supabase/migrations/0005_sync_content.sql')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Lock' })).toBeInTheDocument();
   });
 
@@ -181,6 +183,11 @@ describe('Admin console', () => {
     fireEvent.click(screen.getByRole('combobox', { name: 'Kind' }));
     fireEvent.click(screen.getByRole('option', { name: /Speaker session/ }));
     fireEvent.change(screen.getByLabelText(/^Start date/), { target: { value: '2026-03-14' } });
+    fireEvent.change(screen.getByLabelText('Start time (IST)'), { target: { value: '18:00' } });
+    fireEvent.change(screen.getByLabelText('Venue or platform'), { target: { value: 'Google Meet' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add speaker' }));
+    fireEvent.change(screen.getByLabelText('Speaker 1 name'), { target: { value: 'Asha Rao' } });
+    fireEvent.change(screen.getByLabelText('Speaker 1 role'), { target: { value: 'Options trader' } });
     fireEvent.change(screen.getByLabelText('Registration link'), { target: { value: 'https://forms.example.org/r' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
     fireEvent.change(screen.getByLabelText('Link 1 label'), { target: { value: 'Slides' } });
@@ -199,7 +206,12 @@ describe('Admin console', () => {
         summary: '',
         start_date: '2026-03-14',
         end_date: null,
+        start_time: '18:00',
+        end_time: null,
         mode: 'online',
+        venue: 'Google Meet',
+        speakers: [{ name: 'Asha Rao', role: 'Options trader' }],
+        highlights: null,
         banner_src: null,
         banner_alt: null,
         banner_width: null,
@@ -207,6 +219,7 @@ describe('Admin console', () => {
         links: [{ label: 'Slides', url: 'https://example.org/slides' }],
         registration_url: 'https://forms.example.org/r',
         featured: false,
+        hidden: false,
       },
     });
     await waitFor(() => expect(content.refreshContent).toHaveBeenCalled());
@@ -230,6 +243,60 @@ describe('Admin console', () => {
       table: 'events',
       row: { id: EVENTS[1].id, title: 'Valuation Workshop II', slug: 'valuation-workshop', mode: 'offline' },
     });
+  });
+
+  it('adds a code-only event to the database when it is first saved, and hides instead of deleting', async () => {
+    const siteOnly: EventRow = {
+      ...EVENTS[1], id: undefined, slug: 'club-talk', title: 'Club Talk', kind: 'orientation', start_date: null, mode: null, bundled: true,
+    };
+    const id = 'cccccccc-bbbb-cccc-dddd-eeeeeeeeeeee';
+    content.loadRows.mockImplementation(async (table: string) =>
+      table === 'events' ? [EVENTS[0], siteOnly] : table === 'resources' ? RESOURCES : SETTINGS
+    );
+    mockServer((body) => {
+      const saved = { ...(body.row as EventRow), id, bundled: true };
+      content.loadRows.mockImplementation(async (table: string) =>
+        table === 'events' ? [EVENTS[0], saved] : table === 'resources' ? RESOURCES : SETTINGS
+      );
+      return { status: 200, body: { ok: true, rows: [saved] } };
+    });
+    await openConsole();
+    fireEvent.click(screen.getByRole('button', { name: /Club Talk/ }));
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Show on the website'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    const row = saves()[0].body?.row as EventRow;
+    expect(row).toMatchObject({ slug: 'club-talk', start_date: null, mode: null, hidden: true });
+    expect(row).not.toHaveProperty('id');
+    expect(row).not.toHaveProperty('bundled');
+    expect(await screen.findByText(/Saved\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Club Talk.*Hidden/ })).toBeInTheDocument();
+  });
+
+  it('uploads an event image and lets it be removed again', async () => {
+    const url = 'https://x.supabase.co/storage/v1/object/public/event-images/a.webp';
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 3200, height: 4000, close() {} }));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage() {} } as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/webp;base64,UklGRg==');
+    mockServer((body) => (body.action === 'upload' ? { status: 200, body: { ok: true, url } } : { status: 200, body: { ok: true, rows: [EVENTS[1]] } }));
+    await openConsole();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(EVENTS[1].title) }));
+    fireEvent.change(screen.getByLabelText('Upload image'), { target: { files: [new File(['x'], 'poster.png', { type: 'image/png' })] } });
+    await waitFor(() => expect(screen.getByLabelText('Or paste an image link')).toHaveValue(url));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saves().at(-1)?.body?.row).toMatchObject({ banner_src: url, banner_width: 1280, banner_height: 1600 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
+    expect(screen.getByLabelText('Or paste an image link')).toHaveValue('');
+  });
+
+  it('says what is missing before anything can be saved', async () => {
+    content.databaseIsCurrent.mockResolvedValueOnce(false);
+    await openConsole();
+    const notice = await screen.findByText('Finish the setup to save changes');
+    expect(notice.parentElement).toHaveTextContent('0005_sync_content.sql');
+    expect(notice.parentElement).not.toHaveTextContent('SUPABASE_SECRET_KEY');
   });
 
   it('returns to the locked screen when the session has expired', async () => {
