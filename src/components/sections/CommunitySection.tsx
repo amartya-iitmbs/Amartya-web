@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Disc, Marquee, MaskLines } from '@/components/fx/primitives';
-import { createScrollScope } from '@/lib/animations';
-import { CITY, INDIA_DOTS } from '@/content/indiaMap';
+import { prefersReducedMotion } from '@/lib/animations';
+import { sineOut } from '@/lib/motion';
+import { CITY } from '@/content/indiaMap';
 
 /* ─────────────────────────────────────────────────────────────────────
    (07) Community — the people behind the ledger. Light, editorial, human.
@@ -34,28 +35,21 @@ const INTERESTS = [
    Dots are traced from the owner's reference map (src/content/indiaMap.ts).
    Member points sit on real cities, snapped onto the nearest dot. */
 
-// Build the SVG from the coordinates already used for arc placement.
-const dotPath = INDIA_DOTS.map(([x, y]) => `M${x} ${y}h0`).join('');
 const HUB = CITY.Chennai;
 const MEMBERS: [number, number][] = [
   'Delhi', 'Mumbai', 'Kolkata', 'Bengaluru', 'Hyderabad', 'Guwahati', 'Ahmedabad',
   'Lucknow', 'Patna', 'Bhopal', 'Jaipur', 'Kochi', 'Bhubaneswar', 'Srinagar',
 ].map((name) => CITY[name]);
 
-/** True when a point lies over the dotted land (within one dot spacing). */
-const onLand = (x: number, y: number) => INDIA_DOTS.some(([dx, dy]) => Math.abs(dx - x) < 5 && Math.abs(dy - y) < 5);
-
-/** Curve from campus to a member city, bending whichever way stays over land. */
-function arc([x, y]: [number, number]) {
+// Reverse the bend for the eastern routes. These are the three arcs
+// whose normal control point fell outside the original dotted landmass.
+const reverseBend = new Set([CITY.Kolkata, CITY.Guwahati, CITY.Bhubaneswar]);
+function arc(point: [number, number]) {
+  const [x, y] = point;
   const [hx, hy] = HUB;
-  const mx = (hx + x) / 2;
-  const my = (hy + y) / 2;
-  const dx = x - hx;
-  const dy = y - hy;
-  const k = 0.16;
-  const a: [number, number] = [mx - dy * k, my + dx * k];
-  const b: [number, number] = [mx + dy * k, my - dx * k];
-  const [cx, cy] = onLand(...a) ? a : onLand(...b) ? b : [mx, my];
+  const k = reverseBend.has(point) ? -0.16 : 0.16;
+  const cx = (hx + x) / 2 - (y - hy) * k;
+  const cy = (hy + y) / 2 + (x - hx) * k;
   return `M${hx},${hy} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x},${y}`;
 }
 
@@ -63,7 +57,7 @@ function CommunityMap() {
   const [hx, hy] = HUB;
   return (
     <svg viewBox="0 0 400 400" className="h-full w-full" fill="none" aria-hidden="true" focusable="false">
-      <path d={dotPath} stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" className="text-ink/25" />
+      <use href="/assets/images/india-dots.svg#dots" stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" className="text-ink/25" />
       <g className="text-green" stroke="currentColor" strokeWidth={1.1}>
         {MEMBERS.map((p, i) => (
           <path key={i} d={arc(p)} pathLength={1} strokeDasharray="1" data-community-arc opacity={0.6} />
@@ -97,33 +91,58 @@ export function CommunitySection() {
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
-    return createScrollScope(root, ({ gsap }) => {
-      const map = root.querySelector<HTMLElement>('[data-community-map]');
-      const arcs = root.querySelectorAll('[data-community-arc]');
-      if (!map) return;
-      if (arcs.length) {
-        gsap.fromTo(
-          arcs,
-          { strokeDashoffset: 1 },
-          {
-            strokeDashoffset: 0,
-            ease: 'none',
-            stagger: 0.08,
-            scrollTrigger: { trigger: map, start: 'top 80%', end: 'center 45%', scrub: 0.6 },
-          },
-        );
-      }
-      gsap.to(root.querySelectorAll('[data-community-pulse]'), {
-        scale: 1.6,
-        opacity: 0,
-        transformOrigin: '50% 50%',
-        duration: 2.4,
-        ease: 'sine.out',
-        repeat: -1,
-        stagger: { each: 0.35, from: 'random' },
+    if (!root || prefersReducedMotion()) return;
+    const map = root.querySelector<HTMLElement>('[data-community-map]');
+    if (!map) return;
+    const arcs = map.querySelectorAll<SVGPathElement>('[data-community-arc]');
+    const hub = map.querySelector<SVGCircleElement>('[data-community-pulse]');
+    if (hub) {
+      hub.style.transformBox = 'fill-box';
+      hub.style.transformOrigin = 'center';
+    }
+    const pulse = hub?.animate?.([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.6)', opacity: 0 }],
+      { duration: 2400, easing: sineOut, iterations: Infinity });
+
+    // The arcs start at 80% of the viewport and finish when the map's
+    // centre reaches 45%. Keep the original stagger and 600 ms catch-up.
+    const progress = () => {
+      const { top, height } = map.getBoundingClientRect();
+      const t = (innerHeight * 0.8 - top) / (height / 2 + innerHeight * 0.35);
+      return Math.min(1, Math.max(0, t));
+    };
+    const draw = (t: number) => {
+      const time = t * (500 + 80 * (arcs.length - 1));
+      arcs.forEach((arc, i) => {
+        arc.style.strokeDashoffset = String(1 - Math.min(1, Math.max(0, (time - 80 * i) / 500)));
       });
-    });
+    };
+    let current = progress();
+    let target = current;
+    let frame = 0;
+    let last = 0;
+    draw(current);
+    const step = (now: number) => {
+      current += (target - current) * (1 - 2 ** (-Math.max(0, now - last) / 60));
+      last = now;
+      if (Math.abs(current - target) < 0.001) current = target;
+      draw(current);
+      frame = current === target ? 0 : requestAnimationFrame(step);
+    };
+    const update = () => {
+      target = progress();
+      if (!frame && current !== target) {
+        last = performance.now();
+        frame = requestAnimationFrame(step);
+      }
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      cancelAnimationFrame(frame);
+      pulse?.cancel();
+    };
   }, []);
 
   return (

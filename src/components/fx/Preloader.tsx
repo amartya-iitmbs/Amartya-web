@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
 import { getLenis, prefersReducedMotion } from '@/lib/animations';
 import { markIntroDone } from '@/lib/intro';
 import { siteConfig } from '@/config/site';
@@ -179,7 +178,7 @@ export function Preloader() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const parts = buildParticles(w, h);
-    const st = { alpha: 0, p1: 0, p2: 0, p3: 0, counter: 0 };
+    const st = { alpha: 0, p1: 0, p2: 0, p3: 0 };
     const inkPts: number[] = [];
     const greenPts: number[][] = [[], [], [], []]; // chart-green, candle0..2
 
@@ -217,39 +216,51 @@ export function Preloader() {
       ctx.globalAlpha = 1;
     };
 
-    const tick = () => render(gsap.ticker.time);
-    gsap.ticker.add(tick);
-
     const finish = () => {
       markIntroDone();
       try { sessionStorage.setItem('amartya-intro', 'seen'); } catch { /* Storage blocked. */ }
       setGone(true);
     };
 
-    // Durations are wall-clock seconds. Leave a beat for the mark to settle,
-    // then start the dial under the expanding ring before fading the canvas.
-    const tl = gsap.timeline({ onComplete: finish });
-    tl.to(st, { alpha: 1, duration: 0.34, ease: 'sine.out' }, 0)
-      .to(st, { p1: 1, duration: 0.83, ease: 'none' }, 0.17)
-      .to(st, { p2: 1, duration: 0.7, ease: 'none' }, 1.04)
-      .to(captionRef.current, { opacity: 0, duration: 0.3, ease: 'sine.inOut' }, 1.32)
-      .fromTo(wordRef.current, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 1.43)
-      .to(st, {
-        counter: 100,
-        duration: 2.45,
-        ease: 'sine.inOut',
-        onUpdate: () => {
-          const counter = counterRef.current;
-          const value = String(Math.round(st.counter)).padStart(3, '0');
-          if (counter && counter.textContent !== value) counter.textContent = value;
-        },
-      }, 0)
-      .to(wordRef.current, { opacity: 0, y: -8, duration: 0.32, ease: 'sine.inOut' }, 2)
-      .to(st, { p3: 1, duration: 0.77, ease: 'none' }, 2.05)
-      .call(markIntroDone, [], 2.16)
-      .to(skipButton, { autoAlpha: 0, duration: 0.24, ease: 'sine.inOut' }, 2.25)
-      .to(root.querySelector('[data-meta]'), { opacity: 0, duration: 0.28 }, 2.5)
-      .to(root, { opacity: 0, duration: 0.54, ease: 'sine.inOut' }, 2.54);
+    // Use the same clock for the particles, text and handoff to the dial.
+    // Each phase is sampled by elapsed time, including on high-refresh screens.
+    const meta = root.querySelector<HTMLElement>('[data-meta]');
+    const word = wordRef.current;
+    const caption = captionRef.current;
+    const end = 3080;
+    const start = performance.now();
+    let frame = 0;
+    const progress = (ms: number, duration: number) => Math.min(1, Math.max(0, ms / duration));
+    const fade = (t: number) => (1 + Math.cos(Math.PI * t)) / 2;
+    const tick = (now: number) => {
+      const ms = Math.max(0, now - start);
+      st.alpha = Math.sin(progress(ms, 340) * Math.PI / 2);
+      st.p1 = progress(ms - 170, 830);
+      st.p2 = progress(ms - 1040, 700);
+      st.p3 = progress(ms - 2050, 770);
+      render(ms / 1000);
+
+      const counter = counterRef.current;
+      const value = String(Math.round(100 * (1 - fade(progress(ms, 2450))))).padStart(3, '0');
+      if (counter && counter.textContent !== value) counter.textContent = value;
+      if (caption) caption.style.opacity = String(fade(progress(ms - 1320, 300)));
+      if (word) {
+        const enter = (1 - progress(ms - 1430, 500)) ** 3;
+        const leave = 1 - fade(progress(ms - 2000, 320));
+        word.style.opacity = String(1 - enter - leave);
+        word.style.transform = 'translateY(' + (10 * enter - 8 * leave) + 'px)';
+      }
+      if (ms >= 2160) markIntroDone();
+      if (skipButton && ms >= 2250) {
+        skipButton.style.opacity = String(fade(progress(ms - 2250, 240)));
+        if (ms >= 2490) skipButton.style.visibility = 'hidden';
+      }
+      if (meta && ms >= 2500) meta.style.opacity = String((1 - progress(ms - 2500, 280)) ** 2);
+      if (ms >= 2540) root.style.opacity = String(fade(progress(ms - 2540, 540)));
+      if (ms < end) frame = requestAnimationFrame(tick);
+      else finish();
+    };
+    frame = requestAnimationFrame(tick);
 
     const skipKey = (event: KeyboardEvent) => {
       if (!['Escape', 'Enter', ' ', 'Tab'].includes(event.key)) return;
@@ -262,7 +273,7 @@ export function Preloader() {
       finish();
     };
     // A suspended animation must never keep the page locked.
-    const deadline = window.setTimeout(finish, tl.duration() * 1000 + 600);
+    const deadline = window.setTimeout(finish, end + 600);
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     motion.addEventListener('change', finish);
     window.addEventListener('keydown', skipKey);
@@ -278,8 +289,7 @@ export function Preloader() {
       window.removeEventListener('wheel', finish);
       root.removeEventListener('click', finish);
       root.removeEventListener('touchmove', finish);
-      gsap.ticker.remove(tick);
-      tl.kill();
+      cancelAnimationFrame(frame);
       html.style.overflow = previousOverflow;
       getLenis()?.start();
     };
