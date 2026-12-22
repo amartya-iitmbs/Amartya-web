@@ -7,6 +7,7 @@ export const siteConfig = {
     body: 'Amartya is the official finance society of the IIT Madras BS Degree. Explore student research, workshops, bootcamps and competitions at every level of the programme.',
   },
   membershipUrl: 'https://forms.gle/mD82hqvpjkRpgNWP9',
+  membershipEmbedUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSceYVGegZPvh-WYrw6iWGtUxCCCw1zci5qxCW1b63O2gK98sQ/viewform?embedded=true',
   contacts: {
     // General contact on amartya.iitmbs.org/pages/contact.html
     email: 'amartyafinance@study.iitm.ac.in',
