@@ -27,8 +27,9 @@ export type MutationResult =
   | { ok: false; expired: boolean; error: string };
 
 export type MutationBody =
-  | { action: 'save'; table: Table; row: unknown }
-  | { action: 'delete'; table: Table; id: string };
+  | { action: 'save'; table: 'site_settings'; row: unknown }
+  | { action: 'save'; table: Exclude<Table, 'site_settings'>; row: unknown; expectedUpdatedAt: string | null }
+  | { action: 'delete'; table: Exclude<Table, 'site_settings'>; id: string; expectedUpdatedAt: string | null };
 
 /** Save/delete, as wired up by the console (which also reloads and refreshes the site). */
 export type Run = (body: MutationBody) => Promise<MutationResult>;

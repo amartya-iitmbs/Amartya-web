@@ -1,13 +1,14 @@
 import { useEffect, useReducer } from 'react';
 import { nextCatalogChange } from '@/lib/dates';
 import type { AmartyaEvent } from '@/content/events';
-import { useEvents } from '@/lib/content';
+import { useEvents, useEventState } from '@/lib/content';
 
 interface Catalog {
   events: AmartyaEvent[];
+  state: ReturnType<typeof useEventState>;
 }
 
-/** Public catalog: events are live from the database (bundled data as fallback). */
+/** Wake the catalog when a visible event changes status. */
 export function useCatalog(): Catalog {
   const events = useEvents();
   const [revision, update] = useReducer((value: number) => value + 1, 0);
@@ -19,5 +20,5 @@ export function useCatalog(): Catalog {
     const timer = window.setTimeout(update, delay);
     return () => window.clearTimeout(timer);
   }, [events, revision]);
-  return { events };
+  return { events, state: useEventState() };
 }

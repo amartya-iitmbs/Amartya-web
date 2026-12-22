@@ -1,69 +1,17 @@
-/**
- * Live site content from Supabase (events, resources, site_settings).
- *
- * Each hook returns the bundled content immediately, then merges in the
- * database version once it loads — so pages never wait on the network and
- * still work if Supabase is unreachable or not configured. Reads use the
- * public (publishable) key; row-level security allows select only. All
- * writes go through /api/admin on the server.
- */
-import { useMemo, useSyncExternalStore } from 'react';
-import { eventsData, recordedEvents, type AmartyaEvent, type EventKind } from '@/content/events';
-import type { Resource, ResourceKind, ResourceLevel } from '@/content/resources';
-import { featuredResources } from '@/content/featuredResources';
+// Without database keys, use the static site. Live catalogs are served through
+// the publication filter in /api/catalog. Only public settings use a direct read.
+import { useSyncExternalStore } from 'react';
+import { eventsData, recordedEvents, type AmartyaEvent } from '@/content/events';
+import type { Resource } from '@/content/resources';
 import { statsData, type StatItem } from '@/content/stats';
 import { siteConfig } from '@/config/site';
+export type { EventRow, ResourceRow } from './catalog';
 
 const URL_BASE = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/+$/, '');
 const PUBLIC_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-const LIVE = Boolean(URL_BASE && PUBLIC_KEY) && import.meta.env.MODE !== 'test';
+const LIVE = __LIVE_CATALOG__;
 
 /* ─── Database row shapes (also used by the admin console) ─────────── */
-
-export interface EventRow {
-  id?: string;
-  slug: string;
-  title: string;
-  kind: EventKind;
-  summary: string;
-  /** Null for past sessions whose date was never confirmed. */
-  start_date: string | null;
-  end_date: string | null;
-  start_time?: string | null;
-  end_time?: string | null;
-  mode: 'online' | 'offline' | 'hybrid' | null;
-  venue?: string | null;
-  speakers?: { name: string; role?: string }[] | null;
-  highlights?: string | null;
-  banner_src: string | null;
-  banner_alt: string | null;
-  banner_width: number | null;
-  banner_height: number | null;
-  links: { label: string; url: string }[];
-  registration_url: string | null;
-  featured: boolean;
-  /** Kept in the database but not shown on the website. */
-  hidden?: boolean;
-  /** Admin only: also written into the site's code, so it can be hidden but not deleted. */
-  bundled?: boolean;
-}
-
-export interface ResourceRow {
-  id: string;
-  title: string;
-  provider: string;
-  kind: ResourceKind;
-  level: ResourceLevel;
-  url: string;
-  description: string;
-  topics: string[];
-  image_src: string | null;
-  image_alt: string | null;
-  featured: boolean;
-  sort_order: number;
-  hidden?: boolean;
-  bundled?: boolean;
-}
 
 export interface SettingRow {
   key: string;
@@ -73,53 +21,6 @@ export interface SettingRow {
 export type Contacts = { -readonly [K in keyof typeof siteConfig.contacts]: string };
 
 /* ─── Mapping ──────────────────────────────────────────────────────── */
-
-/** Rows gain these columns with 0005_sync_content.sql; older rows leave them undefined. */
-const optional = <T,>(v: T | null | undefined) => v ?? undefined;
-
-export function eventFromRow(r: EventRow): AmartyaEvent {
-  const details = {
-    id: r.id ?? r.slug,
-    slug: r.slug,
-    title: r.title,
-    kind: r.kind,
-    summary: r.summary,
-    mode: optional(r.mode),
-    banner: r.banner_src
-      ? { src: r.banner_src, alt: r.banner_alt ?? r.title, width: r.banner_width ?? 1200, height: r.banner_height ?? 675 }
-      : undefined,
-    links: Array.isArray(r.links) ? r.links : [],
-    featured: r.featured,
-    ...('venue' in r && { venue: optional(r.venue) }),
-    ...('highlights' in r && { highlights: optional(r.highlights) }),
-    ...('speakers' in r && { speakers: r.speakers?.length ? r.speakers : undefined }),
-  };
-  if (!r.start_date) return { ...details, archived: true };
-  return {
-    ...details,
-    startDate: r.start_date,
-    endDate: optional(r.end_date),
-    registrationUrl: optional(r.registration_url),
-    ...('start_time' in r && { startTime: optional(r.start_time) }),
-    ...('end_time' in r && { endTime: optional(r.end_time) }),
-  };
-}
-
-export function resourceFromRow(r: ResourceRow): Resource {
-  return {
-    id: r.id,
-    title: r.title,
-    provider: r.provider,
-    kind: r.kind,
-    level: r.level,
-    url: r.url,
-    description: r.description,
-    topics: r.topics ?? [],
-    free: true,
-    image: r.image_src ? { src: r.image_src, alt: r.image_alt ?? `${r.title} cover` } : undefined,
-    featured: r.featured,
-  };
-}
 
 const SETTING_TO_CONTACT: Record<string, keyof Contacts> = {
   contact_email: 'email',
@@ -151,7 +52,7 @@ export function statsFromRows(rows: SettingRow[]): StatItem[] {
 
 /* ─── Tiny cached stores ───────────────────────────────────────────── */
 
-export async function select<T>(table: string, query: string): Promise<T[]> {
+async function select<T>(table: string, query: string): Promise<T[]> {
   const res = await fetch(`${URL_BASE}/rest/v1/${table}?${query}`, {
     headers: { apikey: PUBLIC_KEY as string, Accept: 'application/json' },
   });
@@ -159,106 +60,58 @@ export async function select<T>(table: string, query: string): Promise<T[]> {
   return (await res.json()) as T[];
 }
 
-function createStore<T>(initial: T, load: () => Promise<T>) {
+function createStore<T>(initial: T, load: () => Promise<T>, failed = initial) {
   let value = initial;
-  let started = false;
+  let revision = 0;
   const listeners = new Set<() => void>();
   const refresh = async () => {
-    if (!LIVE) return;
-    try {
-      const next = await load();
-      value = next;
-      listeners.forEach((l) => l());
-    } catch {
-      /* keep bundled content */
-    }
+    if (!LIVE || !listeners.size) return;
+    const run = ++revision;
+    const next = await load().catch(() => failed);
+    if (run !== revision) return;
+    value = next;
+    listeners.forEach(l => l());
   };
   return {
     subscribe(l: () => void) {
       listeners.add(l);
-      if (!started) {
-        started = true;
+      if (LIVE && listeners.size === 1) {
         void refresh();
+        window.addEventListener('focus', refresh);
       }
-      return () => listeners.delete(l);
+      return () => {
+        listeners.delete(l);
+        if (LIVE && !listeners.size) {
+          ++revision;
+          value = initial;
+          window.removeEventListener('focus', refresh);
+        }
+      };
     },
     get: () => value,
     refresh,
   };
 }
 
-// The public archive includes editorial detail beyond the admin table's
-// columns. Keep it even when an older seed is still live on Supabase.
-export const bundledEvents = [...eventsData, ...recordedEvents];
+// Live deployments receive only published records. Never fall back to a stale
+// copy after a failed request. The file-only site has no runtime dependency.
+export const bundledEvents = __LIVE_CATALOG__ ? [] : [...eventsData, ...recordedEvents];
+type Listing<T> = { items: T[]; state: 'loading' | 'ready' | 'error' };
 
-/** The first bootcamp row was seeded with the wrong year and never edited. */
-export const isOldSeed = (r: EventRow) => r.slug === 'winter-finance-bootcamp-2026' && Boolean(r.start_date?.startsWith('2025-'));
-
-export function mergeEvents(rows: EventRow[]) {
-  const merged = new Map(bundledEvents.map((event) => [event.slug, event]));
-  for (const row of rows) {
-    if (row.hidden) {
-      merged.delete(row.slug);
-      continue;
-    }
-    if (isOldSeed(row)) continue;
-    const stored = eventFromRow(row);
-    const local = merged.get(stored.slug);
-    if (!local) {
-      merged.set(stored.slug, stored);
-      continue;
-    }
-    // The database decides everything it has a column for. The files add what
-    // it doesn't hold: schedules, galleries, quotes and collaborators.
-    const complete = 'hidden' in row;
-    const { schedule, gallery, testimonials, collaborators } = local;
-    merged.set(stored.slug, {
-      ...(complete ? { schedule, gallery, testimonials, collaborators } : local),
-      ...stored,
-      id: local.id,
-      banner: stored.banner
-        ? { ...stored.banner, source: stored.banner.src === local.banner?.src ? local.banner.source : undefined }
-        : complete ? undefined : local.banner,
-      links: complete
-        ? stored.links
-        : [...stored.links, ...local.links.filter((link) => !stored.links.some((s) => s.url === link.url))],
-    } as AmartyaEvent);
-  }
-  return [...merged.values()];
+function catalogStore<T>(collection: string, initial: T[]) {
+  const empty: Listing<T> = { items: [], state: 'error' };
+  return createStore<Listing<T>>({ items: initial, state: LIVE ? 'loading' : 'ready' }, async () => {
+    const res = await fetch('/api/catalog?collection=' + collection, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Catalog unavailable');
+    const items = await res.json();
+    if (!Array.isArray(items)) throw new Error('Invalid catalog');
+    return { items, state: 'ready' };
+  }, empty);
 }
 
-export function mergeResources(rows: ResourceRow[], bundled: Resource[]): Resource[] {
-  if (!rows.length) return bundled;
-  // Hidden rows still claim their IDs, so bundled copies stay hidden.
-  const ids = new Set(rows.map((row) => row.id));
-  return [...rows.filter((row) => !row.hidden).map(resourceFromRow), ...bundled.filter((item) => !ids.has(item.id))];
-}
-
-const eventsStore = createStore<AmartyaEvent[]>(bundledEvents, async () => {
-  const rows = await select<EventRow>('events', 'select=*&order=start_date.desc');
-  return mergeEvents(rows);
-});
-
-type ResourceSnapshot = { rows: ResourceRow[]; fallback?: Resource[] };
-
-// A partial sync can hide a featured pick without providing a replacement.
-// Only then does the homepage need the rest of the bundled library.
-export async function resourceSnapshot(rows: ResourceRow[]): Promise<ResourceSnapshot> {
-  if (rows.some(row => row.hidden) && mergeResources(rows, featuredResources).length < 3) {
-    try {
-      const { resourcesData } = await import('@/content/resources');
-      return { rows, fallback: resourcesData };
-    } catch {
-      // Keep the visibility decisions even if the extra chunk is unavailable.
-    }
-  }
-  return { rows };
-}
-
-const resourcesStore = createStore<ResourceSnapshot>({ rows: [] }, async () => {
-  const rows = await select<ResourceRow>('resources', 'select=*&order=sort_order.asc,title.asc');
-  return resourceSnapshot(rows);
-});
+const eventsStore = catalogStore<AmartyaEvent>('events', bundledEvents);
+const libraryStore = catalogStore<Resource>('resources', []);
+const picksStore = catalogStore<Resource>('featured', []);
 
 type Settings = { contacts: Contacts; stats: StatItem[] };
 
@@ -268,12 +121,17 @@ const settingsStore = createStore<Settings>({ contacts: { ...siteConfig.contacts
 });
 
 export function useEvents(): AmartyaEvent[] {
-  return useSyncExternalStore(eventsStore.subscribe, eventsStore.get, eventsStore.get);
+  return useSyncExternalStore(eventsStore.subscribe, eventsStore.get, eventsStore.get).items;
 }
 
-export function useResources(bundled: Resource[]): Resource[] {
-  const snapshot = useSyncExternalStore(resourcesStore.subscribe, resourcesStore.get, resourcesStore.get);
-  return useMemo(() => mergeResources(snapshot.rows, snapshot.fallback ?? bundled), [snapshot, bundled]);
+export function useEventState() {
+  return useSyncExternalStore(eventsStore.subscribe, eventsStore.get, eventsStore.get).state;
+}
+
+export function useResources(bundled: Resource[], featured = false) {
+  const store = featured ? picksStore : libraryStore;
+  const snapshot = useSyncExternalStore(store.subscribe, store.get, store.get);
+  return LIVE ? snapshot : { items: bundled, state: 'ready' as const };
 }
 
 export function useContacts(): Contacts {
@@ -291,14 +149,14 @@ function useSettings() {
 /** True when the public site can read from Supabase. */
 export const contentIsLive = LIVE;
 
-/** False until supabase/migrations/0005_sync_content.sql has been run. */
+/** Both 0005 and 0006 support editing. Sync ownership is separate from edit readiness. */
 export async function databaseIsCurrent(): Promise<boolean> {
-  if (!URL_BASE || !PUBLIC_KEY) return false;
+  if (!URL_BASE || !PUBLIC_KEY) return true; // No public endpoint to check in static mode.
   const res = await fetch(`${URL_BASE}/rest/v1/events?select=hidden&limit=1`, { headers: { apikey: PUBLIC_KEY } });
   return res.ok;
 }
 
 /** Re-read everything (used by the admin console after a save). */
 export function refreshContent() {
-  return Promise.all([eventsStore.refresh(), resourcesStore.refresh(), settingsStore.refresh()]);
+  return Promise.all([eventsStore.refresh(), libraryStore.refresh(), picksStore.refresh(), settingsStore.refresh()]);
 }

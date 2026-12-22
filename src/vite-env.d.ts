@@ -3,3 +3,5 @@
 
 declare const __LAUNCH_ARTICLES__: boolean;
 declare const __LAUNCH_RESOURCES__: boolean;
+
+declare const __LIVE_CATALOG__: boolean;

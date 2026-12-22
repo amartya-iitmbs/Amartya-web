@@ -1,3 +1,4 @@
+import { CatalogLoading } from '@/components/ui/CatalogLoading';
 import { MaskLines, TextCta } from '@/components/fx/primitives';
 import { ResourceCard } from '@/components/resources/ResourceCard';
 import { pickFeatured } from '@/components/resources/meta';
@@ -10,7 +11,8 @@ import { useResources } from '@/lib/content';
    ───────────────────────────────────────────────────────────────────── */
 
 export function ResourcesSection() {
-  const picks = pickFeatured(useResources(featuredResources), 3);
+  const { items, state } = useResources(__LIVE_CATALOG__ ? [] : featuredResources, true);
+  const picks = pickFeatured(items, 3);
 
   return (
     <section
@@ -38,6 +40,11 @@ export function ResourcesSection() {
         </div>
       </div>
 
+      {state !== 'ready' && (
+        <p className="t-body mt-6 text-graphite" role="status">
+          {state === 'loading' ? <CatalogLoading name="resources" /> : 'Resources are temporarily unavailable.'}
+        </p>
+      )}
       {picks.length > 0 && (
         <div className="mt-[clamp(36px,5vw,72px)] grid grid-cols-1 gap-x-[clamp(20px,2.6vw,40px)] gap-y-14 md:grid-cols-2 lg:grid-cols-3">
           {picks.map((item, i) => (

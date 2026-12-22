@@ -80,7 +80,7 @@ export function TextField({
         type={type}
         value={value}
         min={min}
-        onChange={(e) => onChange?.(e.target.value)}
+        onChange={readOnly ? undefined : (e) => onChange?.(e.target.value)}
         readOnly={readOnly}
         aria-readonly={readOnly || undefined}
         aria-required={required || undefined}
@@ -241,12 +241,14 @@ export function Notice({ title, children, tone = 'info' }: { title: string; chil
 export function MasterDetail({
   open,
   selection,
+  busy = false,
   list,
   editor,
   placeholder,
   onBack,
 }: {
   open: boolean;
+  busy?: boolean;
   /** Changes whenever a different item is opened; moves focus to the editor heading. */
   selection: string | null;
   list: ReactNode;
@@ -275,6 +277,7 @@ export function MasterDetail({
             <button
               type="button"
               onClick={onBack}
+              disabled={busy}
               className="mb-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[14px] text-graphite transition-colors hover:text-ink lg:hidden"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
@@ -296,6 +299,7 @@ export function MasterDetail({
 export function EditorActions({
   saving,
   deleting,
+  uploading = false,
   canDelete,
   onCancel,
   onDelete,
@@ -303,12 +307,13 @@ export function EditorActions({
 }: {
   saving: boolean;
   deleting: boolean;
+  uploading?: boolean;
   canDelete: boolean;
   onCancel: () => void;
   onDelete: () => void;
   status: { tone: 'ok' | 'error'; text: string } | null;
 }) {
-  const busy = saving || deleting;
+  const busy = saving || deleting || uploading;
   return (
     <div className="border-t border-line pt-6">
       <div aria-live="polite" className="empty:hidden">

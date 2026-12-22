@@ -1,3 +1,4 @@
+import { CatalogLoading } from '@/components/ui/CatalogLoading';
 import { createElement } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { MaskLines } from '@/components/fx/primitives';
@@ -48,12 +49,12 @@ function byRelevance(a: ComputedEvent, b: ComputedEvent) {
 }
 
 /** A date read at a glance: "16 / Dec 2026", "22–27 / Sept 2026" or "Jan–Feb / 2026". */
-function dateParts(start: string, end?: string) {
+function dateParts(start: string, end: string | undefined, inYear: boolean) {
   const [d1, m1, y1] = formatDate(start).split(' ');
   const [d2, m2, y2] = formatDate(end ?? start).split(' ');
   if (y1 !== y2) return [`${y1}–${y2.slice(2)}`, `${m1} to ${m2}`];
-  if (m1 !== m2) return [`${m1}–${m2}`, y1];
-  return [d1 === d2 ? d1 : `${d1}–${d2}`, `${m1} ${y1}`];
+  if (m1 !== m2) return [`${m1}–${m2}`, inYear ? '' : y1];
+  return [d1 === d2 ? d1 : `${d1}–${d2}`, inYear ? m1 : `${m1} ${y1}`];
 }
 
 /** Format, speaker and mode, in one quiet line under the title. */
@@ -137,18 +138,16 @@ const panelButton =
  * heading (`inYear`) the row leaves the year out.
  */
 export function EventLine({ event, inYear = false }: { event: AmartyaEvent; inYear?: boolean }) {
-  const [big, small] = event.startDate ? dateParts(event.startDate, event.endDate) : [];
+  const [big, small] = event.startDate ? dateParts(event.startDate, event.endDate, inYear) : [];
   const icon = createElement(eventIcon(event), { strokeWidth: 1.25, className: 'size-[42%]', 'aria-hidden': true });
   return (
     <article className="group relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[clamp(20px,3vw,48px)] gap-y-4 border-b border-line py-[clamp(22px,2.4vw,36px)] before:absolute before:-inset-x-[clamp(10px,1.4vw,22px)] before:inset-y-0 before:-z-10 before:rounded-[12px] before:bg-mint-2 before:opacity-0 before:transition-opacity before:duration-300 hover:before:opacity-100 sm:grid-cols-[clamp(104px,11vw,168px)_minmax(0,1fr)_auto]">
       <p className="flex flex-wrap items-baseline gap-x-2.5 sm:block">
-        {big ? (
+        {event.startDate ? (
           <>
-            <span className="t-display text-[clamp(30px,3.2vw,48px)] leading-none tracking-[-0.03em] whitespace-nowrap text-green">{big}</span>{' '}
-            <span className="text-sm text-graphite sm:mt-2 sm:block">
-              {small.replace(/ ?\d{4}$/, '')}
-              <span className={inYear ? 'sr-only' : ''}> {small.slice(-4)}</span>
-            </span>
+            <span className="sr-only">{formatDateRange(event.startDate, event.endDate)}</span>
+            <span aria-hidden="true" className="t-display text-[clamp(30px,3.2vw,48px)] leading-none tracking-[-0.03em] whitespace-nowrap text-green">{big}</span>{' '}
+            <span aria-hidden="true" className="text-sm text-graphite sm:mt-2 sm:block">{small}</span>
           </>
         ) : (
           <span className={inYear ? 'sr-only' : 'text-sm text-mute'}>Date not recorded</span>
@@ -189,7 +188,7 @@ export function EventLine({ event, inYear = false }: { event: AmartyaEvent; inYe
 }
 
 export function EventsSection() {
-  const { events } = useCatalog();
+  const { events, state } = useCatalog();
   const ordered = events.map((e): ComputedEvent => ({ ...e, status: getEventStatus(e) })).sort(byRelevance);
   const featured = ordered.find((event) => event.featured) ?? ordered[0];
   const more = ordered.filter((event) => event !== featured).slice(0, 2);
@@ -212,7 +211,9 @@ export function EventsSection() {
           </div>
         </>
       ) : (
-        <p className="t-body mt-6 text-graphite">No events yet. Check back soon.</p>
+        <p className="t-body mt-6 text-graphite" role="status">
+          {state === 'loading' ? <CatalogLoading name="events" /> : state === 'error' ? 'Events are temporarily unavailable.' : 'No events yet. Check back soon.'}
+        </p>
       )}
     </section>
   );

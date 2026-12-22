@@ -1,4 +1,4 @@
-import type { Resource } from './resources';
+import type { Resource } from './resources.ts';
 
 // Shared with the full library so the home page only ships its three picks.
 export const yaleMarkets: Resource = {

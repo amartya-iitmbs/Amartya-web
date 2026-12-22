@@ -8,11 +8,11 @@ export function ImpactSection() {
   useEffect(() => {
     const list = ref.current;
     if (!list || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return;
-    const values = list.querySelectorAll<HTMLElement>('[data-count]');
     let frame = 0;
     const io = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       io.disconnect();
+      const values = list.querySelectorAll<HTMLElement>('[data-count]');
       const start = performance.now();
       const tick = (time: number) => {
         const fraction = Math.min(1, Math.max(0, time - start) / 780);

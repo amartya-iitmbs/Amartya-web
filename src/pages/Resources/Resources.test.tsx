@@ -5,8 +5,8 @@ import { pickFeatured } from '@/components/resources/meta';
 import { ResourcesSection } from '@/components/sections/ResourcesSection';
 import { featuredResources } from '@/content/featuredResources';
 import { learningPaths } from '@/content/learningPaths';
-import { adminResourceRows } from '@/pages/Admin/contentRows';
-import { mergeResources, resourceFromRow, resourceSnapshot } from '@/lib/content';
+import { adminResourceRows } from '@/lib/editorRows';
+import { mergeResources, resourceFromRow } from '@/lib/catalog';
 import ResourcesPage from './index';
 import { resourcesData } from '@/content/resources';
 
@@ -64,10 +64,9 @@ describe('Home resource picks', () => {
       .toEqual([resourceFromRow(promoted), resourceFromRow(edited), featuredResources[1]]);
   });
 
-  it('fills a hidden featured slot from a partial library and retains it for admin edits only', async () => {
+  it('fills a hidden featured slot from a partial library and retains it for admin edits only', () => {
     const hidden = { ...featured[0], hidden: true };
-    const snapshot = await resourceSnapshot([hidden]);
-    const picks = pickFeatured(mergeResources(snapshot.rows, snapshot.fallback ?? featuredResources));
+    const picks = pickFeatured(mergeResources([hidden], resourcesData));
     expect(picks).toEqual([featuredResources[1], featuredResources[2], resourcesData[0]]);
     expect(mergeResources([hidden], resourcesData).some(item => item.id === hidden.id)).toBe(false);
     const admin = adminResourceRows([hidden]);
@@ -75,9 +74,9 @@ describe('Home resource picks', () => {
     expect(admin[0]).toMatchObject({ id: hidden.id, hidden: true, bundled: true });
   });
 
-  it('keeps visibility decisions without needing extra data when enough rows are visible', async () => {
+  it('keeps visibility decisions without needing extra data when enough rows are visible', () => {
     const rows = library.map(item => ({ ...item, hidden: !!item.featured }));
-    expect((await resourceSnapshot(rows)).fallback).toBeUndefined();
+    expect(pickFeatured(mergeResources(rows, []))).toEqual(pickFeatured(mergeResources(rows, resourcesData)));
     expect(pickFeatured(mergeResources(rows, featuredResources))).toEqual(pickFeatured(mergeResources(rows, resourcesData)));
     expect(mergeResources(library.map(item => ({ ...item, hidden: true })), resourcesData)).toEqual([]);
   });

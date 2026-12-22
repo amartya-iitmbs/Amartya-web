@@ -94,7 +94,8 @@ const week = (number: number, study: string, guide: string): EventLink[] => [
 // The official programme archive marks this edition complete. Dates in the
 // schedule below are assessment windows, not estimates of lecture dates.
 // https://amartya.iitmbs.org/pages/events.html corroborates dates and mode.
-export const eventsData: AmartyaEvent[] = [
+// The live client needs the labels above, but gets its records from the API.
+export const eventsData = /* @__PURE__ */ ((): AmartyaEvent[] => [
   {
     id: 'wfb-26',
     slug: 'winter-finance-bootcamp-2026',
@@ -206,7 +207,7 @@ export const eventsData: AmartyaEvent[] = [
       },
     ],
   },
-];
+])();
 
 // Historical material is kept separate from the database seed, whose schema
 // requires dates and mode. These are recordings or recaps of completed events.

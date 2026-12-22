@@ -41,8 +41,13 @@ const divider = 'mt-[clamp(44px,6vw,92px)] border-t border-line pt-8';
 
 export default function EventDetail() {
   const { slug } = useParams();
-  const { events } = useCatalog();
+  const { events, state } = useCatalog();
   const event = events.find((e) => e.slug === slug);
+  if (state !== 'ready') return (
+    <p role="status" className="t-body px-[var(--gutter)] py-40 text-graphite">
+      {state === 'loading' ? 'Loading event…' : 'This event is temporarily unavailable. Please try again.'}
+    </p>
+  );
   if (!event) return <NotFoundPage />;
 
   const path = '/events/' + event.slug;
