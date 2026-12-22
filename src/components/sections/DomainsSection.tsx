@@ -49,7 +49,7 @@ interface Box {
 /** Track the stage width and viewport size (no layout reads during render). */
 function useBox(ref: RefObject<HTMLElement | null>): Box {
   const [box, setBox] = useState<Box>({ w: 1200, vw: 1440, vh: 900 });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     let raf = 0;
@@ -64,7 +64,7 @@ function useBox(ref: RefObject<HTMLElement | null>): Box {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(measure);
     };
-    schedule();
+    measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
     ro?.observe(el);
     window.addEventListener('resize', schedule);
@@ -575,7 +575,7 @@ export function DomainsSection() {
               >
                 ←
               </span>
-              <span className="hidden sm:inline-block">Prev</span>
+              <span className="hidden sm:inline-block">Previous</span>
             </button>
             {DOMAINS.map((domain, i) => (
               <button

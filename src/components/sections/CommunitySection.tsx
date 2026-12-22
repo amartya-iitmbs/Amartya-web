@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Disc, Marquee, MaskLines, TextCta } from '@/components/fx/primitives';
 import { highlights } from '@/content/community';
 import { createScrollScope } from '@/lib/animations';
-import { CITY, INDIA_DOTS, INDIA_DOT_PATH } from '@/content/indiaMap';
+import { CITY, INDIA_DOTS } from '@/content/indiaMap';
 import { useContacts } from '@/lib/content';
 
 /* ─────────────────────────────────────────────────────────────────────
@@ -39,6 +39,8 @@ const INTERESTS = [
    Dots are traced from the owner's reference map (src/content/indiaMap.ts).
    Member points sit on real cities, snapped onto the nearest dot. */
 
+// Build the SVG from the coordinates already used for arc placement.
+const dotPath = INDIA_DOTS.map(([x, y]) => `M${x} ${y}h0`).join('');
 const HUB = CITY.Chennai;
 const MEMBERS: [number, number][] = [
   'Delhi', 'Mumbai', 'Kolkata', 'Bengaluru', 'Hyderabad', 'Guwahati', 'Ahmedabad',
@@ -66,7 +68,7 @@ function CommunityMap() {
   const [hx, hy] = HUB;
   return (
     <svg viewBox="0 0 400 400" className="h-full w-full" fill="none" aria-hidden="true" focusable="false">
-      <path d={INDIA_DOT_PATH} stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" className="text-ink/25" />
+      <path d={dotPath} stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" className="text-ink/25" />
       <g className="text-green" stroke="currentColor" strokeWidth={1.1}>
         {MEMBERS.map((p, i) => (
           <path key={i} d={arc(p)} pathLength={1} strokeDasharray="1" data-community-arc opacity={0.6} />

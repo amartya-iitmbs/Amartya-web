@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { formatDate } from '@/lib/dates';
 import type { Article, ArticlePlatform } from '@/content/articles';
@@ -13,7 +13,6 @@ const actions: Record<ArticlePlatform, string> = {
 };
 
 export function ArticlePreview({ article, compact = false }: { article: Article; compact?: boolean }) {
-  const id = useId();
   const [failed, setFailed] = useState(false);
   const { title, thumbnail, publishedAt, author, platform } = article;
   const Heading = compact ? 'h3' : 'h2';
@@ -21,7 +20,6 @@ export function ArticlePreview({ article, compact = false }: { article: Article;
   return (
     <article className="min-w-0 border-b border-line">
       <a
-        aria-labelledby={`${id}-title ${id}-action`}
         href={article.url}
         target="_blank"
         rel="noopener noreferrer"
@@ -52,7 +50,6 @@ export function ArticlePreview({ article, compact = false }: { article: Article;
             {!compact && author && <span className="text-graphite">{author}</span>}
           </div>
           <Heading
-            id={`${id}-title`}
             className={`mt-2 font-display leading-[1.1] font-light tracking-[-0.035em] text-balance transition-colors group-hover:text-green ${
               compact ? 'text-[clamp(24px,2.2vw,36px)]' : 'text-[clamp(28px,3vw,44px)]'
             }`}
@@ -60,7 +57,7 @@ export function ArticlePreview({ article, compact = false }: { article: Article;
             {title}
           </Heading>
           {article.summary && <p className="t-body mt-3 text-graphite">{article.summary}</p>}
-          <span id={`${id}-action`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-green">
+          <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-green">
             {actions[platform]}
             <ArrowUpRight className="size-4" aria-hidden="true" />
             <span className="sr-only">(opens in new tab)</span>

@@ -92,7 +92,7 @@ function buildParticles(w: number, h: number): P[] {
   ];
 
   // ── ring: hero disc border ──
-  const R = Math.min(h * 0.94, w * 0.92) / 2;
+  const R = Math.min(w * (w < 640 ? 1.32 : 0.94), Math.max(h - 132, w < 640 ? 448 : 460)) / 2;
 
   const out: P[] = [];
   for (let i = 0; i < N; i++) {
@@ -246,7 +246,7 @@ export function Preloader() {
       .to(st, { ringAlpha: 0, duration: 0.8, ease: 'power2.inOut' }, 5.4);
 
     const skip = (e: KeyboardEvent | PointerEvent) => {
-      if (e instanceof KeyboardEvent && !['Escape', 'Enter', ' '].includes(e.key)) return;
+      if (e instanceof KeyboardEvent && !['Escape', 'Enter', ' ', 'Tab'].includes(e.key)) return;
       tl.progress(1);
     };
     const deadline = window.setTimeout(finish, 2400);

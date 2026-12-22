@@ -82,21 +82,16 @@ export function initSmoothScroll(): () => void {
   };
 }
 
-/** Scroll to an element or offset, routed through Lenis when active. */
-export function smoothScrollTo(target: string | number, offset = -76) {
+/** Lenis and native scrollIntoView both respect the page's scroll-padding. */
+export function smoothScrollTo(target: string | number) {
   const lenis = getLenis();
   if (lenis) {
-    lenis.scrollTo(target, { offset, duration: 1.35 });
+    lenis.scrollTo(target, { duration: 1.1 });
     return;
   }
-  const top = typeof target === 'number'
-    ? target
-    : document.getElementById(target.slice(1))?.getBoundingClientRect().top;
-  if (top === undefined) return;
-  window.scrollTo({
-    top: typeof target === 'number' ? top : top + window.scrollY + offset,
-    behavior: prefersReducedMotion() ? 'instant' : 'smooth',
-  });
+  const behavior = prefersReducedMotion() ? 'instant' : 'smooth';
+  if (typeof target === 'number') window.scrollTo({ top: target, behavior });
+  else document.getElementById(target.slice(1))?.scrollIntoView({ behavior });
 }
 
 const STAGGER_STEP = 0.085;
@@ -111,7 +106,7 @@ export function initScrollReveal(): () => void {
   const reduced =
     prefersReducedMotion() || typeof IntersectionObserver === 'undefined';
 
-  const revealSelectors = '[data-reveal], [data-image-reveal]';
+  const revealSelectors = '[data-reveal="line"], [data-image-reveal]';
 
   const indexGroups = () => {
     document.querySelectorAll<HTMLElement>('[data-reveal-group]').forEach((group) => {
@@ -129,7 +124,7 @@ export function initScrollReveal(): () => void {
   if (reduced) {
     const showAll = () =>
       document
-        .querySelectorAll<HTMLElement>(`${revealSelectors}:not(.is-revealed)`)
+        .querySelectorAll<HTMLElement>(`:is(${revealSelectors}):not(.is-revealed)`)
         .forEach((el) => el.classList.add('is-revealed'));
     showAll();
     const mo = new MutationObserver(showAll);
@@ -180,7 +175,7 @@ export function initScrollReveal(): () => void {
   const register = () => {
     indexGroups();
     document
-      .querySelectorAll<HTMLElement>(`${revealSelectors}:not(.is-revealed)`)
+      .querySelectorAll<HTMLElement>(`:is(${revealSelectors}):not(.is-revealed)`)
       .forEach((el) => {
         if (el.dataset.revealBound) return;
         el.dataset.revealBound = '1';
@@ -190,21 +185,12 @@ export function initScrollReveal(): () => void {
 
   register();
 
-  const failsafe = window.setInterval(() => {
-    document
-      .querySelectorAll<HTMLElement>(`${revealSelectors}:not(.is-revealed)`)
-      .forEach((el) => {
-        if (el.getBoundingClientRect().top < window.innerHeight * 1.15) {
-          el.classList.add('is-revealed');
-        }
-      });
-  }, 1000);
-
   const mutation = new MutationObserver(() => register());
   mutation.observe(document.body, { childList: true, subtree: true });
 
   return () => {
-    window.clearInterval(failsafe);
+    document.documentElement.classList.remove('reveal-ready');
+    document.querySelectorAll<HTMLElement>('[data-reveal-bound]').forEach((el) => delete el.dataset.revealBound);
     mutation.disconnect();
     observer.disconnect();
   };

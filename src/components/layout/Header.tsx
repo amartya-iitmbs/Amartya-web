@@ -123,7 +123,7 @@ export function Header() {
           className={`pointer-events-auto relative mx-auto grid grid-cols-[1fr_auto_1fr] items-center lg:grid-cols-[auto_1fr_auto] transition-[max-width,margin,padding,border-radius,background-color,box-shadow] duration-500 ease-[var(--ease-editorial)] motion-reduce:transition-none ${
             island
               ? 'mt-2.5 max-w-[min(1080px,calc(100%-20px))] overflow-hidden rounded-full border border-white/12 bg-[rgba(15,61,47,0.94)] py-1 pl-4 pr-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_40px_-22px_rgba(15,61,47,0.7)] backdrop-blur-md backdrop-saturate-150  sm:mt-3 sm:pl-5 sm:pr-2'
-              : 'max-w-full px-[var(--gutter)] pt-4 sm:pt-4'
+              : 'max-w-full px-[var(--gutter)] pt-4'
           }`}
         >
           <button
@@ -136,9 +136,8 @@ export function Header() {
             className="group inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-3 justify-self-start text-sm font-medium lg:hidden"
           >
             <MenuGlyph open={open} />
-            <span aria-hidden="true" className="roll hidden sm:inline-flex">
-              <span>{open ? 'Close' : 'Menu'}</span>
-              <span>{open ? 'Close' : 'Menu'}</span>
+            <span aria-hidden="true" className="hidden sm:inline-flex">
+              {open ? 'Close' : 'Menu'}
             </span>
           </button>
 
@@ -156,7 +155,7 @@ export function Header() {
             {destinations.map(({ path, label, active }) => (
               <Link key={path} to={path}
                 aria-current={active ? (location.pathname === '/' ? 'location' : 'page') : undefined}
-                className="link-sweep py-2 text-sm font-medium aria-current:after:scale-x-100">
+                className="link-sweep py-2 text-sm font-medium aria-[current]:font-semibold aria-[current]:after:scale-x-100">
                 {label}
               </Link>
             ))}
@@ -167,7 +166,7 @@ export function Header() {
             onClick={() => setOpen(false)}
             aria-current={section === 'join' ? 'location' : undefined}
             className={`inline-flex min-h-10 items-center justify-self-end rounded-full border px-4 text-sm font-medium transition-colors duration-300 ${island
-              ? 'border-white/60 hover:bg-white hover:text-green-deep aria-current:bg-white aria-current:text-green-deep'
+              ? 'border-white/60 hover:bg-white hover:text-green-deep aria-[current]:bg-white aria-[current]:text-green-deep'
               : 'border-green text-green hover:bg-green hover:text-white'}`}
           >
             <span className="roll">
@@ -241,7 +240,7 @@ export function Header() {
                     to={`/#${s.id}`}
                     aria-current={section === s.id ? 'location' : undefined}
                     onClick={() => setOpen(false)}
-                    className="link-sweep py-2 text-[15px] text-graphite aria-current:underline hover:text-ink"
+                    className="link-sweep py-2 text-[15px] text-graphite aria-[current]:underline hover:text-ink"
                   >
                     {s.label}
                   </Link>

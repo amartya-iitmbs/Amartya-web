@@ -35,10 +35,13 @@ export function RootLayout() {
         getLenis()?.resize();
         smoothScrollTo('#' + id);
       } else if (pathname === '/') {
-        smoothScrollTo(0, 0);
+        smoothScrollTo(0);
       }
     };
-    void Promise.resolve(document.fonts?.ready).then(visit);
+    // Let responsive sections measure their content before reading the target.
+    void Promise.resolve(document.fonts?.ready).then(() => {
+      if (!cancelled) requestAnimationFrame(() => requestAnimationFrame(visit));
+    });
     return () => { cancelled = true; };
   }, [location]);
 

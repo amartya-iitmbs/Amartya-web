@@ -91,7 +91,7 @@ export function Footer() {
           <p>© {year} {siteConfig.name}</p>
           <button
             type="button"
-            onClick={() => smoothScrollTo(0, 0)}
+            onClick={() => smoothScrollTo(0)}
             className="link-sweep cursor-pointer text-mute hover:text-ink"
           >
             Back to top
