@@ -148,12 +148,16 @@ export function Preloader() {
     const root = rootRef.current;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!root || !canvas || !ctx) return;
+    if (!root || !canvas || !ctx) {
+      markIntroDone();
+      const frame = requestAnimationFrame(() => setGone(true));
+      return () => cancelAnimationFrame(frame);
+    }
 
     const html = document.documentElement;
     html.style.overflow = 'hidden';
     const lenisTimer = window.setTimeout(() => getLenis()?.stop(), 0);
-    let waitTimer = 0;
+
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = window.innerWidth;
@@ -208,12 +212,13 @@ export function Preloader() {
     const finish = () => {
       html.style.overflow = '';
       getLenis()?.start();
+      markIntroDone();
+      try { sessionStorage.setItem('amartya-intro', 'seen'); } catch { /* Storage blocked. */ }
       setGone(true);
     };
 
-    const tl = gsap.timeline({ onComplete: finish });
+    const tl = gsap.timeline({ onComplete: finish }).timeScale(3.5);
     tl.to(st, { alpha: 1, duration: 0.7, ease: 'power1.out' }, 0)
-      .to(captionRef.current, { opacity: 1, duration: 0.8, ease: 'power1.out' }, 0.3)
       // noise → signal
       .to(st, { p1: 1, duration: 1.5, ease: 'none' }, 0.9)
       // signal → mark
@@ -232,12 +237,6 @@ export function Preloader() {
         },
         0.2
       )
-      // hold the mark until the routed page has mounted
-      .addPause(4.3, () => {
-        const ready = () => document.querySelector('#main-content > *') !== null;
-        const check = () => (ready() ? tl.resume() : (waitTimer = window.setTimeout(check, 80)));
-        check();
-      })
       // mark → coin (ring = hero disc border)
       .to(wordRef.current, { opacity: 0, y: -10, duration: 0.5, ease: 'power2.in' }, 4.35)
       .to(st, { p3: 1, duration: 1.2, ease: 'none' }, 4.4)
@@ -248,14 +247,15 @@ export function Preloader() {
 
     const skip = (e: KeyboardEvent | PointerEvent) => {
       if (e instanceof KeyboardEvent && !['Escape', 'Enter', ' '].includes(e.key)) return;
-      if (tl.time() < 4.2) tl.seek(4.2);
+      tl.progress(1);
     };
+    const deadline = window.setTimeout(finish, 2400);
     window.addEventListener('keydown', skip);
     root.addEventListener('pointerdown', skip);
 
     return () => {
       window.clearTimeout(lenisTimer);
-      window.clearTimeout(waitTimer);
+      window.clearTimeout(deadline);
       window.removeEventListener('keydown', skip);
       root.removeEventListener('pointerdown', skip);
       gsap.ticker.remove(tick);
@@ -287,8 +287,8 @@ export function Preloader() {
       </div>
 
       <div data-meta className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between px-[var(--gutter)] pb-6 text-[13px] text-mute">
-        <p ref={captionRef} className="opacity-0">
-          Finding the signal in the noise
+        <p ref={captionRef} className="opacity-100">
+          Amartya Finance Society
         </p>
         <span>
           <span ref={counterRef} className="tabular-nums text-ink">000</span>

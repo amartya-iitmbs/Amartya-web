@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { EventStatus, EventKind } from '@/content/events';
+import { kindLabels, type EventStatus, type EventKind } from '@/content/events';
 
 /* Hairline mono pills — the ledger's small data marks. */
 const pillBase =
@@ -42,14 +42,6 @@ export interface KindBadgeProps {
   kind: EventKind | string;
   className?: string;
 }
-
-const kindLabels: Record<EventKind, string> = {
-  bootcamp: 'Bootcamp',
-  workshop: 'Workshop',
-  competition: 'Competition',
-  'speaker-session': 'Speaker session',
-  'case-study': 'Case study',
-};
 
 export function KindBadge({ kind, className = '' }: KindBadgeProps) {
   const display = kind in kindLabels ? kindLabels[kind as EventKind] : kind;
