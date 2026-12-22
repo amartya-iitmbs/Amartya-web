@@ -1,40 +1,5 @@
 [
   {
-    "id": "ig-Dg-z3u2Rzvd",
-    "slug": "introduction-to-algorithmic-trading-2026",
-    "status": "announcement-only",
-    "title": "Introduction to Algorithmic Trading",
-    "kind": "speaker-session",
-    "scheduledDate": "2026-12-16",
-    "startTime": "20:30",
-    "speakers": [{"name": "Vanshaj Jagatramka", "role": "Arbitrage trader, quant developer and former WorldQuant researcher"}],
-    "topics": ["Manual and algorithmic trading", "Order books and broker APIs", "Arbitrage", "Python", "Risk management"],
-    "posterAndAnnouncement": "https://www.instagram.com/amartya_iitmbs/p/Dg-z3u2Rzvd/"
-  },
-  {
-    "id": "ig-DfFFs95vVJ5",
-    "slug": "pocket-money-to-portfolio-2026",
-    "status": "announcement-only",
-    "title": "Pocket Money to Portfolio",
-    "kind": "speaker-session",
-    "scheduledDate": "2026-10-30",
-    "startTime": "21:00",
-    "speakers": [{"name": "Sreekanth Aluru", "role": "Chartered accountant and strategy consultant"}],
-    "topics": ["Budgeting", "Inflation", "Emergency funds", "SIPs and diversification"],
-    "posterAndAnnouncement": "https://www.instagram.com/amartya_iitmbs/p/DfFFs95vVJ5/"
-  },
-  {
-    "id": "ig-DeO4SicD2yn",
-    "slug": "amartya-society-orientation-2026",
-    "status": "announcement-only",
-    "title": "Amartya Society Orientation 2026",
-    "kind": "orientation",
-    "scheduledDate": "2026-10-10",
-    "startTime": "20:00",
-    "topics": ["Introduction to finance", "Plans for the year", "Membership", "Open Q&A"],
-    "posterAndAnnouncement": "https://www.instagram.com/amartya_iitmbs/p/DeO4SicD2yn/"
-  },
-  {
     "id": "ig-DCiscj4Iy_w",
     "slug": "fund-management-in-india-2024",
     "status": "announcement-only",

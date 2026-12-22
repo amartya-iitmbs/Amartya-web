@@ -78,6 +78,7 @@ export type AmartyaEvent = EventDetails & (
 );
 
 const winter = 'https://amartya-iitmbs.github.io/introductory-bootcamp/';
+const bullRunOrientation = 'https://www.youtube.com/watch?v=Oi4lapFIoSU';
 const week = (number: number, study: string, guide: string): EventLink[] => [
   { label: 'Lessons and videos', url: winter + 'weeks/week' + number + '.html' },
   { label: 'Case study (PDF)', url: winter + 'assets/case-studies/' + study + '.pdf' },
@@ -159,6 +160,46 @@ export const eventsData: AmartyaEvent[] = [
     ],
     featured: true,
   },
+  {
+    // Paradox's public orientation credits Amartya at 3:50 and shows the
+    // official timetable at 13:07. The trading round ended before results day.
+    // The Saavan listing also names this as an online forex competition.
+    // https://in.linkedin.com/company/saranda-house
+    id: 'bull-run-saavan-26',
+    slug: 'bull-run-saavan-2026',
+    title: 'Bull Run: The Virtual Trading Challenge',
+    kind: 'competition',
+    startDate: '2026-09-22',
+    endDate: '2026-09-27',
+    mode: 'online',
+    venue: 'Unstop and MetaTrader 5',
+    summary: 'Amartya organised Bull Run for Saavan 2026, the online edition of Paradox at IIT Madras. Students took a qualifying quiz and traded currency pairs with virtual funds.',
+    highlights: 'The scoring rewarded consistent trading as well as overall profit. Each qualifier managed a demo account through two days of currency market movements.',
+    links: [
+      { label: 'Watch orientation', url: bullRunOrientation },
+      { label: 'View official timetable', url: bullRunOrientation + '&t=787s' },
+    ],
+    schedule: [
+      {
+        title: 'Orientation and qualifying quiz',
+        when: '22–23 Sep',
+        description: 'The individual quiz on Unstop covered foreign exchange, MetaTrader 5, risk management and competition rules. Students had 20 minutes to answer 20 questions.',
+        links: [{ label: 'Quiz format', url: bullRunOrientation + '&t=1457s' }],
+      },
+      {
+        title: 'Virtual trading',
+        when: '24–26 Sep',
+        description: 'Qualifiers used demo accounts on MetaTrader 5. Trading opened at midnight on 24 September and closed at 2:30 am IST on 26 September.',
+        links: [{ label: 'Trading window', url: bullRunOrientation + '&t=2600s' }],
+      },
+      {
+        title: 'Scoring and results',
+        when: '26–27 Sep',
+        description: 'The schedule reserved 26 September for reviewing trading reports and 27 September for finalist verification and the closing ceremony.',
+        links: [{ label: 'How entries were assessed', url: bullRunOrientation + '&t=2850s' }],
+      },
+    ],
+  },
 ];
 
 // Historical material is kept separate from the database seed, whose schema
@@ -166,6 +207,45 @@ export const eventsData: AmartyaEvent[] = [
 // https://sites.google.com/ds.study.iitm.ac.in/wayanad-house/clubs/amartya-archives
 // confirms the club's history and embeds the orientation and Abhishek Kar talk.
 export const recordedEvents: AmartyaEvent[] = [
+  // Dates and topics from the original posters. The society confirmed that
+  // these three events took place. Omit private meeting links and QR codes.
+  {
+    id: 'ig-Dg-z3u2Rzvd',
+    slug: 'introduction-to-algorithmic-trading-2026',
+    title: 'Introduction to Algorithmic Trading',
+    kind: 'speaker-session',
+    startDate: '2026-12-16',
+    startTime: '20:30',
+    mode: 'online',
+    summary: 'Vanshaj Jagatramka walked students through the steps from reading an order book to writing a trading algorithm in Python.',
+    speakers: [{ name: 'Vanshaj Jagatramka', role: 'Arbitrage trader, quantitative developer and former WorldQuant researcher' }],
+    highlights: 'How does a trading rule become an order? The session covered market data, broker APIs, arbitrage and the risks of automated execution.',
+    links: [{ label: 'View on Instagram', url: 'https://www.instagram.com/amartya_iitmbs/p/Dg-z3u2Rzvd/' }],
+  },
+  {
+    id: 'ig-DfFFs95vVJ5',
+    slug: 'pocket-money-to-portfolio-2026',
+    title: 'Pocket Money to Portfolio',
+    kind: 'speaker-session',
+    startDate: '2026-10-30',
+    startTime: '21:00',
+    summary: 'Sreekanth Aluru used the everyday decisions students make with pocket money to explain budgeting, inflation and emergency savings.',
+    speakers: [{ name: 'Sreekanth Aluru', role: 'Chartered accountant and strategy consultant' }],
+    highlights: 'Students explored how systematic investment plans work, why investors diversify and which mistakes to watch for when starting out.',
+    links: [{ label: 'View on Instagram', url: 'https://www.instagram.com/amartya_iitmbs/p/DfFFs95vVJ5/' }],
+  },
+  {
+    id: 'ig-DeO4SicD2yn',
+    slug: 'amartya-society-orientation-2026',
+    title: 'Amartya Society Orientation 2026',
+    kind: 'orientation',
+    startDate: '2026-10-10',
+    startTime: '20:00',
+    mode: 'online',
+    summary: 'Amartya introduced the year’s plans and gave newcomers a primer on financial markets and careers in finance.',
+    highlights: 'An open Q&A gave students a chance to ask about membership, workshops, peer learning and trading challenges.',
+    links: [{ label: 'View on Instagram', url: 'https://www.instagram.com/amartya_iitmbs/p/DeO4SicD2yn/' }],
+  },
   {
     id: 'club-orientation-23',
     slug: 'amartya-club-orientation-2023',

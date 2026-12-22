@@ -121,6 +121,31 @@ describe('EventsPage', () => {
     expect(screen.getByRole('link', { name: /View on Instagram/ })).toHaveAttribute('href', expect.stringContaining('DDLyGwdvRnP'));
   });
 
+  it('keeps the Bull Run trading round and results under one Saavan 2026 competition', () => {
+    show();
+    choose(kindSelect(), /^Competition/);
+    choose(screen.getByRole('combobox', { name: 'Year' }), /^2026/);
+    fireEvent.click(screen.getByRole('link', { name: /^Bull Run: The Virtual Trading Challenge$/ }));
+    expect(screen.getByText('22 September 2026 – 27 September 2026')).toBeInTheDocument();
+    expect(screen.getByText('Unstop and MetaTrader 5')).toBeInTheDocument();
+    expect(screen.getByText('24–26 Sep')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /View official timetable/ }))
+      .toHaveAttribute('href', 'https://www.youtube.com/watch?v=Oi4lapFIoSU&t=787s');
+    expect(screen.queryByRole('link', { name: /Register/ })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['introduction-to-algorithmic-trading-2026', '16 December 2026', 'Vanshaj Jagatramka', 'Dg-z3u2Rzvd'],
+    ['pocket-money-to-portfolio-2026', '30 October 2026', 'Sreekanth Aluru', 'DfFFs95vVJ5'],
+    ['amartya-society-orientation-2026', '10 October 2026', 'Amartya Society Orientation 2026', 'DeO4SicD2yn'],
+  ])('links the society-confirmed event %s to its announcement', (slug, date, name, post) => {
+    show('/events/' + slug);
+    expect(screen.getByText(date)).toBeInTheDocument();
+    expect(screen.getByText(name)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /View on Instagram/ })).toHaveAttribute('href', expect.stringContaining(post));
+    expect(screen.queryByRole('link', { name: /Register/ })).not.toBeInTheDocument();
+  });
+
   it('updates the displayed calendar, registration and event status as deadlines pass', () => {
     const event: AmartyaEvent = {
       id: 'test', title: 'Test event', kind: 'workshop', slug: 'test', summary: 'Test', links: [],
