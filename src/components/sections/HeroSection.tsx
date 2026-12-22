@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+import { siteConfig } from '@/config/site';
 import { useEffect, useRef } from 'react';
 import { createScrollScope, gsap, prefersReducedMotion } from '@/lib/animations';
 import { onIntroDone } from '@/lib/intro';
@@ -248,13 +250,13 @@ export function HeroSection() {
       ref={rootRef}
       id="top"
       aria-labelledby="hero-title"
-      className="relative h-[100svh] min-h-[560px] overflow-x-clip"
+      className="relative h-[100svh] min-h-[560px] overflow-clip [--dial:min(132vw,max(448px,100svh-132px))] sm:[--dial:min(94vw,max(460px,100svh-132px))]"
     >
       <div data-hero-parallax-disc className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
           data-hero-disc
           data-brush-exclude="circle"
-          className="relative aspect-square w-[124vw] shrink-0 rounded-full border border-ink/15 sm:w-[min(94svh,92vw)]"
+          className="relative aspect-square w-[var(--dial)] shrink-0 rounded-full border border-ink/15"
           style={{
             background:
               'radial-gradient(circle at 50% 30%, #ffffff 0%, #ffffff 46%, rgba(246,247,244,0.92) 74%, rgba(234,238,233,1) 100%)',
@@ -271,10 +273,13 @@ export function HeroSection() {
         data-hero-parallax-title
         className="absolute inset-0 z-10 flex items-center justify-center px-[var(--gutter)]"
       >
-        <div className="flex w-[124vw] shrink-0 flex-col items-center px-[17%] text-center sm:w-[min(94svh,92vw)] sm:px-[13%]">
+        <div className="flex w-[var(--dial)] shrink-0 flex-col items-center text-center">
+          <p className="mb-[clamp(10px,2svh,24px)] text-[clamp(10px,1.3svh,14px)] font-medium tracking-[0.13em] text-green uppercase">
+            {siteConfig.name}
+          </p>
           <h1
             id="hero-title"
-            className="t-display text-[clamp(38px,min(6.2vw,7.4svh),124px)] leading-[1.02] text-ink"
+            className="t-display text-[min(124px,calc(var(--dial)*0.078))] leading-[1.02] text-ink"
           >
             <span className="line-mask">
               <span data-hero-line className="line-mask-inner">
@@ -289,13 +294,22 @@ export function HeroSection() {
           </h1>
           <p
             data-hero-fade
-            className="mt-[clamp(14px,2.6svh,24px)] max-w-[min(30rem,66vw)] font-display text-[clamp(15px,2svh,25px)] font-light leading-[1.5] text-graphite sm:max-w-[min(30rem,82%)] 2xl:max-w-[40rem]"
+            className="mt-[clamp(12px,2.2svh,24px)] w-[52%] max-w-[32ch] text-balance font-display text-[clamp(14px,calc(var(--dial)*0.026),25px)] font-light leading-snug text-graphite"
           >
-            The student-led finance society of the IIT Madras BS Degree, learning markets, investing and economics
-            together.
+            The student-led finance society of the IIT Madras BS Degree.
           </p>
+          <Link data-hero-fade to="/events" className="group mt-[clamp(8px,2.5svh,28px)] inline-flex min-h-11 items-center gap-2 text-sm font-medium text-green">
+            <span className="link-under">Explore Events</span>
+            <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+          </Link>
         </div>
       </div>
+      <Link to="/#philosophy" aria-label="Scroll to About Amartya"
+        className="absolute bottom-1 left-1/2 z-10 grid size-11 -translate-x-1/2 place-items-center text-green">
+        <svg aria-hidden="true" width="18" height="26" viewBox="0 0 18 26" fill="none" className="float-y">
+          <path d="M9 2v21m-6-6 6 6 6-6" stroke="currentColor" strokeWidth="1.3" />
+        </svg>
+      </Link>
     </section>
   );
 }

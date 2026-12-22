@@ -89,11 +89,14 @@ export function smoothScrollTo(target: string | number, offset = -76) {
     lenis.scrollTo(target, { offset, duration: 1.35 });
     return;
   }
-  if (typeof target === 'number') {
-    window.scrollTo({ top: target, behavior: 'smooth' });
-    return;
-  }
-  document.querySelector(target)?.scrollIntoView({ behavior: 'smooth' });
+  const top = typeof target === 'number'
+    ? target
+    : document.getElementById(target.slice(1))?.getBoundingClientRect().top;
+  if (top === undefined) return;
+  window.scrollTo({
+    top: typeof target === 'number' ? top : top + window.scrollY + offset,
+    behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+  });
 }
 
 const STAGGER_STEP = 0.085;

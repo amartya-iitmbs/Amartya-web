@@ -15,7 +15,7 @@
   --color-ink-2: #1a1e1c;
   --color-ink-3: #2a302d;
   --color-graphite: #4a524e;
-  --color-mute: #6f7772;
+  --color-mute: #5e6862;
   --color-mute-2: #9aa29d;
   --color-line: #dfe2dd;
   --color-line-dark: #2a302d;
@@ -37,7 +37,7 @@
   --color-brand: #0a0c0b;
   --color-accent: #1c634d;
   --color-default: #0a0c0b;
-  --color-muted: #6f7772;
+  --color-muted: #5e6862;
   --color-focus: #1c634d;
   --color-danger-600: #c2410c;
 
@@ -88,7 +88,8 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
 
-:focus-visible { outline: 2px solid #1c634d; outline-offset: 3px; }
+html { scroll-padding-top: 76px; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 ::selection { background: #1c634d; color: #ffffff; }
 
 /* ─── Typography primitives ───────────────────────────────────────── */
@@ -199,7 +200,7 @@ html.lenis, html.lenis body { height: auto; }
 .link-sweep:hover::after, .link-sweep:focus-visible::after { transform: scaleX(1); transform-origin: left; }
 
 /* Underlined CTA whose underline retracts then redraws on hover */
-.link-under { position: relative; display: inline-block; padding-bottom: 3px; }
+.link-under { position: relative; display: inline-flex; padding-bottom: 3px; }
 .link-under::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
   background: currentColor; transform-origin: right;
@@ -239,6 +240,7 @@ html.lenis, html.lenis body { height: auto; }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }

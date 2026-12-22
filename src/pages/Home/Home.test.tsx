@@ -30,10 +30,13 @@ describe('HomePage', () => {
     expect(ids).toEqual([
       'top',
       'philosophy',
+      'impact',
       'domains',
       'events',
       'resources-teaser',
+      'newsletter',
       'community',
+      'collaborations',
       'join',
     ]);
   });

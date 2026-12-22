@@ -1,3 +1,7 @@
+import { ImpactSection } from '@/components/sections/ImpactSection';
+import { CollaborationsSection } from '@/components/sections/CollaborationsSection';
+import { NewsletterSection } from '@/components/sections/NewsletterSection';
+import { newsletter } from '@/config/newsletter';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { PhilosophySection } from '@/components/sections/PhilosophySection';
 import { DomainsSection } from '@/components/sections/DomainsSection';
@@ -13,7 +17,7 @@ export default function HomePage() {
   return (
     <>
       <SEO
-        title={`${siteConfig.name} — Where Wealth Becomes Wisdom`}
+        title={`${siteConfig.name} | ${siteConfig.tagline}`}
         description={siteConfig.about.body}
         canonicalPath="/"
         jsonLd={{
@@ -22,17 +26,21 @@ export default function HomePage() {
           name: siteConfig.name,
           url: siteConfig.url,
           email: siteConfig.contacts.email,
-          sameAs: [siteConfig.contacts.instagramUrl],
+          logo: siteConfig.url + '/favicon.svg',
+          sameAs: [siteConfig.contacts.instagramUrl, newsletter.publication, newsletter.profile],
         }}
       />
       {/* Subtle cursor brush — home page only, cleared inside circles */}
       <BrushReveal variant="light" mode="fixed" className="-z-[1]" />
       <HeroSection />
       <PhilosophySection />
+      <ImpactSection />
       <DomainsSection />
       <EventsSection />
       <ResourcesSection />
+      <NewsletterSection />
       <CommunitySection />
+      <CollaborationsSection />
       <JoinSection />
     </>
   );
