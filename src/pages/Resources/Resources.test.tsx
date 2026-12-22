@@ -5,7 +5,8 @@ import { pickFeatured } from '@/components/resources/meta';
 import { ResourcesSection } from '@/components/sections/ResourcesSection';
 import { featuredResources } from '@/content/featuredResources';
 import { learningPaths } from '@/content/learningPaths';
-import { adminResourceRows, mergeResources, resourceFromRow, resourceSnapshot } from '@/lib/content';
+import { adminResourceRows } from '@/pages/Admin/contentRows';
+import { mergeResources, resourceFromRow, resourceSnapshot } from '@/lib/content';
 import ResourcesPage from './index';
 import { resourcesData } from '@/content/resources';
 
@@ -48,7 +49,7 @@ describe('Home resource picks', () => {
     ]);
   });
 
-  const library = adminResourceRows([], resourcesData);
+  const library = adminResourceRows([]);
   const featured = library.filter((row) => row.featured);
 
   it('matches the full library when live rows promote, edit, or demote resources', () => {
@@ -69,7 +70,7 @@ describe('Home resource picks', () => {
     const picks = pickFeatured(mergeResources(snapshot.rows, snapshot.fallback ?? featuredResources));
     expect(picks).toEqual([featuredResources[1], featuredResources[2], resourcesData[0]]);
     expect(mergeResources([hidden], resourcesData).some(item => item.id === hidden.id)).toBe(false);
-    const admin = adminResourceRows([hidden], resourcesData);
+    const admin = adminResourceRows([hidden]);
     expect(admin).toHaveLength(resourcesData.length);
     expect(admin[0]).toMatchObject({ id: hidden.id, hidden: true, bundled: true });
   });

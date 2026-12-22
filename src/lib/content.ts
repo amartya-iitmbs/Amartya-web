@@ -105,32 +105,6 @@ export function eventFromRow(r: EventRow): AmartyaEvent {
   };
 }
 
-/** The database shape of an event written in src/content/events.ts. */
-function rowFromEvent(e: AmartyaEvent): EventRow {
-  return {
-    slug: e.slug,
-    title: e.title,
-    kind: e.kind,
-    summary: e.summary,
-    start_date: e.startDate ?? null,
-    end_date: e.endDate ?? null,
-    start_time: e.startTime ?? null,
-    end_time: e.endTime ?? null,
-    mode: e.mode ?? null,
-    venue: e.venue ?? null,
-    speakers: e.speakers ?? [],
-    highlights: e.highlights ?? null,
-    banner_src: e.banner?.src ?? null,
-    banner_alt: e.banner?.alt ?? null,
-    banner_width: e.banner?.width ?? null,
-    banner_height: e.banner?.height ?? null,
-    links: e.links,
-    registration_url: e.registrationUrl ?? null,
-    featured: Boolean(e.featured),
-    hidden: false,
-  };
-}
-
 export function resourceFromRow(r: ResourceRow): Resource {
   return {
     id: r.id,
@@ -144,24 +118,6 @@ export function resourceFromRow(r: ResourceRow): Resource {
     free: true,
     image: r.image_src ? { src: r.image_src, alt: r.image_alt ?? `${r.title} cover` } : undefined,
     featured: r.featured,
-  };
-}
-
-function rowFromResource(r: Resource, index: number): ResourceRow {
-  return {
-    id: r.id,
-    title: r.title,
-    provider: r.provider,
-    kind: r.kind,
-    level: r.level,
-    url: r.url,
-    description: r.description,
-    topics: r.topics,
-    image_src: r.image?.src ?? null,
-    image_alt: r.image?.alt ?? null,
-    featured: Boolean(r.featured),
-    sort_order: index,
-    hidden: false,
   };
 }
 
@@ -195,7 +151,7 @@ export function statsFromRows(rows: SettingRow[]): StatItem[] {
 
 /* ─── Tiny cached stores ───────────────────────────────────────────── */
 
-async function select<T>(table: string, query: string): Promise<T[]> {
+export async function select<T>(table: string, query: string): Promise<T[]> {
   const res = await fetch(`${URL_BASE}/rest/v1/${table}?${query}`, {
     headers: { apikey: PUBLIC_KEY as string, Accept: 'application/json' },
   });
@@ -236,7 +192,7 @@ function createStore<T>(initial: T, load: () => Promise<T>) {
 export const bundledEvents = [...eventsData, ...recordedEvents];
 
 /** The first bootcamp row was seeded with the wrong year and never edited. */
-const isOldSeed = (r: EventRow) => r.slug === 'winter-finance-bootcamp-2026' && Boolean(r.start_date?.startsWith('2025-'));
+export const isOldSeed = (r: EventRow) => r.slug === 'winter-finance-bootcamp-2026' && Boolean(r.start_date?.startsWith('2025-'));
 
 export function mergeEvents(rows: EventRow[]) {
   const merged = new Map(bundledEvents.map((event) => [event.slug, event]));
@@ -334,51 +290,6 @@ function useSettings() {
 
 /** True when the public site can read from Supabase. */
 export const contentIsLive = LIVE;
-
-/* ─── Admin console ────────────────────────────────────────────────── */
-
-const newestFirst = (a: EventRow, b: EventRow) => (b.start_date ?? '').localeCompare(a.start_date ?? '');
-
-/**
- * Every event the website shows, whether it is stored in the database yet or
- * only written in the code. Saving one that has no `id` adds it to the database.
- */
-export function adminEventRows(rows: EventRow[]): EventRow[] {
-  const stored = new Map(rows.map((row) => [row.slug, row]));
-  const site = bundledEvents.map((event) => {
-    const row = stored.get(event.slug);
-    stored.delete(event.slug);
-    const local = { ...rowFromEvent(event), bundled: true };
-    if (!row) return local;
-    return isOldSeed(row) ? { ...local, id: row.id } : { ...local, ...row };
-  });
-  return [...site, ...stored.values()].sort(newestFirst);
-}
-
-export function adminResourceRows(rows: ResourceRow[], bundled: Resource[]): ResourceRow[] {
-  const local = new Map(bundled.map((item, i) => [item.id, rowFromResource(item, i)]));
-  const ids = new Set(rows.map((row) => row.id));
-  return [
-    ...rows.map((row) => ({ ...row, bundled: local.has(row.id) })),
-    ...[...local.values()].filter((row) => !ids.has(row.id)).map((row) => ({ ...row, bundled: true })),
-  ];
-}
-
-export async function loadRows(table: 'events'): Promise<EventRow[]>;
-export async function loadRows(table: 'resources'): Promise<ResourceRow[]>;
-export async function loadRows(table: 'site_settings'): Promise<SettingRow[]>;
-export async function loadRows(table: 'events' | 'resources' | 'site_settings') {
-  if (!URL_BASE || !PUBLIC_KEY) throw new Error('Supabase is not configured (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY).');
-  if (table === 'events') return adminEventRows(await select<EventRow>('events', 'select=*&order=start_date.desc'));
-  if (table === 'resources') {
-    const [rows, { resourcesData }] = await Promise.all([
-      select<ResourceRow>('resources', 'select=*&order=sort_order.asc,title.asc'),
-      import('@/content/resources'),
-    ]);
-    return adminResourceRows(rows, resourcesData);
-  }
-  return select<SettingRow>('site_settings', 'select=*&order=key.asc');
-}
 
 /** False until supabase/migrations/0005_sync_content.sql has been run. */
 export async function databaseIsCurrent(): Promise<boolean> {

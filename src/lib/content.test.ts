@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { adminEventRows, bundledEvents, contactsFromRows, mergeEvents, statsFromRows, type EventRow } from './content';
+import { adminEventRows } from '@/pages/Admin/contentRows';
+import { bundledEvents, contactsFromRows, mergeEvents, statsFromRows, type EventRow } from './content';
 
 const oldSeed: EventRow = {
   slug: 'winter-finance-bootcamp-2026', title: 'Winter Finance Bootcamp', kind: 'bootcamp',
