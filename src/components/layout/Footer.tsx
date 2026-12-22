@@ -56,6 +56,7 @@ export function Footer() {
               ))}
               <li><Link to="/#philosophy" className={linkCls}>About</Link></li>
               <li><Link to="/#domains" className={linkCls}>Domains</Link></li>
+              <li><Link to="/#socials" className={linkCls}>Socials</Link></li>
               <li><ExternalLink href={siteConfig.membershipUrl}>Join the society</ExternalLink></li>
             </Column>
 

@@ -36,6 +36,7 @@ describe('HomePage', () => {
       'resources-teaser',
       'newsletter',
       'community',
+      'socials',
       'collaborations',
       'join',
     ]);
@@ -47,6 +48,14 @@ describe('HomePage', () => {
     expect(screen.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/company/amartya-iitm-bs/');
     expect(screen.getByRole('link', { name: 'Read articles' })).toHaveAttribute('href', '/articles');
     expect(document.querySelector('#newsletter article')).toBeNull();
+  });
+
+  it('features the bootcamp artwork and keeps the latest session accessible', () => {
+    render(<BrowserRouter><HomePage /></BrowserRouter>);
+    const events = document.querySelector('#events')!;
+    expect(events.querySelector('img')).toHaveAttribute('src', '/assets/images/wfb_hero-section.png');
+    expect(events.querySelector('h3 a')).toHaveAttribute('href', '/events/winter-finance-bootcamp-2026');
+    expect(events.querySelector('a[href="/events/introduction-to-algorithmic-trading-2026"]')).toBeVisible();
   });
 
   it('uses only the official registration flow and keeps direct community links private', () => {

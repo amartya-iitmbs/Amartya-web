@@ -9,6 +9,7 @@ import { DomainsSection } from '@/components/sections/DomainsSection';
 import { EventsSection } from '@/components/sections/EventsSection';
 import { ResourcesSection } from '@/components/sections/ResourcesSection';
 import { CommunitySection } from '@/components/sections/CommunitySection';
+import { SocialSection } from '@/components/sections/SocialSection';
 import { JoinSection } from '@/components/join/JoinSection';
 import { BrushReveal } from '@/components/fx/BrushReveal';
 import { SEO } from '@/lib/seo';
@@ -43,6 +44,7 @@ export default function HomePage() {
       {isRouteLive('resources') && <ResourcesSection />}
       <NewsletterSection />
       <CommunitySection />
+      <SocialSection />
       <CollaborationsSection />
       <JoinSection />
     </>

@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Disc, Marquee, MaskLines, TextCta } from '@/components/fx/primitives';
-import { highlights } from '@/content/community';
+import { Disc, Marquee, MaskLines } from '@/components/fx/primitives';
 import { createScrollScope } from '@/lib/animations';
 import { CITY, INDIA_DOTS } from '@/content/indiaMap';
-import { useContacts } from '@/lib/content';
 
 /* ─────────────────────────────────────────────────────────────────────
    (07) Community — the people behind the ledger. Light, editorial, human.
@@ -100,7 +98,6 @@ function CoinMark() {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function CommunitySection() {
-  const contacts = useContacts();
   const rootRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -139,7 +136,7 @@ export function CommunitySection() {
       ref={rootRef}
       id="community"
       aria-labelledby="community-title"
-      className="relative px-[var(--gutter)] py-[clamp(56px,7vw,104px)]"
+      className="relative px-[var(--gutter)] pt-[clamp(56px,7vw,104px)]"
     >
       {/* ── Intro + map ── */}
       <div className="grid gap-16 lg:grid-cols-12 lg:gap-8">
@@ -222,33 +219,6 @@ export function CommunitySection() {
             ))}
           </Marquee>
         </div>
-      </div>
-
-      <div className="mt-14 grid items-start gap-9 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <h3 className="t-display text-[clamp(34px,4vw,68px)]">
-            From our <em className="text-green">community</em>
-          </h3>
-          <nav aria-label="Social media" className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-2 text-green">
-            <TextCta to={contacts.instagramUrl} className="min-h-11">Instagram</TextCta>
-            <TextCta to={contacts.linkedinUrl} className="min-h-11">LinkedIn</TextCta>
-          </nav>
-        </div>
-        <ul className="lg:col-span-7">
-          {highlights.map((item) => (
-            <li key={item.url} className="border-t border-line last:border-b">
-              <a href={item.url} target="_blank" rel="noopener noreferrer"
-                className="group flex items-center justify-between gap-6 py-5 hover:text-green">
-                <span>
-                  <span className="t-label mb-2 block text-mute">{item.kind}</span>
-                  <span className="font-display text-[clamp(20px,2vw,32px)] font-light leading-tight">{item.title}</span>
-                  <span className="sr-only"> on Instagram (opens in a new tab)</span>
-                </span>
-                <span aria-hidden="true" className="text-xl text-green transition-transform group-hover:translate-x-1">↗</span>
-              </a>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

@@ -13,6 +13,7 @@ const SECTION_LINKS = [
   { id: 'philosophy', label: 'About' },
   { id: 'domains', label: 'Domains' },
   { id: 'community', label: 'Community' },
+  { id: 'socials', label: 'Socials' },
   { id: 'collaborations', label: 'Collaborations' },
 ]
 
@@ -103,6 +104,7 @@ export function Header() {
       path, label, active: location.pathname.startsWith(path) || section === path.slice(1) || section === path.slice(1) + '-teaser'
         || (path === '/articles' && section === 'newsletter'),
     })),
+    { path: '/#socials', label: 'Socials', active: section === 'socials' },
   ];
 
   return (
