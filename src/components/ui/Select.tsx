@@ -49,7 +49,7 @@ const TONES = {
     ruleError: 'border-danger',
     chevron: 'text-mute',
     panel:
-      'border-line bg-white text-ink shadow-[0_18px_40px_-18px_rgba(10,12,11,0.28),0_2px_6px_-2px_rgba(10,12,11,0.06)]',
+      'border-line bg-paper text-ink shadow-[0_18px_40px_-18px_rgba(10,12,11,0.28),0_2px_6px_-2px_rgba(10,12,11,0.06)]',
     active: 'bg-mint text-ink',
     idle: 'text-graphite',
     meta: 'text-mute-2',

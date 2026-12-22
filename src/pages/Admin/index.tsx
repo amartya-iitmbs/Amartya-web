@@ -74,7 +74,7 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="tex-grain min-h-screen bg-white text-ink">
+    <div className="tex-grain min-h-screen bg-paper text-ink">
       <SEO
         title="Super Admin | Amartya Finance Society"
         description="Restricted super-admin workspace."

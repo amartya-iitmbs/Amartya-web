@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
+import { toggleTheme, useDarkMode } from '@/lib/theme';
 import { Link, useLocation } from 'react-router';
 import { getNavRoutes } from '@/config/routes';
 import { newsletter } from '@/config/newsletter';
@@ -29,6 +31,7 @@ function MenuGlyph({ open }: { open: boolean }) {
 
 export function Header() {
   const contacts = useContacts();
+  const dark = useDarkMode();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -106,7 +109,7 @@ export function Header() {
     <>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
       >
         Skip to content
       </a>
@@ -118,7 +121,7 @@ export function Header() {
         }`}
       >
         <div
-          className={`pointer-events-auto relative mx-auto grid grid-cols-[1fr_auto_1fr] items-center lg:grid-cols-[auto_1fr_auto] transition-[max-width,margin,padding,border-radius,background-color,box-shadow] duration-500 ease-[var(--ease-editorial)] motion-reduce:transition-none ${
+          className={`pointer-events-auto relative mx-auto grid grid-cols-[auto_1fr_auto] items-center min-[390px]:grid-cols-[1fr_auto_1fr] lg:grid-cols-[auto_1fr_auto] transition-[max-width,margin,padding,border-radius,background-color,box-shadow] duration-500 ease-[var(--ease-editorial)] motion-reduce:transition-none ${
             island
               ? 'mt-2.5 max-w-[min(1080px,calc(100%-20px))] overflow-hidden rounded-full border border-white/12 bg-[rgba(15,61,47,0.94)] py-1 pl-4 pr-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_40px_-22px_rgba(15,61,47,0.7)] backdrop-blur-md backdrop-saturate-150  sm:mt-3 sm:pl-5 sm:pr-2'
               : 'max-w-full px-[var(--gutter)] pt-4'
@@ -159,19 +162,31 @@ export function Header() {
             ))}
           </nav>
 
-          <Link
-            to="/#join"
-            onClick={() => setOpen(false)}
-            aria-current={section === 'join' ? 'location' : undefined}
-            className={`inline-flex min-h-10 items-center justify-self-end rounded-full border px-4 text-sm font-medium transition-colors duration-300 ${island
-              ? 'border-white/60 hover:bg-white hover:text-green-deep aria-[current]:bg-white aria-[current]:text-green-deep'
-              : 'border-green text-green hover:bg-green hover:text-white'}`}
-          >
-            <span className="roll">
-              <span>Join<span className="hidden lg:inline"> the Society</span></span>
-              <span aria-hidden="true">Join<span className="hidden lg:inline"> the Society</span></span>
-            </span>
-          </Link>
+          <div className="flex items-center justify-self-end gap-0.5 sm:gap-2">
+            <button
+              type="button"
+              aria-label="Dark mode"
+              aria-pressed={dark}
+              title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={toggleTheme}
+              className={`grid size-11 cursor-pointer place-items-center rounded-full transition-colors ${island ? 'hover:bg-white/15' : 'hover:bg-paper-3'}`}
+            >
+              {dark ? <Sun aria-hidden="true" size={19} strokeWidth={1.7} /> : <Moon aria-hidden="true" size={18} strokeWidth={1.7} />}
+            </button>
+            <Link
+              to="/#join"
+              onClick={() => setOpen(false)}
+              aria-current={section === 'join' ? 'location' : undefined}
+              className={`inline-flex min-h-10 items-center rounded-full border px-3 min-[390px]:px-4 text-sm font-medium transition-colors duration-300 ${island
+                ? 'border-white/60 hover:bg-white hover:text-green-deep aria-[current]:bg-white aria-[current]:text-green-deep'
+                : 'border-green text-green hover:bg-green hover:text-paper'}`}
+            >
+              <span className="roll">
+                <span>Join<span className="hidden lg:inline"> the Society</span></span>
+                <span aria-hidden="true">Join<span className="hidden lg:inline"> the Society</span></span>
+              </span>
+            </Link>
+          </div>
 
           {/* reading progress */}
           <span
@@ -192,7 +207,7 @@ export function Header() {
         aria-label="Site menu"
         aria-hidden={!open}
         inert={!open}
-        className="fixed inset-0 z-[58] overflow-y-auto bg-white text-ink transition-[clip-path] duration-[900ms] ease-[var(--ease-in-out-expo)]"
+        className="fixed inset-0 z-[58] overflow-y-auto bg-paper text-ink transition-[clip-path] duration-[900ms] ease-[var(--ease-in-out-expo)]"
         style={{ clipPath: open ? 'inset(0 0 0 0)' : 'inset(0 0 100% 0)' }}
       >
         <div className="mx-auto grid min-h-full max-w-[1200px] gap-8 px-[var(--gutter)] pb-8 pt-20 md:grid-cols-[1.3fr_1fr] md:items-center md:gap-12 md:pb-10 md:pt-24">
@@ -277,7 +292,7 @@ export function Header() {
             <Link
               to="/#join"
               onClick={() => setOpen(false)}
-              className="inline-flex w-fit items-center rounded-full bg-ink px-6 py-3 text-[13px] font-medium text-white transition-colors duration-500 hover:bg-green cursor-pointer"
+              className="inline-flex w-fit items-center rounded-full bg-ink px-6 py-3 text-[13px] font-medium text-paper transition-colors duration-500 hover:bg-green cursor-pointer"
             >
               <span className="roll">
                 <span>Become a member</span>

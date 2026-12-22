@@ -46,7 +46,7 @@ export function RootLayout() {
   }, [location]);
 
   return (
-    <div className="tex-grain relative flex min-h-screen flex-col bg-white text-ink">
+    <div className="tex-grain relative flex min-h-screen flex-col bg-paper text-ink">
       <Header />
       <main id="main-content" tabIndex={-1} className="relative z-[1] flex-1 focus:outline-none">
         <Outlet />

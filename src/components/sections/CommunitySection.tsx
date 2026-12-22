@@ -187,7 +187,7 @@ export function CommunitySection() {
 
         <div className="relative flex items-center justify-center lg:col-span-5" data-community-map>
           <div className="relative w-[min(84vw,500px)]" data-reveal="scale" data-brush-exclude="circle">
-            <Disc tone="light" className="w-full bg-white">
+            <Disc tone="light" className="w-full bg-paper">
               <div className="absolute inset-[9%]">
                 <CommunityMap />
               </div>

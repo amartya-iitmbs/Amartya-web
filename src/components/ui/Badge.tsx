@@ -18,8 +18,8 @@ export function StatusBadge({ status, className = '' }: StatusBadgeProps) {
       label: 'Upcoming',
     },
     live: {
-      style: 'border-green bg-green text-white',
-      dot: 'bg-white animate-pulse',
+      style: 'border-green bg-green text-paper',
+      dot: 'bg-paper animate-pulse',
       label: 'Live now',
     },
     past: {
@@ -67,7 +67,7 @@ export function Badge({
   const variants = {
     subtle: 'border-line bg-transparent text-graphite',
     accent: 'border-green/30 bg-mint text-green',
-    brand: 'border-ink bg-ink text-white',
+    brand: 'border-ink bg-ink text-paper',
   };
 
   return (

@@ -481,12 +481,12 @@ export function DomainsSection() {
                   viewBox={`0 0 ${g.R * 2} ${g.R * 2}`}
                   fill="none"
                 >
-                  <circle cx={g.R} cy={g.R} r={g.R - 0.5} stroke="rgba(10,12,11,.12)" strokeWidth={1} />
+                  <circle cx={g.R} cy={g.R} r={g.R - 0.5} stroke="var(--color-ink)" strokeOpacity=".12" strokeWidth={1} />
                   <circle
                     cx={g.R}
                     cy={g.R}
                     r={Math.round(g.R - g.coin * 0.3)}
-                    stroke="rgba(10,12,11,.12)"
+                    stroke="var(--color-ink)" strokeOpacity=".12"
                     strokeWidth={1}
                     strokeDasharray="2 7"
                   />
@@ -514,7 +514,7 @@ export function DomainsSection() {
                         className={`pointer-events-auto absolute text-ink ${i === active ? '' : 'cursor-pointer'}`}
                         style={{ width: g.coin, height: g.coin, left: -g.coin / 2, top: -g.coin / 2 }}
                       >
-                        <Disc className="h-full w-full bg-white">
+                        <Disc className="h-full w-full bg-paper">
                           <CoinFace domain={d} index={i} iconSize={g.icon} active={i === active} />
                         </Disc>
                       </div>

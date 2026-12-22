@@ -19,7 +19,7 @@ function PosterFallback({ item }: { item: Resource }) {
       aria-hidden="true"
       className="flex h-full w-full flex-col items-center justify-center gap-3 transition-transform duration-700 ease-[var(--ease-editorial)] group-hover:scale-[1.03]"
     >
-      <span className="flex h-16 w-16 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors duration-500 group-hover:border-green/40 group-hover:text-green sm:h-20 sm:w-20">
+      <span className="flex h-16 w-16 items-center justify-center rounded-full border border-line bg-paper text-ink transition-colors duration-500 group-hover:border-green/40 group-hover:text-green sm:h-20 sm:w-20">
         <Icon className="h-7 w-7 sm:h-9 sm:w-9" strokeWidth={1.1} />
       </span>
       <span className="max-w-[80%] truncate text-[13px] text-mute">{item.provider}</span>

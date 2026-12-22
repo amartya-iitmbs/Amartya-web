@@ -58,22 +58,41 @@
 }
 
 :root {
+  color-scheme: light;
   --header-h: 64px;
   --gutter: clamp(16px, 3.2vw, 44px);
+}
+
+/* Keep the dial, paper grain and engraved emblems in the same palette. */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #0c1412;
+  --color-paper-2: #121e1b;
+  --color-paper-3: #1a2b25;
+  --color-ink: #f2f5ee;
+  --color-graphite: #bbc9c1;
+  --color-mute: #9faea6;
+  --color-mute-2: #96aa9e;
+  --color-line: #33473e;
+  --color-green: #8ed8af;
+  --color-green-bright: #72bd91;
+  --color-mint: #233f35;
+  --color-mint-2: #19312a;
+  --color-danger: #ff977b;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  background: #ffffff;
-  color: #0a0c0b;
+  background: var(--color-paper);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   overflow-x: clip;
 }
 
 body {
-  background: #ffffff;
-  color: #0a0c0b;
+  background: var(--color-paper);
+  color: var(--color-ink);
   overflow-x: clip;
   min-width: 320px;
   font-size: 1rem;
@@ -131,12 +150,12 @@ html { scroll-padding-top: 76px; }
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.tex-grain-dark::after { mix-blend-mode: screen; opacity: 0.06; }
+html[data-theme='dark'] .tex-grain::after, .tex-grain-dark::after { mix-blend-mode: screen; opacity: 0.06; }
 
 /* Ledger ruling: fine horizontal lines like an account book */
 .tex-ledger {
   background-image: repeating-linear-gradient(
-    to bottom, transparent 0 31px, rgba(10, 12, 11, 0.055) 31px 32px
+    to bottom, transparent 0 31px, color-mix(in srgb, var(--color-ink) 6%, transparent) 31px 32px
   );
 }
 .tex-ledger-dark {
@@ -148,17 +167,17 @@ html { scroll-padding-top: 76px; }
 /* Engraved concentric rings (coin / disc frame) */
 .tex-rings {
   background-image: repeating-radial-gradient(
-    circle at 50% 50%, transparent 0 46px, rgba(10, 12, 11, 0.06) 47px 48px
+    circle at 50% 50%, transparent 0 46px, color-mix(in srgb, var(--color-ink) 6%, transparent) 47px 48px
   );
 }
 
 /* Hairline disc frame used for Davincii-style circular compositions */
 .disc {
   border-radius: 9999px;
-  border: 1px solid rgba(10, 12, 11, 0.14);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
   box-shadow:
-    inset 0 0 0 10px rgba(255, 255, 255, 1),
-    inset 0 0 0 11px rgba(10, 12, 11, 0.08);
+    inset 0 0 0 10px var(--color-paper),
+    inset 0 0 0 11px color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 .disc-dark {
   border-radius: 9999px;
@@ -258,6 +277,13 @@ html { scroll-padding-top: 76px; }
     position: absolute;
     inset: -10px -6px;
   }
+}
+
+[data-hero-disc] {
+  background: radial-gradient(circle at 50% 30%, var(--color-paper) 46%, var(--color-paper-2) 74%, var(--color-paper-3) 100%);
+  box-shadow: inset 0 0 0 10px color-mix(in srgb, var(--color-paper) 75%, transparent),
+    inset 0 0 0 11px color-mix(in srgb, var(--color-ink) 8%, transparent),
+    inset 0 -30px 60px -40px rgba(15,61,47,.18), 0 40px 120px -60px rgba(10,12,11,.25);
 }
 
 /* Hero dial: the guilloché band turns almost imperceptibly */

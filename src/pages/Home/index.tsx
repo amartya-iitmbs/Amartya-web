@@ -1,3 +1,4 @@
+import { useDarkMode } from '@/lib/theme';
 import { ImpactSection } from '@/components/sections/ImpactSection';
 import { CollaborationsSection } from '@/components/sections/CollaborationsSection';
 import { NewsletterSection } from '@/components/sections/NewsletterSection';
@@ -15,6 +16,7 @@ import { isRouteLive } from '@/config/routes';
 import { siteConfig } from '@/config/site';
 
 export default function HomePage() {
+  const dark = useDarkMode();
   return (
     <>
       <SEO
@@ -32,7 +34,7 @@ export default function HomePage() {
         }}
       />
       {/* Subtle cursor brush — home page only, cleared inside circles */}
-      <BrushReveal variant="light" mode="fixed" className="-z-[1]" />
+      <BrushReveal variant={dark ? 'dark' : 'light'} mode="fixed" className="-z-[1]" />
       <HeroSection />
       <PhilosophySection />
       <ImpactSection />

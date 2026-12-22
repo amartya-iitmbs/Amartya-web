@@ -15,8 +15,8 @@ import { onIntroDone } from '@/lib/intro';
    Geometry is in a 1000 × 1000 box centred on 0,0.
    ───────────────────────────────────────────────────────────────────── */
 
-const GREEN = '#1c634d';
-const INK = '#0a0c0b';
+const GREEN = 'var(--color-green)';
+const INK = 'var(--color-ink)';
 const CURRENCIES = ['₹', '$', '€', '£', '¥', '₿', '₩', '₽', '₺', '₦', '₱', '฿'];
 const STEP = 360 / CURRENCIES.length;
 const R_SYMBOL = 412;
@@ -257,12 +257,6 @@ export function HeroSection() {
           data-hero-disc
           data-brush-exclude="circle"
           className="relative aspect-square w-[var(--dial)] shrink-0 rounded-full border border-ink/15"
-          style={{
-            background:
-              'radial-gradient(circle at 50% 30%, #ffffff 0%, #ffffff 46%, rgba(246,247,244,0.92) 74%, rgba(234,238,233,1) 100%)',
-            boxShadow:
-              'inset 0 0 0 10px rgba(255,255,255,0.75), inset 0 0 0 11px rgba(10,12,11,0.08), inset 0 -30px 60px -40px rgba(15,61,47,0.18), 0 40px 120px -60px rgba(10,12,11,0.25)',
-          }}
         >
           <Dial />
         </div>

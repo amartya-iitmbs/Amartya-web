@@ -17,7 +17,7 @@ export function Chip({ active = false, onClick, children, count }: ChipProps) {
       aria-pressed={active}
       className={`inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 text-[13px] font-medium tracking-[-0.005em] transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green ${
         active
-          ? 'border-ink bg-ink text-white'
+          ? 'border-ink bg-ink text-paper'
           : 'border-line bg-transparent text-graphite hover:border-green hover:text-green'
       }`}
     >
@@ -25,7 +25,7 @@ export function Chip({ active = false, onClick, children, count }: ChipProps) {
       {typeof count === 'number' && (
         <span
           className={`font-mono text-[11px] tabular-nums ${
-            active ? 'text-white/70' : 'text-mute'
+            active ? 'text-paper/70' : 'text-mute'
           }`}
         >
           {count}

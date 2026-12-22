@@ -118,7 +118,7 @@ export function EventImageFrame({
           <span
             ref={discRef}
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 hidden h-24 w-24 -translate-x-1/2 -translate-y-1/2 scale-0 items-center justify-center rounded-full bg-ink text-white transition-[left,top,scale] duration-[600ms,600ms,500ms] ease-[var(--ease-editorial)] group-hover/frame:scale-100 [@media(pointer:fine)]:flex"
+            className="pointer-events-none absolute left-1/2 top-1/2 hidden h-24 w-24 -translate-x-1/2 -translate-y-1/2 scale-0 items-center justify-center rounded-full bg-ink text-paper transition-[left,top,scale] duration-[600ms,600ms,500ms] ease-[var(--ease-editorial)] group-hover/frame:scale-100 [@media(pointer:fine)]:flex"
           >
             <span className="t-label">View →</span>
           </span>

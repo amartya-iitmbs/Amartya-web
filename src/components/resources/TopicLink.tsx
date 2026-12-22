@@ -118,7 +118,7 @@ export function TopicLink({ topic }: { topic: string }) {
           left: pos?.left ?? -9999,
           width: pos?.width ?? 340,
         }}
-        className={`z-[90] rounded-[4px] border border-line bg-white p-5 text-left shadow-[0_24px_60px_-28px_rgba(10,12,11,0.35)] ${
+        className={`z-[90] rounded-[4px] border border-line bg-paper p-5 text-left shadow-[0_24px_60px_-28px_rgba(10,12,11,0.35)] ${
           pos ? 'motion-safe:animate-[topic-card-in_180ms_ease-out]' : 'invisible'
         }`}
       >
