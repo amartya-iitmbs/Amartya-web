@@ -37,7 +37,7 @@ export const routes: readonly RouteConfig[] = [
   {
     path: '/articles',
     id: 'articles',
-    label: 'Articles',
+    label: 'Market Pulse',
     status: isArticlesActive ? 'live' : 'hidden',
     inNav: isArticlesActive,
   },

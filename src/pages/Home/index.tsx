@@ -28,7 +28,7 @@ export default function HomePage() {
           url: siteConfig.url,
           email: siteConfig.contacts.email,
           logo: siteConfig.url + '/favicon.svg',
-          sameAs: [siteConfig.contacts.instagramUrl, newsletter.publication, newsletter.profile],
+          sameAs: [siteConfig.contacts.instagramUrl, siteConfig.contacts.linkedinUrl, newsletter.publication, newsletter.profile],
         }}
       />
       {/* Subtle cursor brush — home page only, cleared inside circles */}

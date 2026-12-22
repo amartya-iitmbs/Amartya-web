@@ -264,6 +264,11 @@ export function Header() {
                 </a>
               </li>
               <li>
+                <a className="link-sweep text-graphite hover:text-ink" href={contacts.linkedinUrl} target="_blank" rel="noopener noreferrer">
+                  LinkedIn
+                </a>
+              </li>
+              <li>
                 <a className="link-sweep text-graphite hover:text-ink" href={newsletter.publication} target="_blank" rel="noopener noreferrer">
                   Substack
                 </a>

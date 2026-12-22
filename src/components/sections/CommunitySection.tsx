@@ -229,9 +229,10 @@ export function CommunitySection() {
           <h3 className="t-display text-[clamp(34px,4vw,68px)]">
             From our <em className="text-green">community</em>
           </h3>
-          <TextCta to={contacts.instagramUrl} className="mt-6 text-green">
-            Follow {contacts.instagramHandle}
-          </TextCta>
+          <nav aria-label="Social media" className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-2 text-green">
+            <TextCta to={contacts.instagramUrl} className="min-h-11">Instagram</TextCta>
+            <TextCta to={contacts.linkedinUrl} className="min-h-11">LinkedIn</TextCta>
+          </nav>
         </div>
         <ul className="lg:col-span-7">
           {highlights.map((item) => (

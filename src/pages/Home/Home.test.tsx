@@ -41,6 +41,14 @@ describe('HomePage', () => {
     ]);
   });
 
+  it('links both official social profiles and routes newsletter readers to the shared archive', () => {
+    render(<BrowserRouter><HomePage /></BrowserRouter>);
+    expect(screen.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/amartya_iitmbs/');
+    expect(screen.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/company/amartya-iitm-bs/');
+    expect(screen.getByRole('link', { name: 'Read articles' })).toHaveAttribute('href', '/articles');
+    expect(document.querySelector('#newsletter article')).toBeNull();
+  });
+
   it('uses only the official registration flow and keeps direct community links private', () => {
     render(
       <BrowserRouter>

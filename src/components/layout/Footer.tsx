@@ -69,6 +69,9 @@ export function Footer() {
                 <ExternalLink href={contacts.instagramUrl}>Instagram</ExternalLink>
               </li>
               <li>
+                <ExternalLink href={contacts.linkedinUrl}>LinkedIn</ExternalLink>
+              </li>
+              <li>
                 <ExternalLink href={newsletter.publication}>Substack</ExternalLink>
               </li>
             </Column>
