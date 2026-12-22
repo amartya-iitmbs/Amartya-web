@@ -40,6 +40,27 @@ export default defineConfig({
     __LAUNCH_ARTICLES__: JSON.stringify(isArticlesLive),
     __LAUNCH_RESOURCES__: JSON.stringify(isResourcesLive),
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Collapse the tiny icon and shared UI requests made by each route.
+        // Keep event-specific code separate from the resource library.
+        codeSplitting: {
+          groups: [
+            // The archive and its detail pages share one lazy route bundle.
+            // Following an event link from the archive needs no second fetch.
+            { name: 'Events', includeDependenciesRecursively: false, test: /src\/(pages\/Events\/|components\/sections\/EventActions)/ },
+            { name: 'filters', minShareCount: 2, includeDependenciesRecursively: false,
+              test: /src\/components\/ui\/(Select|SearchField)/ },
+            { name: 'event-cards', minShareCount: 2, includeDependenciesRecursively: false,
+              test: /src\/(components\/sections\/[Ee]vent|lib\/(dates|useCatalog))/ },
+            { name: 'shared-ui', minShareCount: 2, includeDependenciesRecursively: false,
+              test: /src\/(components\/(fx|ui\/Button)|lib\/seo)|lucide-react/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,

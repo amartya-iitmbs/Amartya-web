@@ -1,18 +1,4 @@
 import Lenis from 'lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-let pluginRegistered = false;
-function ensureScrollTrigger(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  if (!pluginRegistered) {
-    gsap.registerPlugin(ScrollTrigger);
-    pluginRegistered = true;
-  }
-  return true;
-}
 
 let lenisInstance: Lenis | null = null;
 
@@ -29,56 +15,21 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/**
- * Smooth scrolling (Lenis) synchronized with GSAP ScrollTrigger.
- * Gives the site weighted, cinematic scroll inertia across all Three Worlds.
- * Disabled cleanly under prefers-reduced-motion.
- */
+// Let Lenis use the browser's frame clock, shared with the canvas and DOM.
 export function initSmoothScroll(): () => void {
-  if (typeof window === 'undefined') return () => {};
+  if (prefersReducedMotion()) return () => {};
 
-  if (prefersReducedMotion()) {
-    return () => {};
-  }
-
-  const hasST = ensureScrollTrigger();
   lenisInstance?.destroy();
-
-  lenisInstance = new Lenis({
+  const lenis = new Lenis({
+    autoRaf: true,
     lerp: 0.075,
-    orientation: 'vertical',
-    gestureOrientation: 'vertical',
-    smoothWheel: true,
     wheelMultiplier: 0.9,
     touchMultiplier: 1.4,
-    syncTouch: false,
   });
-
-  const onLenisScroll = () => {
-    if (hasST) ScrollTrigger.update();
-  };
-  lenisInstance.on('scroll', onLenisScroll);
-
-  const updateTicker = (time: number) => {
-    lenisInstance?.raf(time * 1000);
-  };
-
-  gsap.ticker.add(updateTicker);
-  gsap.ticker.lagSmoothing(0);
-
-  let refreshTimer = 0;
-  if (hasST) {
-    refreshTimer = window.setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 160);
-  }
-
+  lenisInstance = lenis;
   return () => {
-    if (refreshTimer) window.clearTimeout(refreshTimer);
-    gsap.ticker.remove(updateTicker);
-    lenisInstance?.off('scroll', onLenisScroll);
-    lenisInstance?.destroy();
-    lenisInstance = null;
+    lenis.destroy();
+    if (lenisInstance === lenis) lenisInstance = null;
   };
 }
 
@@ -195,26 +146,3 @@ export function initScrollReveal(): () => void {
     observer.disconnect();
   };
 }
-
-/**
- * GSAP ScrollTrigger helper for parallax depth, masked headline lines,
- * and scrubbed world-progress listeners inside a React container ref.
- */
-export function createScrollScope(
-  root: HTMLElement,
-  setup: (ctx: { gsap: typeof gsap; ScrollTrigger: typeof ScrollTrigger }) => void
-): () => void {
-  if (!ensureScrollTrigger() || prefersReducedMotion()) {
-    return () => {};
-  }
-
-  const ctx = gsap.context(() => {
-    setup({ gsap, ScrollTrigger });
-  }, root);
-
-  return () => {
-    ctx.revert();
-  };
-}
-
-export { gsap, ScrollTrigger };

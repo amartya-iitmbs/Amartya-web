@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useEffect, useRef } from 'react';
-import { createScrollScope, gsap, prefersReducedMotion } from '@/lib/animations';
+import { prefersReducedMotion } from '@/lib/animations';
+import { cubicOut, quartOut, expoOut, expoInOut } from '@/lib/motion';
 import { onIntroDone } from '@/lib/intro';
 
 /* ─────────────────────────────────────────────────────────────────────
@@ -59,15 +60,12 @@ function Dial() {
       <g data-dial-ticks stroke={INK}>
         {Array.from({ length: 120 }, (_, i) => {
           const hour = i % 10 === 0;
-          const [x1, y1] = polar(i * 3, hour ? 448 : 460);
-          const [x2, y2] = polar(i * 3, 472);
           return (
             <line
               key={i}
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
+              transform={`rotate(${i * 3})`}
+              y1={hour ? -448 : -460}
+              y2={-472}
               strokeWidth={hour ? 1.6 : 0.8}
               strokeOpacity={hour ? 0.5 : 0.22}
               strokeLinecap="round"
@@ -123,15 +121,17 @@ function Dial() {
 
 /** Turn the bezel one currency at a time while the hero is on screen. */
 function startBezel(svg: SVGSVGElement) {
-  const ring = svg.querySelector('[data-dial-ring]');
+  const ring = svg.querySelector<SVGGElement>('[data-dial-ring]');
   const symbols = [...svg.querySelectorAll<SVGTextElement>('[data-dial-symbol]')];
-  if (!ring || !symbols.length) return () => {};
+  if (!ring || !symbols.length || typeof IntersectionObserver === 'undefined') return () => {};
 
   let k = 0;
   let timer = 0;
   let mark = 0;
   let running = false;
-  let tween: gsap.core.Tween | null = null;
+  let turn: Animation | undefined;
+  // The SVG viewBox spans -500 to 500. Its pivot is the user-space origin.
+  ring.style.transformOrigin = '0 0';
 
   const highlight = (active: number) =>
     symbols.forEach((el, i) => {
@@ -143,15 +143,13 @@ function startBezel(svg: SVGSVGElement) {
     k += 1;
     // turning clockwise brings the currency to the left of the index up to twelve
     const active = (((-k) % symbols.length) + symbols.length) % symbols.length;
-    tween = gsap.to(ring, {
-      rotation: k * STEP,
-      svgOrigin: '0 0',
-      duration: 1.25,
-      ease: 'expo.inOut',
-      onComplete: () => {
-        if (running) timer = window.setTimeout(tick, 1900);
-      },
-    });
+    const from = 'rotate(' + ((k - 1) * STEP) + 'deg)';
+    const to = 'rotate(' + (k * STEP) + 'deg)';
+    ring.style.transform = to;
+    turn = ring.animate([{ transform: from }, { transform: to }], { duration: 1250, easing: expoInOut });
+    turn.onfinish = () => {
+      if (running) timer = window.setTimeout(tick, 1900);
+    };
     mark = window.setTimeout(() => highlight(active), 650);
   };
 
@@ -164,7 +162,7 @@ function startBezel(svg: SVGSVGElement) {
     running = false;
     window.clearTimeout(timer);
     window.clearTimeout(mark);
-    tween?.progress(1);
+    turn?.cancel();
     highlight((((-k) % symbols.length) + symbols.length) % symbols.length);
   };
 
@@ -191,57 +189,64 @@ export function HeroSection() {
   useEffect(() => {
     const root = rootRef.current;
     const svg = root?.querySelector<SVGSVGElement>('[data-hero-disc] svg');
-    if (!root || !svg || prefersReducedMotion()) return;
+    if (!root || !svg || prefersReducedMotion() || !svg.animate) return;
 
-    const lines = root.querySelectorAll('[data-hero-line]');
-    const fades = root.querySelectorAll('[data-hero-fade]');
-    const disc = root.querySelector('[data-hero-disc]');
-    const ticks = svg.querySelectorAll('[data-dial-ticks] line');
-    const symbols = svg.querySelectorAll('[data-dial-symbol]');
-    const guilloche = svg.querySelector('[data-dial-guilloche]');
-    const index = svg.querySelector('[data-dial-index]');
-
-    gsap.set(lines, { yPercent: 125 });
-    gsap.set(fades, { opacity: 0 });
-    gsap.set(disc, { scale: 0.94, opacity: 0 });
-    gsap.set([ticks, symbols, guilloche, index], { opacity: 0 });
-
-    let tl: gsap.core.Timeline | null = null;
+    const animations: Animation[] = [];
     let stopBezel = () => {};
     const off = onIntroDone(() => {
-      tl = gsap
-        .timeline({ onComplete: () => (stopBezel = startBezel(svg)) })
-        .to(disc, { scale: 1, opacity: 1, duration: 1.4, ease: 'power3.out' }, 0)
-        .to(ticks, { opacity: 1, duration: 0.25, stagger: 0.007, ease: 'none' }, 0.2)
-        .to(symbols, { opacity: 1, duration: 0.6, stagger: 0.07, ease: 'power2.out' }, 0.45)
-        .to(guilloche, { opacity: 1, duration: 1.6, ease: 'power2.out' }, 0.6)
-        .to(index, { opacity: 1, duration: 0.4, ease: 'power2.out' }, 1.2)
-        .to(lines, { yPercent: 0, duration: 1.3, stagger: 0.1, ease: 'expo.out' }, 0.3)
-        .to(fades, { opacity: 1, duration: 1, stagger: 0.12, ease: 'power2.out' }, 0.7);
+      // Each element inherits its final style as the last keyframe. A single
+      // document timeline keeps the 120 staggered ticks aligned with the copy.
+      const enter = (selector: string, duration: number, delay: number, stagger = 0,
+        easing = cubicOut, from: Keyframe = { opacity: 0 }) => {
+        root.querySelectorAll(selector).forEach((el, i) => {
+          animations.push(el.animate([from, {}], { duration, delay: delay + i * stagger, easing, fill: 'backwards' }));
+        });
+      };
+      enter('[data-hero-disc]', 1400, 0, 0, quartOut, { opacity: 0, transform: 'scale(.94)' });
+      enter('[data-dial-ticks] line', 250, 200, 7, 'linear');
+      enter('[data-dial-symbol]', 600, 450, 70);
+      enter('[data-dial-index]', 400, 1200);
+      enter('[data-hero-line]', 1300, 300, 100, expoOut, { transform: 'translateY(125%)' });
+      enter('[data-hero-fade]', 1000, 700, 120);
+      enter('[data-dial-guilloche]', 1600, 600);
+      const last = animations.at(-1);
+      if (last) last.onfinish = () => { stopBezel = startBezel(svg); };
     });
     return () => {
       off();
-      tl?.kill();
+      animations.forEach(animation => {
+        animation.onfinish = null;
+        animation.cancel();
+      });
       stopBezel();
     };
   }, []);
 
-  // Scroll — the copy fades while the dial deepens a touch
+  // The hero starts at the top of the document. Match the original scroll
+  // range without measuring its layout or running a timer on each frame.
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
-    return createScrollScope(root, ({ gsap }) => {
-      gsap.to('[data-hero-parallax-title]', {
-        opacity: 0,
-        ease: 'none',
-        scrollTrigger: { trigger: root, start: 'top top', end: '60% top', scrub: true },
-      });
-      gsap.to('[data-hero-parallax-disc]', {
-        scale: 1.06,
-        ease: 'none',
-        scrollTrigger: { trigger: root, start: 'top top', end: 'bottom top', scrub: true },
-      });
-    });
+    if (!root || prefersReducedMotion()) return;
+    const title = root.querySelector<HTMLElement>('[data-hero-parallax-title]');
+    const disc = root.querySelector<HTMLElement>('[data-hero-parallax-disc]');
+    if (!title || !disc) return;
+    let height = root.offsetHeight;
+    let previous = -1;
+    const scroll = () => {
+      const t = Math.min(1, Math.max(0, window.scrollY / height));
+      if (previous === t) return;
+      previous = t;
+      title.style.opacity = String(Math.max(0, 1 - t / 0.6));
+      disc.style.transform = 'scale(' + (1 + t * 0.06) + ')';
+    };
+    const resize = () => { height = root.offsetHeight; scroll(); };
+    scroll();
+    window.addEventListener('scroll', scroll, { passive: true });
+    window.addEventListener('resize', resize);
+    return () => {
+      window.removeEventListener('scroll', scroll);
+      window.removeEventListener('resize', resize);
+    };
   }, []);
 
   return (

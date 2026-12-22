@@ -61,6 +61,8 @@ describe('Domain discovery', () => {
     expect(pressed()).toHaveTextContent('02');
     for (let i = 0; i < 4; i++) scroll(coin, 100);
     expect(pressed()).toHaveTextContent('06');
+    expect(scroll(coin, 100, 40)).toBe(false); // same gesture continues down the page
+    expect(scroll(document.body, 100, 40)).toBe(false);
     expect(scroll(coin, 100)).toBe(false);
     expect(scroll(coin, -100)).toBe(true);
     expect(pressed()).toHaveTextContent('05');

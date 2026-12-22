@@ -1,15 +1,16 @@
 import { MaskLines, TextCta } from '@/components/fx/primitives';
 import { ResourceCard } from '@/components/resources/ResourceCard';
 import { pickFeatured } from '@/components/resources/meta';
+import { featuredResources } from '@/content/featuredResources';
 import { useResources } from '@/lib/content';
 
 /* ─────────────────────────────────────────────────────────────────────
    Home teaser for the free resources library: three picks and a link
-   through to /resources. Static content; transparent background.
+   through to /resources.
    ───────────────────────────────────────────────────────────────────── */
 
 export function ResourcesSection() {
-  const picks = pickFeatured(useResources(), 3);
+  const picks = pickFeatured(useResources(featuredResources), 3);
 
   return (
     <section

@@ -29,6 +29,12 @@ export interface EventBanner {
   source?: string;
 }
 
+// Keep the original poster URL in admin data, social previews and source links.
+// Only substitute the lossless web copy when rendering the known PNG.
+export function posterSrc(src: string) {
+  return src === '/assets/images/wfb_hero-section.png' ? '/assets/images/wfb_hero-section.webp' : src;
+}
+
 export interface EventSession {
   title: string;
   when: string;

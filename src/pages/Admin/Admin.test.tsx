@@ -65,8 +65,8 @@ const content = vi.hoisted(() => ({
   databaseIsCurrent: vi.fn(async () => true),
 }));
 
+vi.mock('./contentRows', () => ({ loadRows: content.loadRows }));
 vi.mock('@/lib/content', () => ({
-  loadRows: content.loadRows,
   refreshContent: content.refreshContent,
   contentIsLive: true,
   databaseIsCurrent: content.databaseIsCurrent,

@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { MaskLines } from '@/components/fx/primitives';
 import { Link } from 'react-router';
-import { kindLabels, type AmartyaEvent, type EventStatus } from '@/content/events';
+import { kindLabels, posterSrc, type AmartyaEvent, type EventStatus } from '@/content/events';
 import { Button } from '@/components/ui/Button';
 import { eventIcon } from './eventIcon';
 import { formatDate, formatDateRange, getEventStatus, registrationOpen } from '@/lib/dates';
@@ -111,10 +111,12 @@ export function FeaturedEvent({ event, as: Heading = 'h3' }: { event: AmartyaEve
       {event.banner ? (
         // Posters keep their own shape, tall or wide, and are never cropped
         <img
-          src={event.banner.src}
+          src={posterSrc(event.banner.src)}
           alt={event.banner.alt}
           width={event.banner.width}
           height={event.banner.height}
+          loading={Heading === 'h3' ? 'lazy' : 'eager'}
+          decoding="async"
           className="h-auto w-full rounded-[8px] max-md:order-first md:max-h-[440px] md:w-auto md:max-w-[36vw]"
         />
       ) : (
@@ -155,7 +157,7 @@ export function EventLine({ event, inYear = false }: { event: AmartyaEvent; inYe
       <div className="flex items-center gap-[clamp(16px,2vw,32px)] sm:col-start-3 sm:row-start-1">
         {event.banner ? (
           <img
-            src={event.banner.src}
+            src={posterSrc(event.banner.src)}
             alt={event.banner.alt}
             width={event.banner.width}
             height={event.banner.height}

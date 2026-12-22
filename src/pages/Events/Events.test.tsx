@@ -60,6 +60,7 @@ describe('EventsPage', () => {
     for (const entry of entries()) {
       const poster = entry.textContent.includes(bootcamp);
       expect(Boolean(entry.querySelector('img'))).toBe(poster);
+      if (poster) expect(entry.querySelector('img')).toHaveAttribute('src', '/assets/images/wfb_hero-section.webp');
       expect(Boolean(entry.querySelector('svg.lucide:not(.lucide-arrow-right)'))).toBe(!poster);
     }
     expect(entries().filter((entry) => entry.textContent.includes(bullRun))).toHaveLength(1);

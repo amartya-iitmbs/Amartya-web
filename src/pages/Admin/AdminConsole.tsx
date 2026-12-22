@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/Button';
-import { contentIsLive, databaseIsCurrent, loadRows, refreshContent } from '@/lib/content';
+import { contentIsLive, databaseIsCurrent, refreshContent } from '@/lib/content';
 import type { EventRow, ResourceRow, SettingRow } from '@/lib/content';
 import { adminRequest, mutate, type Load, type MutationBody, type Run } from './adminApi';
+import { loadRows } from './contentRows';
 import { SETTINGS, type Table } from './model';
 import { Notice } from './fields';
 import { EventsEditor } from './EventsEditor';

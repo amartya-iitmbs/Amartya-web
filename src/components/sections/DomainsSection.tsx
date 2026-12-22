@@ -11,7 +11,8 @@ import {
 import { domains as DOMAINS, type Domain } from '@/content/domains';
 import { isRouteLive } from '@/config/routes';
 import { Disc, MaskLines, TextCta } from '@/components/fx/primitives';
-import { createScrollScope, gsap, prefersReducedMotion } from '@/lib/animations';
+import { prefersReducedMotion } from '@/lib/animations';
+import { cubicInOut, cubicOut, expoOut, quartInOut, quartOut } from '@/lib/motion';
 
 /* ─────────────────────────────────────────────────────────────────────
    Our Domains — a wheel of six coins (after davincii.com's carousel).
@@ -25,8 +26,7 @@ import { createScrollScope, gsap, prefersReducedMotion } from '@/lib/animations'
 
 const N = DOMAINS.length;
 const STEP = 360 / N;
-const DURATION = 0.9;
-const EASE = 'power3.inOut';
+const DURATION = 900;
 const SMALL = 0.62;
 const DIM = 0.35;
 const RIM_R = 78;
@@ -113,42 +113,22 @@ function shapeLength(s: SVGGeometryElement) {
 }
 
 function resetIcon(coin: HTMLElement | null | undefined) {
-  const shapes = iconShapes(coin);
-  if (!shapes.length) return;
-  gsap.killTweensOf(shapes);
-  gsap.set(shapes, { clearProps: 'strokeDasharray,strokeDashoffset' });
-}
-
-function hideIcon(coin: HTMLElement | null | undefined) {
-  iconShapes(coin).forEach((s) => {
-    const len = shapeLength(s);
-    if (len) gsap.set(s, { strokeDasharray: len, strokeDashoffset: len });
-  });
-}
-
-function drawIcon(coin: HTMLElement | null | undefined, delay = 0.2) {
-  const shapes = iconShapes(coin);
-  if (!shapes.length) return;
-  gsap.killTweensOf(shapes);
-  if (prefersReducedMotion()) {
-    gsap.set(shapes, { clearProps: 'strokeDasharray,strokeDashoffset' });
-    return;
+  for (const shape of iconShapes(coin)) {
+    shape.getAnimations?.().forEach(animation => animation.cancel());
+    shape.style.strokeDasharray = '';
+    shape.style.strokeDashoffset = '';
   }
-  shapes.forEach((s, k) => {
-    const len = shapeLength(s);
-    if (!len) return;
-    gsap.fromTo(
-      s,
-      { strokeDasharray: len, strokeDashoffset: len },
-      {
-        strokeDashoffset: 0,
-        duration: 1.1,
-        ease: 'power2.inOut',
-        delay: delay + k * 0.08,
-        onComplete: () => {
-          gsap.set(s, { clearProps: 'strokeDasharray,strokeDashoffset' });
-        },
-      },
+}
+
+function drawIcon(coin: HTMLElement | null | undefined, delay: number) {
+  resetIcon(coin);
+  if (prefersReducedMotion()) return;
+  iconShapes(coin).forEach((shape, i) => {
+    const length = shapeLength(shape);
+    if (!length) return;
+    shape.animate?.(
+      { strokeDasharray: [length, length], strokeDashoffset: [length, 0] },
+      { duration: 1100, easing: cubicInOut, delay: delay + i * 80, fill: 'backwards' },
     );
   });
 }
@@ -207,7 +187,6 @@ export function DomainsSection() {
   const [showIndex, setShowIndex] = useState(false);
   const carouselRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef(0);
-  const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const wheelRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
@@ -218,75 +197,54 @@ export function DomainsSection() {
   const box = useBox(stageRef);
   const g = layout(box);
 
-  /** Keep every coin upright: counter-rotate by the wheel's current angle. */
-  const syncCoins = useCallback(() => {
+  // Rotation, counter-rotation and scaling start on the same frame. Reading
+  // the in-flight angle on interruption keeps a new gesture continuous.
+  const turn = useCallback((angle: number, index: number, animate: boolean, ease = quartInOut) => {
     const wheel = wheelRef.current;
     if (!wheel) return;
-    const r = Number(gsap.getProperty(wheel, 'rotation')) || 0;
-    const coins = coinsRef.current.filter((c): c is HTMLDivElement => !!c);
-    gsap.set(coins, { rotation: -r });
-  }, []);
-
-  /** Turn the wheel (shortest way) so coin `index` arrives at top-centre. */
-  const rotateTo = useCallback(
-    (index: number, ease = EASE) => {
-      const wheel = wheelRef.current;
-      const i = wrap(index);
-      const prev = activeRef.current;
-      activeRef.current = i;
-      setActive(i);
-      if (!wheel) return;
-
-      const reduced = prefersReducedMotion();
-      const current = Number(gsap.getProperty(wheel, 'rotation')) || 0;
-      const base = -i * STEP;
-      const target = base + 360 * Math.round((current - base) / 360);
-
-      if (reduced) {
-        gsap.killTweensOf(wheel);
-        gsap.set(wheel, { rotation: target });
-        syncCoins();
-      } else {
-        gsap.to(wheel, { rotation: target, duration: DURATION, ease, overwrite: true, onUpdate: syncCoins });
-      }
-
-      coinsRef.current.forEach((el, k) => {
-        if (!el) return;
-        const vars = { scale: k === i ? 1 : SMALL, opacity: k === i ? 1 : DIM };
-        if (reduced) gsap.set(el, vars);
-        else gsap.to(el, { ...vars, duration: DURATION, ease, overwrite: 'auto' });
-      });
-
-      if (prev !== i) {
-        resetIcon(coinsRef.current[prev]);
-        drawIcon(coinsRef.current[i], DURATION * 0.45);
-        const rim = coinsRef.current[i]?.querySelector('.dm-rim');
-        if (rim && !reduced) {
-          gsap.fromTo(
-            rim,
-            { rotation: 40, svgOrigin: '100 100' },
-            { rotation: 0, svgOrigin: '100 100', duration: 1.4, ease: 'expo.out', overwrite: 'auto' },
-          );
-        }
-      }
-    },
-    [syncCoins],
-  );
-
-  const go = useCallback((dir: number) => rotateTo(activeRef.current + dir), [rotateTo]);
-
-  /* First paint: place the wheel and dim the neighbours instantly. */
-  useLayoutEffect(() => {
-    const wheel = wheelRef.current;
-    if (wheel) gsap.set(wheel, { rotation: -activeRef.current * STEP });
-    coinsRef.current.forEach((el, k) => {
-      if (!el) return;
-      const on = k === activeRef.current;
-      gsap.set(el, { scale: on ? 1 : SMALL, opacity: on ? 1 : DIM, rotation: activeRef.current * STEP });
+    const timing = DURATION + 'ms ' + ease;
+    wheel.style.transition = animate ? 'rotate ' + timing : 'none';
+    wheel.style.rotate = angle + 'deg';
+    coinsRef.current.forEach((coin, i) => {
+      if (!coin) return;
+      coin.style.transition = animate ? 'rotate ' + timing + ',scale ' + timing + ',opacity ' + timing : 'none';
+      coin.style.rotate = -angle + 'deg';
+      coin.style.scale = String(i === index ? 1 : SMALL);
+      coin.style.opacity = String(i === index ? 1 : DIM);
     });
   }, []);
 
-  /* Text swaps on the same render that starts the rotation; a quick fade softens it. */
+  const rotateTo = useCallback((index: number, ease = quartInOut) => {
+    const wheel = wheelRef.current;
+    if (!wheel) return;
+    const i = wrap(index);
+    const prev = activeRef.current;
+    activeRef.current = i;
+    setActive(i);
+
+    const current = parseFloat(getComputedStyle(wheel).rotate) || 0;
+    const base = -i * STEP;
+    const target = base + 360 * Math.round((current - base) / 360);
+    const animate = !prefersReducedMotion();
+    turn(target, i, animate, ease);
+
+    if (prev !== i) {
+      resetIcon(coinsRef.current[prev]);
+      drawIcon(coinsRef.current[i], DURATION * 0.45);
+      const rim = coinsRef.current[i]?.querySelector<SVGGElement>('.dm-rim');
+      if (rim && animate) {
+        rim.style.transformOrigin = 'center';
+        rim.animate?.([{ transform: 'rotate(40deg)' }, { transform: 'rotate(0deg)' }], { duration: 1400, easing: expoOut });
+      }
+    }
+  }, [turn]);
+
+  const go = useCallback((dir: number) => rotateTo(activeRef.current + dir), [rotateTo]);
+
+  useLayoutEffect(() => {
+    turn(-activeRef.current * STEP, activeRef.current, false);
+  }, [turn]);
+
   useLayoutEffect(() => {
     const el = infoRef.current;
     if (!el) return;
@@ -295,31 +253,27 @@ export function DomainsSection() {
       return;
     }
     if (prefersReducedMotion()) return;
-    gsap.fromTo(
-      el.children,
-      { autoAlpha: 0, y: 8 },
-      { autoAlpha: 1, y: 0, duration: 0.18, ease: 'power2.out', stagger: 0.025, overwrite: true },
-    );
+    Array.from(el.children).forEach((child, i) => {
+      child.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, {}],
+        { duration: 180, easing: cubicOut, delay: 25 * i, fill: 'backwards' });
+    });
   }, [active]);
 
-  /* Draw the first icon in when the wheel scrolls into view. */
   useEffect(() => {
-    const root = sectionRef.current;
     const stage = stageRef.current;
-    if (!root || !stage) return;
-    return createScrollScope(root, ({ ScrollTrigger }) => {
-      const first = activeRef.current;
-      hideIcon(coinsRef.current[first]);
-      ScrollTrigger.create({
-        trigger: stage,
-        start: 'top 80%',
-        once: true,
-        onEnter: () => {
-          if (activeRef.current === first) drawIcon(coinsRef.current[first], 0.1);
-          else resetIcon(coinsRef.current[first]);
-        },
-      });
-    });
+    if (!stage?.animate || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') return;
+    const first = coinsRef.current[activeRef.current];
+    for (const shape of iconShapes(first)) {
+      shape.style.strokeDasharray = shape.style.strokeDashoffset = String(shapeLength(shape));
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      if (coinsRef.current[activeRef.current] === first) drawIcon(first, 100);
+      else resetIcon(first);
+    }, { rootMargin: '0px 0px -' + window.innerHeight * 0.2 + 'px' });
+    observer.observe(stage);
+    return () => { observer.disconnect(); resetIcon(first); };
   }, []);
 
   /* ── Scrolling over the wheel turns it, one coin at a time ──
@@ -347,14 +301,16 @@ export function DomainsSection() {
         taken = canTurn && inView && e.target instanceof Node && stage.contains(e.target);
         travel = 0;
       }
+      // Release the rest of a continuous gesture as soon as it reaches an end.
+      if (!canTurn) taken = false;
       if (!taken) return;
       e.preventDefault();
       e.stopImmediatePropagation(); // keep the page's smooth scroll still
       travel += delta * (e.deltaMode === 1 ? 30 : 1);
-      if (!canTurn || Math.abs(travel) < 40 || e.timeStamp - turned < 380) return;
+      if (Math.abs(travel) < 40 || e.timeStamp - turned < 380) return;
       turned = e.timeStamp;
       travel = 0;
-      rotateTo(next, 'power3.out');
+      rotateTo(next, quartOut);
     };
     // Capture on the window: smooth scrolling listens there too
     window.addEventListener('wheel', onAnyWheel, { passive: false, capture: true });
@@ -376,8 +332,7 @@ export function DomainsSection() {
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
         d.dragging = true;
         d.moved = true;
-        d.base = Number(gsap.getProperty(wheel, 'rotation')) || 0;
-        gsap.killTweensOf(wheel);
+        d.base = parseFloat(getComputedStyle(wheel).rotate) || 0;
         e.currentTarget.setPointerCapture(e.pointerId);
       } else if (Math.abs(dy) > 10) {
         d.id = -1; // vertical intent: leave it to the page scroll
@@ -387,8 +342,7 @@ export function DomainsSection() {
       }
     }
     d.dx = dx;
-    gsap.set(wheel, { rotation: d.base + (dx * 180) / (Math.PI * g.R) });
-    syncCoins();
+    turn(d.base + (dx * 180) / (Math.PI * g.R), activeRef.current, false);
   };
   const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
@@ -398,7 +352,7 @@ export function DomainsSection() {
     if (!d.dragging || !wheel) return;
     d.dragging = false;
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    const r = Number(gsap.getProperty(wheel, 'rotation')) || 0;
+    const r = parseFloat(getComputedStyle(wheel).rotate) || 0;
     let next = Math.round(-r / STEP);
     // A short flick still advances one coin.
     if (wrap(next) === activeRef.current && Math.abs(d.dx) > 36) next += d.dx < 0 ? 1 : -1;
@@ -430,7 +384,6 @@ export function DomainsSection() {
 
   return (
     <section
-      ref={sectionRef}
       id="domains"
       aria-labelledby="domains-heading"
       className="relative overflow-x-clip px-[var(--gutter)] py-[clamp(52px,6vw,96px)]"
