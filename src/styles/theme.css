@@ -1,5 +1,7 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "./fonts.css";
+@source "../**/*.tsx";
+@source not "../**/*.test.tsx";
 
 /* ════════════════════════════════════════════════════════════════════
    AMARTYA — "Ledger & Ink" design system
@@ -158,14 +160,14 @@ html[data-theme='dark'] .tex-grain::after { mix-blend-mode: screen; opacity: 0.0
     to bottom, transparent 0 31px, color-mix(in srgb, var(--color-ink) 6%, transparent) 31px 32px
   );
 }
-.tex-ledger-dark {
+@utility tex-ledger-dark {
   background-image: repeating-linear-gradient(
     to bottom, transparent 0 31px, rgba(255, 255, 255, 0.05) 31px 32px
   );
 }
 
 /* Engraved concentric rings (coin / disc frame) */
-.tex-rings {
+@utility tex-rings {
   background-image: repeating-radial-gradient(
     circle at 50% 50%, transparent 0 46px, color-mix(in srgb, var(--color-ink) 6%, transparent) 47px 48px
   );
@@ -189,6 +191,8 @@ html[data-theme='dark'] .tex-grain::after { mix-blend-mode: screen; opacity: 0.0
 
 /* ─── Text masking reveals (driven by [data-reveal] + IntersectionObserver) ─ */
 .line-mask { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+/* Allow the Fraunces descender in “Ledger” to clear the reveal mask. */
+#join .line-mask { padding-bottom: .18em; margin-bottom: -.18em; }
 .line-mask-inner { display: block; will-change: transform; }
 
 .reveal-ready [data-reveal='line'] .line-mask-inner {
@@ -256,8 +260,28 @@ html[data-theme='dark'] .tex-grain::after { mix-blend-mode: screen; opacity: 0.0
 @keyframes spin-slow { to { transform: rotate(360deg); } }
 .spin-slow { animation: spin-slow 80s linear infinite; }
 
-/* ─── Intro loader ────────────────────────────────────────────────── */
-.intro-curtain { transition: transform 1.2s var(--ease-in-out-expo); }
+/* A narrow, soft edge reveals the live page through the old snapshot. */
+@property --aperture {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.theme-reveal { view-transition-name: none; }
+/* A fixed masthead can disappear from the live layer when scrolled.
+   Keep its viewport position without adding space to the page. */
+.theme-reveal header.fixed { position: sticky; height: 0; }
+.theme-reveal #site-menu { position: sticky; height: 100dvh; margin-bottom: -100dvh; }
+.theme-reveal::view-transition { pointer-events: none; }
+.theme-reveal::view-transition-old(root) {
+  mask-image: radial-gradient(circle at var(--theme-origin), transparent calc(var(--aperture) - 1%), black var(--aperture));
+  animation: reveal-theme 680ms cubic-bezier(.32,.08,.22,1) both;
+}
+@keyframes reveal-theme { to { --aperture: 102%; } }
+.theme-reveal :is(.transition-colors, [data-dial-symbol]) { transition: none !important; }
+.theme-fade, .theme-fade :where(body, header, section, [class*="bg-"], [class*="text-"]) {
+  transition-property: background-color, color, border-color;
+  transition-duration: 320ms;
+}
 
 /* ─── Reduced motion ──────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {

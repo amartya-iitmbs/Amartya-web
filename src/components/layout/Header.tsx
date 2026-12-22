@@ -30,6 +30,15 @@ function MenuGlyph({ open }: { open: boolean }) {
   );
 }
 
+// Keep both glyphs mounted so a second click can reverse their motion.
+function themeIcon(visible: boolean, angle: number) {
+  return {
+    opacity: visible ? 1 : 0,
+    transform: visible ? 'none' : `rotate(${angle}deg) scale(.5)`,
+    transition: `opacity 200ms, transform ${visible ? 500 : 200}ms var(--ease-editorial)`,
+  };
+}
+
 export function Header() {
   const contacts = useContacts();
   const dark = useDarkMode();
@@ -170,10 +179,11 @@ export function Header() {
               aria-label="Dark mode"
               aria-pressed={dark}
               title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-              onClick={toggleTheme}
-              className={`grid size-11 cursor-pointer place-items-center rounded-full transition-colors ${island ? 'hover:bg-white/15' : 'hover:bg-paper-3'}`}
+              onClick={(event) => toggleTheme(event.currentTarget)}
+              className={`relative grid size-11 cursor-pointer place-items-center rounded-full transition-colors ${island ? 'hover:bg-white/15' : 'hover:bg-paper-3'}`}
             >
-              {dark ? <Sun aria-hidden="true" size={19} strokeWidth={1.7} /> : <Moon aria-hidden="true" size={18} strokeWidth={1.7} />}
+              <Moon aria-hidden="true" size={18} strokeWidth={1.7} className="pointer-events-none absolute" style={themeIcon(!dark, -90)} />
+              <Sun aria-hidden="true" size={19} strokeWidth={1.7} className="pointer-events-none absolute" style={themeIcon(dark, 90)} />
             </button>
             <Link
               to="/#join"
