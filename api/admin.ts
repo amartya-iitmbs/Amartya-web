@@ -190,7 +190,7 @@ function cleanResource(r: Row): Row {
   };
 }
 
-const SETTING_KEYS = ['contact_email', 'society_email', 'instagram_url', 'instagram_handle', 'whatsapp_url', 'bootcamp_schedule_url'] as const;
+const SETTING_KEYS = ['contact_email', 'society_email', 'instagram_url', 'instagram_handle', 'bootcamp_schedule_url'] as const;
 
 function cleanSetting(r: Row): Row {
   const key = oneOf(r.key, 'Setting', SETTING_KEYS);

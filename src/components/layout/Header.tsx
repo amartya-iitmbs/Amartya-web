@@ -244,8 +244,8 @@ export function Header() {
                 </a>
               </li>
               <li>
-                <a className="link-sweep text-graphite hover:text-ink" href={contacts.whatsappCommunityUrl} target="_blank" rel="noopener noreferrer">
-                  WhatsApp community
+                <a className="link-sweep text-graphite hover:text-ink" href={siteConfig.membershipUrl} target="_blank" rel="noopener noreferrer">
+                  Membership form
                 </a>
               </li>
             </ul>

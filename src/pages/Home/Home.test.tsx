@@ -38,23 +38,17 @@ describe('HomePage', () => {
     ]);
   });
 
-  it('gates the community links behind the join form', () => {
+  it('uses only the official registration flow and keeps direct community links private', () => {
     render(
       <BrowserRouter>
         <HomePage />
       </BrowserRouter>
     );
 
-    // The form is shown, not the links.
-    expect(screen.getByLabelText(/Name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Phone/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Level/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/House/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Residential State/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Get the links/i })
-    ).toBeInTheDocument();
+    const form = screen.getByRole('link', { name: /Register in Google Forms/i });
+    expect(form).toHaveAttribute('href', 'https://forms.gle/mD82hqvpjkRpgNWP9');
+    expect(form).toHaveAttribute('target', '_blank');
+    expect(document.querySelector('form, input[type="email"], a[href*="chat.whatsapp.com"]')).toBeNull();
     expect(
       screen.queryByRole('link', { name: /WhatsApp community/i })
     ).not.toBeInTheDocument();

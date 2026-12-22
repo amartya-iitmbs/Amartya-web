@@ -99,7 +99,6 @@ const SETTING_TO_CONTACT: Record<string, keyof Contacts> = {
   society_email: 'societyEmail',
   instagram_url: 'instagramUrl',
   instagram_handle: 'instagramHandle',
-  whatsapp_url: 'whatsappCommunityUrl',
   bootcamp_schedule_url: 'bootcampScheduleUrl',
 };
 
@@ -161,7 +160,7 @@ const resourcesStore = createStore<Resource[]>(resourcesData, async () => {
 });
 
 const contactsStore = createStore<Contacts>({ ...siteConfig.contacts }, async () =>
-  contactsFromRows(await select<SettingRow>('site_settings', 'select=key,value'))
+  contactsFromRows(await select<SettingRow>('site_settings', 'select=key,value&key=in.(' + Object.keys(SETTING_TO_CONTACT).join(',') + ')'))
 );
 
 export function useEvents(): AmartyaEvent[] {
