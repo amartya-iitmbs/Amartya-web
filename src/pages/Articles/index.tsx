@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TextCta } from '@/components/fx/primitives';
 import { ArticlePreview } from '@/components/articles/ArticlePreview';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
@@ -8,7 +9,7 @@ import { SEO } from '@/lib/seo';
 import { articlesData, publicationByline } from '@/content/articles';
 import { newsletter } from '@/config/newsletter';
 
-const intro = 'Read Market Pulse and explore Amartya’s writing on financial markets, economic policy and investing.';
+const intro = 'Market Pulse is Amartya’s newsletter. Explore articles and case studies on financial markets, economic policy and investing.';
 const articlesSchema = {
   '@context': 'https://schema.org',
   '@type': 'ItemList',
@@ -38,13 +39,19 @@ export default function ArticlesPage() {
   return (
     <>
       <SEO
-        title="Articles | Amartya Finance Society"
+        title="Market Pulse | Amartya Finance Society"
         description={intro}
         canonicalPath="/articles"
         jsonLd={articlesSchema}
       />
-      <PageHeader title="Articles" intro={intro}>
-        <Button href={newsletter.subscribe}>Subscribe to Market Pulse</Button>
+      <PageHeader title="Market Pulse" intro={intro}>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 md:justify-end">
+          {/* The deployed site's frame policy disallows Substack's signup iframe. */}
+          <Button href={newsletter.subscribe}>Subscribe to Market Pulse</Button>
+          <TextCta to={newsletter.archive} className="min-h-11 text-green">
+            Substack archive
+          </TextCta>
+        </div>
       </PageHeader>
 
       <section aria-label="Article archive" className="-mt-8 px-[var(--gutter)] pb-[clamp(56px,7vw,104px)]">
@@ -67,11 +74,9 @@ export default function ArticlesPage() {
           ) : (
             <EmptyState
               mark="curve"
-              title="Find Amartya on Substack"
-              body="Visit the publication to browse the full archive."
-            >
-              <Button href={newsletter.archive}>View all editions</Button>
-            </EmptyState>
+              title="No articles available here yet"
+              body="Browse the Substack archive for past editions of Market Pulse."
+            />
           )}
         </div>
       </section>

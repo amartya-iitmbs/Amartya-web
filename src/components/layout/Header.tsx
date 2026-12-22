@@ -10,7 +10,6 @@ import { useContacts } from '@/lib/content';
 const SECTION_LINKS = [
   { id: 'philosophy', label: 'About' },
   { id: 'domains', label: 'Domains' },
-  { id: 'newsletter', label: 'Newsletter' },
   { id: 'community', label: 'Community' },
   { id: 'collaborations', label: 'Collaborations' },
 ]
@@ -98,9 +97,9 @@ export function Header() {
     { path: '/#philosophy', label: 'About', active: section === 'philosophy' || section === 'impact' },
     { path: '/#domains', label: 'Domains', active: section === 'domains' },
     ...navRoutes.filter((route) => route.path !== '/').map(({ path, label }) => ({
-      path, label, active: location.pathname.startsWith(path) || section === path.slice(1) || section === path.slice(1) + '-teaser',
+      path, label, active: location.pathname.startsWith(path) || section === path.slice(1) || section === path.slice(1) + '-teaser'
+        || (path === '/articles' && section === 'newsletter'),
     })),
-    { path: '/#newsletter', label: 'Newsletter', active: section === 'newsletter' },
   ];
 
   return (

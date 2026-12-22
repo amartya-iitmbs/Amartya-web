@@ -16,8 +16,11 @@ afterEach(() => {
 describe('ArticlesPage', () => {
   it('renders an H1, description and newest-first canonical publication links', () => {
     render(<ArticlesPage />, { wrapper: BrowserRouter });
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Articles');
-    expect(screen.getByText(/Read Market Pulse and explore/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Market Pulse');
+    expect(document.title).toBe('Market Pulse | Amartya Finance Society');
+    expect(screen.getByRole('link', { name: /Subscribe to Market Pulse/ })).toHaveAttribute('href', newsletter.subscribe);
+    expect(screen.getByRole('link', { name: /Substack archive/ })).toHaveAttribute('href', newsletter.archive);
+    expect(screen.getByText(/Market Pulse is Amartya’s newsletter/)).toBeInTheDocument();
     const items = screen.getAllByRole('article');
     expect(items).toHaveLength(articlesData.length);
     expect(items.length).toBeGreaterThanOrEqual(3);
@@ -32,8 +35,9 @@ describe('ArticlesPage', () => {
 
   it('filters by actual topics and clears the filter', () => {
     render(<ArticlesPage />, { wrapper: BrowserRouter });
-    fireEvent.click(screen.getByRole('button', { name: 'Market Pulse' }));
-    expect(screen.getAllByRole('article')).toHaveLength(articlesData.filter((a) => a.tags.includes('Market Pulse')).length);
+    expect(screen.queryByRole('button', { name: 'Market Pulse' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Interest rates' }));
+    expect(screen.getAllByRole('article')).toHaveLength(articlesData.filter((a) => a.tags.includes('Interest rates')).length);
     expect(screen.getByRole('heading', { name: /Market Pulse drops every weekend/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'All articles' }));
     expect(screen.getAllByRole('article')).toHaveLength(articlesData.length);
@@ -42,7 +46,7 @@ describe('ArticlesPage', () => {
   it('shows an official archive fallback and hides filters for an empty library', () => {
     vi.spyOn(content, 'articlesData', 'get').mockReturnValue([]);
     render(<ArticlesPage />, { wrapper: BrowserRouter });
-    expect(screen.getByRole('link', { name: /View all editions/ })).toHaveAttribute('href', newsletter.archive);
+    expect(screen.getByRole('link', { name: /Substack archive/ })).toHaveAttribute('href', newsletter.archive);
     expect(screen.queryByRole('group', { name: 'Filter by topic' })).not.toBeInTheDocument();
   });
 
@@ -55,13 +59,13 @@ describe('ArticlesPage', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', post.url);
   });
 
-  it('shows the two latest posts and the official subscription page on the homepage', () => {
+  it('keeps the homepage anchor and routes readers to one archive without repeating articles', () => {
     render(<NewsletterSection />, { wrapper: BrowserRouter });
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Market Pulse');
-    const latest = articlesData.filter((a) => a.platform === 'substack').slice(0, 2);
-    const links = screen.getAllByRole('link', { name: /Read on Substack/ });
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(latest.map((a) => a.url));
+    const newsletterSection = screen.getByRole('region', { name: 'Market Pulse' });
+    expect(newsletterSection).toHaveAttribute('id', 'newsletter');
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Read articles' })).toHaveAttribute('href', '/articles');
     expect(screen.getByRole('link', { name: /Subscribe to Market Pulse/ })).toHaveAttribute('href', newsletter.subscribe);
-    expect(screen.getByRole('link', { name: /View all editions/ })).toHaveAttribute('href', newsletter.archive);
   });
 });

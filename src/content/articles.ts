@@ -74,7 +74,7 @@ const curatedPosts: Article[] = [
     publishedAt: '2026-04-18',
     platform: 'substack',
     url: newsletter.publication + '/p/amartya-finance-society-iitm-bs-breaking',
-    tags: ['Market Pulse', 'Economics'],
+    tags: ['Economics', 'Interest rates'],
     thumbnail: {
       src: 'https://substackcdn.com/image/fetch/$s_!RWtm!,w_256,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F3819ad32-88fb-4636-8986-2f85d36d0a4a_1024x1024.jpeg',
       alt: 'Amartya Finance Society',

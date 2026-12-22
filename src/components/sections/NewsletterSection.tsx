@@ -1,43 +1,37 @@
-import { ArticlePreview } from '@/components/articles/ArticlePreview';
 import { MaskLines, TextCta } from '@/components/fx/primitives';
 import { Button } from '@/components/ui/Button';
 import { newsletter } from '@/config/newsletter';
 import { isRouteLive } from '@/config/routes';
-import { articlesData } from '@/content/articles';
 
 export function NewsletterSection() {
-  const latest = articlesData.filter((article) => article.platform === 'substack').slice(0, 2);
-
   return (
     <section
       id="newsletter"
       aria-labelledby="newsletter-heading"
-      className="grid gap-10 px-[var(--gutter)] py-[clamp(56px,7vw,104px)] lg:grid-cols-12"
+      className="grid items-center gap-7 border-y border-line bg-paper-2 px-[var(--gutter)] py-[clamp(40px,5vw,80px)] md:grid-cols-12 md:gap-10"
     >
-      <div className="lg:col-span-5 lg:self-center">
-        <p className="t-label mb-4 text-green">The Amartya newsletter</p>
+      <div className="md:col-span-5">
+        <p className="t-label mb-4 text-green">Amartya’s newsletter</p>
         <MaskLines
           id="newsletter-heading"
           lines={[<>Market <em className="text-green">Pulse</em></>]}
-          className="t-display text-[clamp(40px,6vw,96px)] text-ink"
+          className="t-display text-[clamp(44px,6vw,96px)] text-ink"
         />
-        <p className="t-body mt-6 max-w-[40ch] text-graphite">
-          How can US interest rates affect a home loan in Chennai? Market Pulse connects global market news to everyday decisions in India.
-        </p>
-        <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-          {/* The deployed site's frame policy disallows Substack's signup iframe. */}
-          <Button href={newsletter.subscribe}>Subscribe to Market Pulse</Button>
-          <TextCta to={newsletter.archive} className="min-h-11 text-green">View all editions</TextCta>
-        </div>
       </div>
-      <div className="min-w-0 lg:col-span-7">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-line">
-          <p className="t-label text-graphite">Latest on Substack</p>
-          {isRouteLive('articles') && (
-            <TextCta to="/articles" className="min-h-11 text-green">All articles</TextCta>
+      <div className="md:col-span-7 lg:col-span-6 lg:col-start-7">
+        <p className="t-body max-w-[52ch] text-graphite">
+          How can US interest rates affect a home loan in Chennai? Our writers connect global market news to everyday decisions in India.
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+          {isRouteLive('articles') ? (
+            <Button to="/articles">Read articles</Button>
+          ) : (
+            <Button href={newsletter.archive}>Read on Substack</Button>
           )}
+          <TextCta to={newsletter.subscribe} className="min-h-11 text-green">
+            Subscribe to Market Pulse
+          </TextCta>
         </div>
-        {latest.map((article) => <ArticlePreview key={article.slug} article={article} compact />)}
       </div>
     </section>
   );
