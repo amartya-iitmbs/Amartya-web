@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { eventsData, recordedEvents, type AmartyaEvent } from '@/content/events';
-import * as catalogHooks from '@/lib/useCatalog';
+import * as content from '@/lib/content';
 import EventsPage from './index';
 import EventDetail from './Detail';
 
@@ -121,22 +121,47 @@ describe('EventsPage', () => {
     expect(screen.getByRole('link', { name: /View on Instagram/ })).toHaveAttribute('href', expect.stringContaining('DDLyGwdvRnP'));
   });
 
-  it('shows calendar and registration only when usable and hides expired links', () => {
+  it('updates the displayed calendar, registration and event status as deadlines pass', () => {
     const event: AmartyaEvent = {
       id: 'test', title: 'Test event', kind: 'workshop', slug: 'test', summary: 'Test', links: [],
       startDate: '2099-03-09', registrationUrl: 'https://example.com/register',
+      registrationCloses: '2099-03-08T23:59:00+05:30',
     };
-    const fixture = vi.spyOn(catalogHooks, 'useCatalog').mockReturnValue({ events: [event] });
-    const view = show('/events/test');
-    expect(screen.getByRole('link', { name: /Register/ })).toHaveAttribute('href', event.registrationUrl);
-    expect(screen.getByRole('link', { name: /Add to calendar/ })).toHaveAttribute('href', expect.stringContaining('20990309%2F20990310'));
-    view.unmount();
-    fixture.mockReturnValue({ events: [{ ...event, startDate: '2020-01-01' }] });
-    show('/events/test');
-    fixture.mockRestore();
-    expect(screen.queryByRole('link', { name: /Register/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Add to calendar/ })).not.toBeInTheDocument();
-    expect(screen.getByText('Registration closed')).toBeInTheDocument();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2099-03-08T23:58:00+05:30'));
+    const fixture = vi.spyOn(content, 'useEvents').mockReturnValue([event]);
+    try {
+      show('/events/test');
+      expect(screen.getByRole('link', { name: /Register/ })).toHaveAttribute('href', event.registrationUrl);
+      expect(screen.getByRole('link', { name: /Add to calendar/ })).toHaveAttribute('href', expect.stringContaining('20990309%2F20990310'));
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(screen.queryByRole('link', { name: /Register/ })).not.toBeInTheDocument();
+      expect(screen.getByText('Registration closed')).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(screen.queryByRole('link', { name: /Add to calendar/ })).not.toBeInTheDocument();
+      expect(screen.getByText('Live')).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(86_400_000));
+      expect(screen.getByText('Past')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Register/ })).not.toBeInTheDocument();
+    } finally {
+      fixture.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('links approved gallery images to their original source when supplied', () => {
+    const fixture = vi.spyOn(content, 'useEvents').mockReturnValue([{
+      ...eventsData[0],
+      gallery: [{ ...eventsData[0].banner!, source: 'https://example.com/credit' }],
+    }]);
+    try {
+      show('/events/winter-finance-bootcamp-2026');
+      const link = screen.getByRole('link', { name: /View original/ });
+      expect(link).toHaveAttribute('href', 'https://example.com/credit');
+      expect(link.querySelector('img')).toHaveAttribute('loading', 'lazy');
+    } finally {
+      fixture.mockRestore();
+    }
   });
 
   it('returns a not-found view for unknown slugs', () => {

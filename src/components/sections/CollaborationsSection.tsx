@@ -1,11 +1,12 @@
 import { TextCta } from '@/components/fx/primitives';
 import { collaboration } from '@/content/community';
-import { useContacts, useEvents } from '@/lib/content';
+import { useCatalog } from '@/lib/useCatalog';
+import { useContacts } from '@/lib/content';
 import { formatDate, getEventStatus } from '@/lib/dates';
 
 export function CollaborationsSection() {
   const contacts = useContacts();
-  const past = useEvents().filter((event) => event.collaborators?.length && getEventStatus(event) === 'past');
+  const past = useCatalog().events.filter((event) => event.collaborators?.length && getEventStatus(event) === 'past');
   return (
     <section id="collaborations" aria-labelledby="collaborations-heading"
       className="grid items-start gap-9 border-t border-line bg-paper-2 px-[var(--gutter)] py-[clamp(56px,7vw,104px)] lg:grid-cols-12">
