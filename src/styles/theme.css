@@ -197,9 +197,14 @@ html[data-theme='dark'] .tex-grain::after, .tex-grain-dark::after { mix-blend-mo
 }
 .reveal-ready [data-reveal='line'].is-revealed .line-mask-inner { transform: none; }
 
-/* Image curtain reveal */
-.reveal-ready [data-image-reveal] { clip-path: inset(100% 0 0 0); transition: clip-path 1.4s var(--ease-in-out-expo); }
-.reveal-ready [data-image-reveal].is-revealed { clip-path: inset(0 0 0 0); }
+/* The observer must always see the full frame. Clip only the artwork. */
+.reveal-ready [data-image-reveal][data-reveal-bound]:not(.is-revealed) > img {
+  clip-path: inset(100% 0 0);
+}
+.reveal-ready [data-image-reveal].is-revealed > img {
+  clip-path: inset(0);
+  transition: clip-path .9s var(--ease-editorial), transform 1.4s var(--ease-editorial);
+}
 
 /* Everything else marked [data-reveal] (fade / scale / rule / plain) is
    deliberately static: only headings and images animate in, so reading is
@@ -263,7 +268,7 @@ html[data-theme='dark'] .tex-grain::after, .tex-grain-dark::after { mix-blend-mo
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  [data-reveal], [data-reveal] .line-mask-inner, [data-image-reveal] {
+  [data-reveal], [data-reveal] .line-mask-inner, [data-image-reveal] > img {
     opacity: 1 !important; transform: none !important; clip-path: none !important;
   }
   .marquee-track { animation: none; }

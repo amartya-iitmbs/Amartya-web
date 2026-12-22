@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { CircleText, MaskLines, TextCta } from '@/components/fx/primitives';
 import { Select } from '@/components/ui/Select';
 import { SearchField } from '@/components/ui/SearchField';
-import { EventImageFrame, FormatGlyph, StatusMark } from '@/components/sections/EventsSection';
+import { EventImageFrame, FeaturedEvent, FormatGlyph, StatusMark } from '@/components/sections/EventsSection';
 import { EventActions } from '@/components/sections/EventActions';
 import { SEO } from '@/lib/seo';
 import { kindLabels, modeLabels, type AmartyaEvent } from '@/content/events';
@@ -52,7 +52,7 @@ export default function EventsPage() {
   const [timeframe, setTimeframe] = useState('all');
   const [kind, setKind] = useState('all');
   const [year, setYear] = useState('all');
-  const [sort, setSort] = useState('newest');
+  const [sort, setSort] = useState('featured');
   const [query, setQuery] = useState('');
   const [featured, setFeatured] = useState(false);
   const filterId = useId();
@@ -76,6 +76,12 @@ export default function EventsPage() {
     return sort === 'oldest' ? dateOrder : -dateOrder;
   });
 
+  // The archive opens with one editorial feature. Searching,
+  // filtering and changing the order always operate on the complete list.
+  const spotlight = sort === 'featured'
+    ? results.find((event) => event.featured && event.banner)
+    : undefined;
+
   const stats = [
     { label: 'Upcoming', value: upcoming.length },
     { label: 'Past', value: past.length },
@@ -88,7 +94,7 @@ export default function EventsPage() {
     setYear('all');
     setKind('all');
     setFeatured(false);
-    setSort('newest');
+    setSort('featured');
   }
 
   return (
@@ -160,6 +166,7 @@ export default function EventsPage() {
             />
             <Select id={filterId + '-sort'} label="Sort" value={sort} onChange={setSort}
               options={[
+                { value: 'featured', label: 'Featured first' },
                 { value: 'newest', label: 'Newest first' },
                 { value: 'oldest', label: 'Oldest first' },
               ]}
@@ -175,7 +182,7 @@ export default function EventsPage() {
                 Featured only
               </label>
             )}
-            {(query || featured || year !== 'all' || timeframe !== 'all' || kind !== 'all' || sort !== 'newest') && (
+            {(query || featured || year !== 'all' || timeframe !== 'all' || kind !== 'all' || sort !== 'featured') && (
               <button type="button" className="min-h-11 cursor-pointer text-green underline underline-offset-4" onClick={reset}>
                 Clear filters
               </button>
@@ -183,7 +190,8 @@ export default function EventsPage() {
           </div>
         </div>
 
-        {results.map((event) => <EventEntry key={event.slug} event={event} />)}
+        {spotlight && <FeaturedEvent event={spotlight} />}
+        {results.map((event) => event !== spotlight && <EventEntry key={event.slug} event={event} />)}
         {!results.length && (
           <div className="py-14">
             {timeframe === 'upcoming' && !upcoming.length ? (

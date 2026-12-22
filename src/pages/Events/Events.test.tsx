@@ -48,6 +48,21 @@ describe('EventsPage', () => {
     expect(catalog.every((e) => e.id)).toBe(true);
   });
 
+  it('pins the illustrated programme once and allows strict chronological sorting', () => {
+    show();
+    const entries = () => screen.getAllByRole('article');
+    expect(entries()[0]).toHaveTextContent(bootcamp);
+    expect(entries()[0].querySelector('img')).toHaveAttribute('src', '/assets/images/wfb_hero-section.png');
+    expect(entries()[0].querySelector('img')).toHaveAttribute('loading', 'eager');
+    expect(entries()[0].querySelector('[data-image-reveal]')).toBeNull();
+    expect(entries().filter((entry) => entry.textContent.includes(bootcamp))).toHaveLength(1);
+    choose(screen.getByRole('combobox', { name: 'Sort' }), /^Newest/);
+    expect(entries()[0]).toHaveTextContent('16 Dec 2026');
+    expect(entries().filter((entry) => entry.textContent.includes(bootcamp))).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(entries()[0]).toHaveTextContent(bootcamp);
+  });
+
   it('lists timeframe options and only kinds represented in the archive', () => {
     show();
     fireEvent.click(whenSelect());

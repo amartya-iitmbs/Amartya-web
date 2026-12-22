@@ -67,11 +67,13 @@ export function EventImageFrame({
   href,
   className = '',
   sizes,
+  eager = false,
 }: {
   banner: EventBanner;
   href?: string;
   className?: string;
   sizes?: string;
+  eager?: boolean;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const discRef = useRef<HTMLSpanElement>(null);
@@ -89,7 +91,7 @@ export function EventImageFrame({
   return (
     <div
       ref={frameRef}
-      data-image-reveal
+      data-image-reveal={eager ? undefined : true}
       onPointerEnter={(e) => place(e, true)}
       onPointerMove={(e) => place(e, false)}
       style={{ aspectRatio: banner.width / banner.height }}
@@ -101,7 +103,7 @@ export function EventImageFrame({
         width={banner.width}
         height={banner.height}
         sizes={sizes}
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         className="h-full w-full object-contain motion-safe:transition-transform duration-[1400ms] ease-[var(--ease-editorial)] motion-safe:group-hover/frame:scale-[1.02]"
       />
@@ -292,7 +294,7 @@ export function FormatGlyph({ kind, className = '' }: { kind: EventKind; classNa
 
 /* ─── Section ─────────────────────────────────────────────────────────── */
 
-function pickFeatured(events: ComputedEvent[]): ComputedEvent | undefined {
+function pickTimelyEvent(events: ComputedEvent[]): ComputedEvent | undefined {
   const live = events.find((e) => e.status === 'live');
   if (live) return live;
   const upcoming = events
@@ -305,9 +307,52 @@ function pickFeatured(events: ComputedEvent[]): ComputedEvent | undefined {
   return past[0];
 }
 
+export function FeaturedEvent({ event, home = false }: { event: AmartyaEvent; home?: boolean }) {
+  const Heading = home ? 'h3' : 'h2';
+  const path = '/events/' + event.slug;
+  const status = getEventStatus(event);
+  return (
+    <article className="grid items-center gap-7 border-y border-line py-8 md:grid-cols-12 md:gap-10 md:py-10">
+      <div className="min-w-0 md:col-span-7">
+        {event.banner ? (
+          <EventImageFrame
+            banner={event.banner}
+            href={path}
+            sizes="(min-width: 768px) 58vw, 100vw"
+            eager={!home}
+          />
+        ) : (
+          <div className="tex-ledger flex aspect-[16/9] items-center justify-center border border-line text-green">
+            <FormatGlyph kind={event.kind} className="w-[34%]" />
+          </div>
+        )}
+      </div>
+      <div className="min-w-0 md:col-span-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-green">
+          <span className="inline-flex items-center gap-2 font-medium">
+            <span aria-hidden="true">✦</span>
+            {event.featured ? 'Featured ' + kindLabels[event.kind].toLowerCase() : kindLabels[event.kind]}
+          </span>
+          <StatusMark status={status} />
+        </div>
+        <Heading className="t-display mt-5 text-[clamp(38px,4.5vw,76px)] text-ink [overflow-wrap:anywhere]">
+          <Link to={path} className="hover:text-green">{event.title}</Link>
+        </Heading>
+        <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-green">
+          {event.startDate && <span>{formatDateRange(event.startDate, event.endDate)}</span>}
+          {event.mode && <span>{modeLabels[event.mode]}</span>}
+        </div>
+        <p className="t-body mt-5 max-w-[50ch] text-graphite">{event.summary}</p>
+        <EventActions event={event} />
+      </div>
+    </article>
+  );
+}
+
 export function EventsSection() {
   const { events } = useCatalog();
-  const featured = pickFeatured(events.map((e) => ({ ...e, status: getEventStatus(e) })));
+  const timely = pickTimelyEvent(events.map((e) => ({ ...e, status: getEventStatus(e) })));
+  const featured = events.find((event) => event.featured && event.banner) ?? timely;
 
   return (
     <section
@@ -338,52 +383,19 @@ export function EventsSection() {
 
       {/* ── Featured edition ───────────────────────────────────── */}
       <div className="mt-[clamp(36px,5vw,72px)]">
-        <div data-reveal="rule" className="h-px w-full bg-line" />
         {featured ? (
-          <article className="grid grid-cols-1 gap-10 pt-8 md:grid-cols-12 md:gap-x-10 md:pt-10">
-            <div className="md:col-span-7">
-              {featured.banner ? (
-                <EventImageFrame
-                  banner={featured.banner}
-                  href={'/events/' + featured.slug}
-                  sizes="(min-width: 768px) 58vw, 100vw"
-                />
-              ) : (
-                <div className="tex-ledger flex aspect-[16/9] items-center justify-center rounded-[2px] border border-line text-green">
-                  <FormatGlyph kind={featured.kind} className="w-[34%]" />
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col md:col-span-5" data-reveal-group>
-              <div data-reveal>
-                <StatusMark status={featured.status} />
+          <>
+            <FeaturedEvent event={featured} home />
+            {timely && timely.slug !== featured.slug && (
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-5">
+                <span className="text-sm text-graphite">
+                  {timely.status === 'past' ? 'Latest event' : timely.status === 'live' ? 'Live now' : 'Up next'}
+                  {timely.startDate && ' · ' + formatDateRange(timely.startDate, timely.endDate)}
+                </span>
+                <TextCta to={'/events/' + timely.slug} className="text-green">{timely.title}</TextCta>
               </div>
-
-              <h3 data-reveal className="t-display mt-8 text-[clamp(34px,4vw,64px)] text-ink">
-                {featured.title}
-              </h3>
-
-              <dl data-reveal className="mt-6 flex flex-wrap gap-y-3 border-t border-line">
-                {[
-                  ['Dates', featured.startDate && formatDateRange(featured.startDate, featured.endDate)],
-                  ['Mode', featured.mode && modeLabels[featured.mode]],
-                  ['Format', kindLabels[featured.kind]],
-                ].map(([k, v], i) => v && (
-                  <div key={k} className={`grow pt-4 pr-3 ${i > 0 ? 'border-l border-line pl-3 sm:pl-4' : ''}`}>
-                    <dt className="t-label text-mute">{k}</dt>
-                    <dd className="mt-2 text-[13.5px] leading-snug text-ink">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <p data-reveal className="t-body mt-8 max-w-[34rem] text-graphite">
-                {featured.summary}
-              </p>
-
-              <EventActions event={featured} />
-            </div>
-          </article>
+            )}
+          </>
         ) : (
           <div className="grid grid-cols-1 items-center gap-8 pt-10 md:grid-cols-12" data-reveal-group>
             <FormatGlyph kind="bootcamp" className="w-24 text-green md:col-span-2" />
