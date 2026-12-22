@@ -8,7 +8,7 @@ export const highlights = [
   },
   {
     title: 'How a highly leveraged hedge fund unravelled',
-    kind: 'LTCM case study',
+    kind: 'LTCM case study by Tanishq Gangatkar',
     url: 'https://www.instagram.com/amartya_iitmbs/p/DgIBoDJjx9w/',
   },
   {

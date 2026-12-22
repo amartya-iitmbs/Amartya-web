@@ -176,6 +176,18 @@ export const recordedEvents: AmartyaEvent[] = [
     links: [{ label: 'Watch recording', url: 'https://www.youtube.com/watch?v=7diWB1sENGQ' }],
   },
   {
+    // The organiser's first-person recap confirms the event, but only
+    // specifies late September. No inferred year or public profile link.
+    // https://in.linkedin.com/in/mallireddy-karthik-reddy
+    id: 'club-bankruptcy',
+    slug: 'lessons-from-corporate-failures',
+    title: 'Analyzing Bankrupt Companies: Lessons from Corporate Failures',
+    kind: 'case-study',
+    archived: true,
+    summary: 'Amartya members discussed what the failure of a company can teach us about bankruptcy.',
+    links: [],
+  },
+  {
     id: 'club-kar',
     slug: 'stock-market-trading-abhishek-kar',
     title: 'Fundamentals of Stock Market & Trading',
