@@ -3,7 +3,7 @@ import { TextCta } from '@/components/fx/primitives';
 import { EventActions } from '@/components/sections/EventActions';
 import { EventLine, StatusMark } from '@/components/sections/EventsSection';
 import { siteConfig } from '@/config/site';
-import { kindLabels, modeLabels, type AmartyaEvent } from '@/content/events';
+import { kindLabels, posterSrc, modeLabels, type AmartyaEvent } from '@/content/events';
 import { formatFullDateRange, getEventStatus } from '@/lib/dates';
 import { SEO } from '@/lib/seo';
 import { useCatalog } from '@/lib/useCatalog';
@@ -85,7 +85,7 @@ export default function EventDetail() {
             rel="noopener noreferrer"
           >
             <img
-              src={event.banner.src}
+              src={posterSrc(event.banner.src)}
               width={event.banner.width}
               height={event.banner.height}
               alt={event.banner.alt}
