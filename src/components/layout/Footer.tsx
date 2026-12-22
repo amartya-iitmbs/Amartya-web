@@ -75,7 +75,7 @@ export function Footer() {
 
             <Column title="Society">
               <li className="text-[15px] text-graphite">Official finance society, IIT Madras BS</li>
-              <li>
+              <li id="programme">
                 <ExternalLink href={contacts.iitmBsProgramUrl}>IITM BS programme</ExternalLink>
               </li>
               <li>

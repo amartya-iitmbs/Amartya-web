@@ -156,7 +156,7 @@ export function CommunitySection() {
           />
           <div className="mt-10 grid gap-6 sm:grid-cols-2 sm:gap-10" data-reveal-group>
             <p data-reveal className="t-body max-w-[34rem] text-graphite">
-              Our members study in cities and small towns across India. An online session might bring together a Foundation student and a final-year student for their first case study.
+              Our members study in cities and small towns across India. Online workshops and study groups connect students from different houses and stages of the BS Degree.
             </p>
             <p data-reveal className="t-body max-w-[34rem] text-graphite">
               What happens to household spending when oil prices change? We take questions like this to our peers, compare evidence and publish what we learn.

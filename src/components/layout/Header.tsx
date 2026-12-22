@@ -93,7 +93,6 @@ export function Header() {
     };
   }, [open]);
 
-
   const island = scrolled && !open;
   const destinations = [
     { path: '/#philosophy', label: 'About', active: section === 'philosophy' || section === 'impact' },
@@ -155,7 +154,7 @@ export function Header() {
             {destinations.map(({ path, label, active }) => (
               <Link key={path} to={path}
                 aria-current={active ? (location.pathname === '/' ? 'location' : 'page') : undefined}
-                className="link-sweep py-2 text-sm font-medium aria-[current]:font-semibold aria-[current]:after:scale-x-100">
+                className="link-sweep py-2 text-sm font-medium aria-[current]:font-semibold">
                 {label}
               </Link>
             ))}

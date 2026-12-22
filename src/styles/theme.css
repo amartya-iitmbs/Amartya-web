@@ -197,7 +197,7 @@ html { scroll-padding-top: 76px; }
   transform-origin: right;
   transition: transform 0.5s var(--ease-editorial);
 }
-.link-sweep:hover::after, .link-sweep:focus-visible::after { transform: scaleX(1); transform-origin: left; }
+.link-sweep[aria-current]::after, .link-sweep:hover::after, .link-sweep:focus-visible::after { transform: scaleX(1); transform-origin: left; }
 
 /* Underlined CTA whose underline retracts then redraws on hover */
 .link-under { position: relative; display: inline-flex; padding-bottom: 3px; }

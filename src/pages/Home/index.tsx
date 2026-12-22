@@ -11,6 +11,7 @@ import { CommunitySection } from '@/components/sections/CommunitySection';
 import { JoinSection } from '@/components/join/JoinSection';
 import { BrushReveal } from '@/components/fx/BrushReveal';
 import { SEO } from '@/lib/seo';
+import { isRouteLive } from '@/config/routes';
 import { siteConfig } from '@/config/site';
 
 export default function HomePage() {
@@ -37,7 +38,7 @@ export default function HomePage() {
       <ImpactSection />
       <DomainsSection />
       <EventsSection />
-      <ResourcesSection />
+      {isRouteLive('resources') && <ResourcesSection />}
       <NewsletterSection />
       <CommunitySection />
       <CollaborationsSection />
