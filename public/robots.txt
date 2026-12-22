@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
-Disallow: /dashboard/
-Disallow: /articles
-Disallow: /resources
+Disallow: /admin
+Disallow: /api/
 
 Sitemap: https://amartya.iitmbs.org/sitemap.xml

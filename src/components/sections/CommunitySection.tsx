@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Disc, Marquee, MaskLines, PillButton, TextCta } from '@/components/fx/primitives';
-import { statsData } from '@/content/stats';
-import { createScrollScope, smoothScrollTo } from '@/lib/animations';
-import { CITY, INDIA_DOTS, INDIA_DOT_PATH } from '@/content/indiaMap';
-import { useContacts } from '@/lib/content';
+import { Disc, Marquee, MaskLines } from '@/components/fx/primitives';
+import { createScrollScope } from '@/lib/animations';
+import { CITY, INDIA_DOTS } from '@/content/indiaMap';
 
 /* ─────────────────────────────────────────────────────────────────────
    (07) Community — the people behind the ledger. Light, editorial, human.
@@ -39,6 +37,8 @@ const INTERESTS = [
    Dots are traced from the owner's reference map (src/content/indiaMap.ts).
    Member points sit on real cities, snapped onto the nearest dot. */
 
+// Build the SVG from the coordinates already used for arc placement.
+const dotPath = INDIA_DOTS.map(([x, y]) => `M${x} ${y}h0`).join('');
 const HUB = CITY.Chennai;
 const MEMBERS: [number, number][] = [
   'Delhi', 'Mumbai', 'Kolkata', 'Bengaluru', 'Hyderabad', 'Guwahati', 'Ahmedabad',
@@ -66,7 +66,7 @@ function CommunityMap() {
   const [hx, hy] = HUB;
   return (
     <svg viewBox="0 0 400 400" className="h-full w-full" fill="none" aria-hidden="true" focusable="false">
-      <path d={INDIA_DOT_PATH} stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" className="text-ink/25" />
+      <path d={dotPath} stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" className="text-ink/25" />
       <g className="text-green" stroke="currentColor" strokeWidth={1.1}>
         {MEMBERS.map((p, i) => (
           <path key={i} d={arc(p)} pathLength={1} strokeDasharray="1" data-community-arc opacity={0.6} />
@@ -98,7 +98,6 @@ function CoinMark() {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function CommunitySection() {
-  const contacts = useContacts();
   const rootRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -137,7 +136,7 @@ export function CommunitySection() {
       ref={rootRef}
       id="community"
       aria-labelledby="community-title"
-      className="relative px-[var(--gutter)] py-[clamp(96px,14vw,200px)]"
+      className="relative px-[var(--gutter)] pt-[clamp(56px,7vw,104px)]"
     >
       {/* ── Intro + map ── */}
       <div className="grid gap-16 lg:grid-cols-12 lg:gap-8">
@@ -154,19 +153,17 @@ export function CommunitySection() {
           />
           <div className="mt-10 grid gap-6 sm:grid-cols-2 sm:gap-10" data-reveal-group>
             <p data-reveal className="t-body max-w-[34rem] text-graphite">
-              Amartya is run by and for students of the IIT Madras BS Degree — learners at every level of the
-              programme, across the student houses, logging in from cities and small towns right across India.
+              Our members study in cities and small towns across India. Online workshops and study groups connect students from different houses and stages of the BS Degree.
             </p>
             <p data-reveal className="t-body max-w-[34rem] text-graphite">
-              The programme is remote, so the society is too. What holds it together is a shared habit: reading
-              the market closely, arguing in good faith, and writing down what we learn.
+              What happens to household spending when oil prices change? We take questions like this to our peers, compare evidence and publish what we learn.
             </p>
           </div>
 
           {/* Levels */}
           <div className="mt-14">
             <p data-reveal="fade" className="text-[14px] text-mute">
-              Members across every level
+              Open to every level
             </p>
             <div data-reveal="rule" className="mt-4 h-px w-full bg-line" />
             <ol className="grid grid-cols-2 sm:grid-cols-4" data-reveal-group>
@@ -177,7 +174,7 @@ export function CommunitySection() {
                   className={`border-line py-5 pr-4 ${LEVEL_CELL[i]}`}
                 >
                   <span className="t-label text-green">{pad(i + 1)}</span>
-                  <span className="t-display mt-2 block text-[clamp(26px,2.4vw,36px)]">{l.name}</span>
+                  <span className="t-display mt-2 block text-[clamp(20px,3vw,34px)]">{l.name}</span>
                   <span className="mt-1 block text-[13px] leading-snug text-mute">{l.note}</span>
                 </li>
               ))}
@@ -187,7 +184,7 @@ export function CommunitySection() {
 
         <div className="relative flex items-center justify-center lg:col-span-5" data-community-map>
           <div className="relative w-[min(84vw,500px)]" data-reveal="scale" data-brush-exclude="circle">
-            <Disc tone="light" className="w-full bg-white">
+            <Disc tone="light" className="w-full bg-paper">
               <div className="absolute inset-[9%]">
                 <CommunityMap />
               </div>
@@ -207,7 +204,7 @@ export function CommunitySection() {
       </div>
 
       {/* ── Interests marquee ── */}
-      <div className="-mx-[var(--gutter)] mt-[clamp(96px,12vw,170px)] border-y border-line py-6 sm:py-8">
+      <div className="-mx-[var(--gutter)] mt-[clamp(80px,7vw,112px)] border-y border-line py-6 sm:py-8">
         <p className="sr-only">Interest areas: {INTERESTS.join(', ')}.</p>
         <div aria-hidden="true">
           <Marquee speed={55}>
@@ -221,45 +218,6 @@ export function CommunitySection() {
               </span>
             ))}
           </Marquee>
-        </div>
-      </div>
-
-      {/* ── Stats: shown only once verified ── */}
-      {statsData.verified && (
-        <dl className="mt-16 grid grid-cols-2 border-t border-line md:grid-cols-4" data-reveal-group>
-          {statsData.items.map((s) => (
-            <div key={s.id} data-reveal className="py-6 pr-4">
-              <dt className="t-label text-mute">{s.label}</dt>
-              <dd className="t-display mt-2 text-[clamp(36px,4vw,60px)]">{s.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
-      {/* ── CTA ── */}
-      <div className="mt-[clamp(80px,10vw,150px)] grid gap-10 border-t border-line pt-12 lg:grid-cols-12 lg:items-end lg:gap-8">
-        <MaskLines
-          as="p"
-          lines={[
-            <>
-              Pull up a <em className="text-green">chair</em>.
-            </>,
-          ]}
-          className="t-display text-[clamp(40px,6vw,96px)] lg:col-span-7"
-        />
-        <div className="lg:col-span-5" data-reveal>
-          <p className="t-body max-w-[30rem] text-graphite">
-            Membership is open to every IITM BS student — curiosity is the only prerequisite. A growing community
-            that meets online.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-5">
-            <PillButton tone="ink" onClick={() => smoothScrollTo('#join')}>
-              Join the society
-            </PillButton>
-            <TextCta to={contacts.instagramUrl}>
-              Follow {contacts.instagramHandle}
-            </TextCta>
-          </div>
         </div>
       </div>
     </section>

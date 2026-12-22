@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { getLenis, prefersReducedMotion } from '@/lib/animations';
 import { markIntroDone } from '@/lib/intro';
+import { siteConfig } from '@/config/site';
 
 /**
  * Opening — "signal from noise".
@@ -16,9 +17,8 @@ import { markIntroDone } from '@/lib/intro';
  * own small delay so shapes form as a wave rather than all at once.
  */
 
-const INK = '#0a0c0b';
-const GREEN = '#1c634d';
-const CANDLE = ['#4c9367', '#1a5a48', '#1c634d'];
+const LIGHT_CANDLES = ['#4c9367', '#1a5a48', '#1c634d'];
+const DARK_CANDLES = ['#a2dbb2', '#6eb695', '#86cca5'];
 
 type P = {
   nx: number; ny: number; // noise home
@@ -32,9 +32,14 @@ type P = {
   ph: number; // drift phase
 };
 
-const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const local = (p: number, d: number) => ease(clamp((p - d * 0.4) / 0.6));
+// Leave each particle more of the phase to travel, easing continuously
+// through its midpoint and coming to rest at both ends of the curve.
+function local(progress: number, delay: number) {
+  const t = (progress - delay * 0.3) / 0.7;
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -92,7 +97,7 @@ function buildParticles(w: number, h: number): P[] {
   ];
 
   // ── ring: hero disc border ──
-  const R = Math.min(h * 0.94, w * 0.92) / 2;
+  const R = Math.min(w * (w < 640 ? 1.32 : 0.94), Math.max(h - 132, w < 640 ? 448 : 460)) / 2;
 
   const out: P[] = [];
   for (let i = 0; i < N; i++) {
@@ -148,12 +153,21 @@ export function Preloader() {
     const root = rootRef.current;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!root || !canvas || !ctx) return;
+    if (!root || !canvas || !ctx) {
+      markIntroDone();
+      const frame = requestAnimationFrame(() => setGone(true));
+      return () => cancelAnimationFrame(frame);
+    }
 
     const html = document.documentElement;
+    const skipButton = root.querySelector('button');
+    const styles = getComputedStyle(root);
+    const ink = styles.color;
+    const green = styles.getPropertyValue('--color-green').trim();
+    const candles = html.dataset.theme === 'dark' ? DARK_CANDLES : LIGHT_CANDLES;
+    const previousOverflow = html.style.overflow;
     html.style.overflow = 'hidden';
     const lenisTimer = window.setTimeout(() => getLenis()?.stop(), 0);
-    let waitTimer = 0;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = window.innerWidth;
@@ -165,13 +179,14 @@ export function Preloader() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const parts = buildParticles(w, h);
-    const st = { alpha: 0, p1: 0, p2: 0, p3: 0, ringAlpha: 1, counter: 0 };
+    const st = { alpha: 0, p1: 0, p2: 0, p3: 0, counter: 0 };
+    const inkPts: number[] = [];
+    const greenPts: number[][] = [[], [], [], []]; // chart-green, candle0..2
 
     const render = (time: number) => {
       ctx.clearRect(0, 0, w, h);
-      ctx.globalAlpha = st.alpha;
-      const inkPts: number[] = [];
-      const greenPts: number[][] = [[], [], [], []]; // chart-green, candle0..2
+      inkPts.length = 0;
+      for (const points of greenPts) points.length = 0;
       for (const p of parts) {
         const t1 = local(st.p1, p.d);
         const t2 = local(st.p2, p.d);
@@ -185,7 +200,7 @@ export function Preloader() {
         y += (p.ly - y) * t2;
         x += (p.rx - x) * t3;
         y += (p.ry - y) * t3;
-        const size = p.s * (t3 > 0.5 ? 0.8 : 1);
+        const size = p.s * (1 - 0.2 * t3);
         const inLogo = t2 > 0.5 && t3 < 0.5;
         if (inLogo && p.candle >= 0) greenPts[p.candle + 1].push(x, y, size);
         else if (!inLogo && p.green && t3 < 0.5) greenPts[0].push(x, y, size);
@@ -196,9 +211,9 @@ export function Preloader() {
         ctx.globalAlpha = st.alpha * a;
         for (let i = 0; i < arr.length; i += 3) ctx.fillRect(arr[i] - arr[i + 2] / 2, arr[i + 1] - arr[i + 2] / 2, arr[i + 2], arr[i + 2]);
       };
-      draw(inkPts, INK, st.p3 > 0.4 ? st.ringAlpha * 0.8 : 0.9);
-      draw(greenPts[0], GREEN);
-      CANDLE.forEach((c, i) => draw(greenPts[i + 1], c));
+      draw(inkPts, ink, 0.9 - 0.15 * st.p3);
+      draw(greenPts[0], green);
+      candles.forEach((c, i) => draw(greenPts[i + 1], c));
       ctx.globalAlpha = 1;
     };
 
@@ -206,61 +221,66 @@ export function Preloader() {
     gsap.ticker.add(tick);
 
     const finish = () => {
-      html.style.overflow = '';
-      getLenis()?.start();
+      markIntroDone();
+      try { sessionStorage.setItem('amartya-intro', 'seen'); } catch { /* Storage blocked. */ }
       setGone(true);
     };
 
+    // Durations are wall-clock seconds. Leave a beat for the mark to settle,
+    // then start the dial under the expanding ring before fading the canvas.
     const tl = gsap.timeline({ onComplete: finish });
-    tl.to(st, { alpha: 1, duration: 0.7, ease: 'power1.out' }, 0)
-      .to(captionRef.current, { opacity: 1, duration: 0.8, ease: 'power1.out' }, 0.3)
-      // noise → signal
-      .to(st, { p1: 1, duration: 1.5, ease: 'none' }, 0.9)
-      // signal → mark
-      .to(st, { p2: 1, duration: 1.3, ease: 'none' }, 2.6)
-      .to(captionRef.current, { opacity: 0, duration: 0.4 }, 2.6)
-      .fromTo(wordRef.current, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out' }, 3.4)
-      .to(
-        st,
-        {
-          counter: 100,
-          duration: 4.0,
-          ease: 'power1.inOut',
-          onUpdate: () => {
-            if (counterRef.current) counterRef.current.textContent = String(Math.round(st.counter)).padStart(3, '0');
-          },
+    tl.to(st, { alpha: 1, duration: 0.34, ease: 'sine.out' }, 0)
+      .to(st, { p1: 1, duration: 0.83, ease: 'none' }, 0.17)
+      .to(st, { p2: 1, duration: 0.7, ease: 'none' }, 1.04)
+      .to(captionRef.current, { opacity: 0, duration: 0.3, ease: 'sine.inOut' }, 1.32)
+      .fromTo(wordRef.current, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 1.43)
+      .to(st, {
+        counter: 100,
+        duration: 2.45,
+        ease: 'sine.inOut',
+        onUpdate: () => {
+          const counter = counterRef.current;
+          const value = String(Math.round(st.counter)).padStart(3, '0');
+          if (counter && counter.textContent !== value) counter.textContent = value;
         },
-        0.2
-      )
-      // hold the mark until the routed page has mounted
-      .addPause(4.3, () => {
-        const ready = () => document.querySelector('#main-content > *') !== null;
-        const check = () => (ready() ? tl.resume() : (waitTimer = window.setTimeout(check, 80)));
-        check();
-      })
-      // mark → coin (ring = hero disc border)
-      .to(wordRef.current, { opacity: 0, y: -10, duration: 0.5, ease: 'power2.in' }, 4.35)
-      .to(st, { p3: 1, duration: 1.2, ease: 'none' }, 4.4)
-      .call(markIntroDone, [], 5.1)
-      .to(root.querySelector('[data-meta]'), { opacity: 0, duration: 0.4 }, 5.0)
-      .to(root, { backgroundColor: 'rgba(255,255,255,0)', duration: 0.8, ease: 'power2.inOut' }, 5.2)
-      .to(st, { ringAlpha: 0, duration: 0.8, ease: 'power2.inOut' }, 5.4);
+      }, 0)
+      .to(wordRef.current, { opacity: 0, y: -8, duration: 0.32, ease: 'sine.inOut' }, 2)
+      .to(st, { p3: 1, duration: 0.77, ease: 'none' }, 2.05)
+      .call(markIntroDone, [], 2.16)
+      .to(skipButton, { autoAlpha: 0, duration: 0.24, ease: 'sine.inOut' }, 2.25)
+      .to(root.querySelector('[data-meta]'), { opacity: 0, duration: 0.28 }, 2.5)
+      .to(root, { opacity: 0, duration: 0.54, ease: 'sine.inOut' }, 2.54);
 
-    const skip = (e: KeyboardEvent | PointerEvent) => {
-      if (e instanceof KeyboardEvent && !['Escape', 'Enter', ' '].includes(e.key)) return;
-      if (tl.time() < 4.2) tl.seek(4.2);
+    const skipKey = (event: KeyboardEvent) => {
+      if (!['Escape', 'Enter', ' ', 'Tab'].includes(event.key)) return;
+      // Tab should reach the page's first control, not focus a disappearing button.
+      if (event.key === 'Tab') {
+        if (skipButton) skipButton.tabIndex = -1;
+      } else {
+        event.preventDefault();
+      }
+      finish();
     };
-    window.addEventListener('keydown', skip);
-    root.addEventListener('pointerdown', skip);
+    // A suspended animation must never keep the page locked.
+    const deadline = window.setTimeout(finish, tl.duration() * 1000 + 600);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    motion.addEventListener('change', finish);
+    window.addEventListener('keydown', skipKey);
+    window.addEventListener('wheel', finish, { passive: true });
+    root.addEventListener('click', finish);
+    root.addEventListener('touchmove', finish, { passive: true });
 
     return () => {
       window.clearTimeout(lenisTimer);
-      window.clearTimeout(waitTimer);
-      window.removeEventListener('keydown', skip);
-      root.removeEventListener('pointerdown', skip);
+      window.clearTimeout(deadline);
+      motion.removeEventListener('change', finish);
+      window.removeEventListener('keydown', skipKey);
+      window.removeEventListener('wheel', finish);
+      root.removeEventListener('click', finish);
+      root.removeEventListener('touchmove', finish);
       gsap.ticker.remove(tick);
       tl.kill();
-      html.style.overflow = '';
+      html.style.overflow = previousOverflow;
       getLenis()?.start();
     };
   }, [gone]);
@@ -270,12 +290,16 @@ export function Preloader() {
   return (
     <div
       ref={rootRef}
-      className="fixed inset-0 z-[100] bg-white text-ink cursor-progress"
-      role="status"
-      aria-live="polite"
-      aria-label="Loading Amartya Finance Society"
+      className="fixed inset-0 z-[100] cursor-pointer bg-paper text-ink"
     >
+      <span className="sr-only" role="status">Opening {siteConfig.name}</span>
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0" />
+      <button
+        type="button"
+        className="absolute top-3 right-[var(--gutter)] min-h-11 cursor-pointer bg-paper px-2 text-sm text-graphite hover:text-green"
+      >
+        <span className="link-sweep">Skip intro</span>
+      </button>
 
       <div
         ref={wordRef}
@@ -286,11 +310,11 @@ export function Preloader() {
         <span className="font-display text-[clamp(22px,2.6vw,34px)] font-normal tracking-[0.28em] text-ink">AMARTYA</span>
       </div>
 
-      <div data-meta className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between px-[var(--gutter)] pb-6 text-[13px] text-mute">
-        <p ref={captionRef} className="opacity-0">
-          Finding the signal in the noise
+      <div data-meta aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between px-[var(--gutter)] pb-6 text-[13px] text-mute">
+        <p ref={captionRef} className="-mx-2 bg-paper px-2 py-1 text-ink">
+          {siteConfig.name}
         </p>
-        <span>
+        <span className="-mx-2 bg-paper px-2 py-1">
           <span ref={counterRef} className="tabular-nums text-ink">000</span>
           <span className="text-green">%</span>
         </span>

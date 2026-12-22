@@ -5,7 +5,7 @@
 export function PageSkeleton() {
   return (
     <div
-      className="min-h-screen bg-white px-[var(--gutter)] pt-[clamp(120px,14vw,184px)]"
+      className="min-h-screen bg-paper px-[var(--gutter)] pt-[clamp(120px,14vw,184px)]"
       aria-busy="true"
       aria-label="Loading page content"
       role="status"

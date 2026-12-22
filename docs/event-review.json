@@ -1,0 +1,30 @@
+[
+  {
+    "id": "ig-DCiscj4Iy_w",
+    "slug": "fund-management-in-india-2024",
+    "status": "announcement-only",
+    "title": "Fund Management in India",
+    "kind": "speaker-session",
+    "scheduledDate": "2024-11-20",
+    "startTime": "18:00",
+    "mode": "online",
+    "venue": "Google Meet",
+    "speakers": [{"name": "Saransh Maheshwari", "role": "Chartered accountant, former Goldman Sachs senior analyst and former head of finance at True Beacon"}],
+    "topics": ["Fund management strategies and opportunities in India"],
+    "posterAndAnnouncement": "https://www.instagram.com/amartya_iitmbs/p/DCiscj4Iy_w/"
+  },
+  {
+    "id": "ig-DBBHIorzZAZ",
+    "slug": "study-abroad-in-finance-2024",
+    "status": "announcement-only",
+    "title": "Exploring Global Opportunities: Study Abroad in Finance",
+    "kind": "speaker-session",
+    "scheduledDate": "2024-10-13",
+    "startTime": "10:30",
+    "mode": "online",
+    "venue": "Google Meet",
+    "speakers": [{"name": "Mehul Mehta", "role": "Quantitative finance professional and YouTuber"}],
+    "topics": ["Preparing for graduate study in finance", "International study options"],
+    "posterAndAnnouncement": "https://www.instagram.com/amartya_iitmbs/p/DBBHIorzZAZ/"
+  }
+]

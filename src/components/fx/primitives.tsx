@@ -90,9 +90,9 @@ export function PillButton({
   className?: string;
 }) {
   const tones = {
-    ink: 'bg-ink text-white hover:bg-green',
-    green: 'bg-green text-white hover:bg-ink',
-    paper: 'bg-white text-ink hover:bg-green hover:text-white',
+    ink: 'bg-ink text-paper hover:bg-green',
+    green: 'bg-green text-paper hover:bg-ink',
+    paper: 'bg-paper text-ink hover:bg-green hover:text-paper',
   } as const;
   return (
     <button

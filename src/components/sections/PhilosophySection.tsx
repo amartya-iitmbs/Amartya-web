@@ -1,8 +1,8 @@
-import { smoothScrollTo } from '@/lib/animations';
+import { Link } from 'react-router';
 import { AmartyaEmblem } from '@/components/ui/AmartyaLogo';
 
 /**
- * Our approach — a short centred statement under the hero, in the manner of
+ * About Amartya — a short centred statement under the hero, in the manner of
  * the reference site's introduction: the society's logo, two short paragraphs, one link.
  */
 export function PhilosophySection() {
@@ -10,30 +10,25 @@ export function PhilosophySection() {
     <section
       id="philosophy"
       aria-labelledby="philosophy-title"
-      className="relative flex min-h-[80svh] items-center justify-center px-[var(--gutter)] py-[clamp(96px,12vw,160px)]"
+      className="relative flex items-center justify-center px-[var(--gutter)] py-[clamp(52px,6vw,96px)]"
     >
       <div className="mx-auto flex max-w-[40rem] flex-col items-center text-center">
         <h2 id="philosophy-title" className="sr-only">
-          Our approach
+          About Amartya
         </h2>
         <span className="flex aspect-square w-[clamp(148px,13vw,184px)] items-center justify-center rounded-full border border-ink/15 bg-white shadow-[inset_0_0_0_6px_#fff,inset_0_0_0_7px_rgba(10,12,11,0.06)]">
           <AmartyaEmblem className="w-[70%] translate-y-[2%]" />
         </span>
         <p className="mt-8 font-display text-[clamp(20px,1.7vw,24px)] font-light leading-[1.45] text-ink">
-          Amartya exists to make finance make sense. Markets move on information, incentives and judgement, and
-          learning to read them is a skill anyone can build.
+          Amartya is the official finance society of the IIT Madras BS Degree. We welcome students at every level, with no prior finance knowledge needed.
         </p>
-        <p className="mt-6 font-display text-[clamp(20px,1.7vw,24px)] font-light leading-[1.45] text-ink">
-          We turn lectures, case studies and live markets into shared learning, so every IITM BS student can think
-          clearly about money, risk and the economy.
+        <p className="mt-5 t-body max-w-[54ch] text-graphite">
+          Join a workshop, research a company with classmates or test your ideas in a case competition.
+          Our online bootcamps bring students across India together to learn from one another.
         </p>
-        <button
-          type="button"
-          onClick={() => smoothScrollTo('#domains', -20)}
-          className="link-under mt-10 cursor-pointer text-[15px] font-medium text-ink"
-        >
+        <Link to="/#domains" className="link-under mt-8 text-[15px] font-medium text-ink">
           Explore our domains
-        </button>
+        </Link>
       </div>
     </section>
   );

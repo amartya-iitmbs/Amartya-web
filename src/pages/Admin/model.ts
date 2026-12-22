@@ -50,10 +50,9 @@ export const SETTINGS: {
   type: 'email' | 'url' | 'text';
 }[] = [
   { key: 'contact_email', label: 'Contact email', hint: 'Shown on the contact and join sections.', type: 'email' },
-  { key: 'society_email', label: 'Society email', hint: 'The official society inbox.', type: 'email' },
+  { key: 'society_email', label: 'Society email', hint: 'Society inbox for collaboration proposals.', type: 'email' },
   { key: 'instagram_url', label: 'Instagram link', hint: 'Full profile link, starting with https://', type: 'url' },
   { key: 'instagram_handle', label: 'Instagram handle', hint: 'For example @amartya.iitmbs', type: 'text' },
-  { key: 'whatsapp_url', label: 'WhatsApp community link', hint: 'Invite link, starting with https://', type: 'url' },
   {
     key: 'bootcamp_schedule_url',
     label: 'Bootcamp schedule link',

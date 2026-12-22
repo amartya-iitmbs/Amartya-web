@@ -10,8 +10,8 @@ const EVENTS: EventRow[] = [
     title: 'Winter Finance Bootcamp',
     kind: 'bootcamp',
     summary: 'A comprehensive introduction to finance.',
-    start_date: '2025-01-02',
-    end_date: '2025-02-05',
+    start_date: '2026-01-02',
+    end_date: '2026-02-05',
     mode: 'online',
     banner_src: '/assets/images/wfb.png',
     banner_alt: 'Bootcamp banner',
@@ -143,8 +143,8 @@ describe('Admin console', () => {
     expect(screen.getByLabelText(/^Slug/)).toHaveValue('winter-finance-bootcamp');
     expect(screen.getByRole('combobox', { name: 'Kind' })).toHaveTextContent('Bootcamp');
     expect(screen.getByRole('combobox', { name: 'Mode' })).toHaveTextContent('Online');
-    expect(screen.getByLabelText(/^Start date/)).toHaveValue('2025-01-02');
-    expect(screen.getByLabelText('End date')).toHaveValue('2025-02-05');
+    expect(screen.getByLabelText(/^Start date/)).toHaveValue('2026-01-02');
+    expect(screen.getByLabelText('End date')).toHaveValue('2026-02-05');
     expect(screen.getByLabelText('Link 1 URL')).toHaveValue('https://example.org/schedule');
     expect(screen.getByLabelText('Featured')).toBeChecked();
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();

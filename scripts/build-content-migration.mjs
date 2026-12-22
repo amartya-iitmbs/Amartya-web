@@ -45,7 +45,6 @@ const settings = [
   ['society_email', c.societyEmail],
   ['instagram_url', c.instagramUrl],
   ['instagram_handle', c.instagramHandle],
-  ['whatsapp_url', c.whatsappCommunityUrl],
   ['bootcamp_schedule_url', c.bootcampScheduleUrl],
 ].map(([k, v]) => `  (${q(k)}, ${q(v)})`);
 

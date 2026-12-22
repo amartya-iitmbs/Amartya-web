@@ -386,7 +386,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-ink/40 p-4 sm:items-center"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 p-4 sm:items-center"
       onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
     >
       <div
@@ -396,7 +396,7 @@ export function ConfirmDialog({
         aria-labelledby="admin-confirm-title"
         aria-describedby="admin-confirm-body"
         onKeyDown={onKeyDown}
-        className="w-full max-w-md rounded-[4px] border border-line bg-white p-6 shadow-[0_24px_60px_-24px_rgba(10,12,11,0.45)]"
+        className="w-full max-w-md rounded-[4px] border border-line bg-paper p-6 shadow-[0_24px_60px_-24px_rgba(10,12,11,0.45)]"
       >
         <h2 id="admin-confirm-title" className="text-[17px] font-medium leading-snug text-ink [overflow-wrap:anywhere]">
           {title}
@@ -416,7 +416,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className="min-h-[40px] cursor-pointer rounded-full border border-danger bg-danger px-5 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90"
+            className="min-h-[40px] cursor-pointer rounded-full border border-danger bg-danger px-5 text-[12.5px] font-medium text-paper transition-opacity hover:opacity-90"
           >
             {confirmLabel}
           </button>

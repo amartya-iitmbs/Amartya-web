@@ -37,14 +37,14 @@ export type ButtonProps =
 /* Ledger & Ink: ink is the default action, green answers on hover.
    `inverse` is for use on dark (bg-ink) sections. */
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-ink text-white border border-ink hover:bg-green hover:border-green',
+  primary: 'bg-ink text-paper border border-ink hover:bg-green hover:border-green',
   secondary:
-    'bg-paper-2 text-ink border border-line hover:border-ink hover:bg-white',
+    'bg-paper-2 text-ink border border-line hover:border-ink hover:bg-paper',
   outline:
-    'bg-transparent text-ink border border-ink/25 hover:border-ink hover:bg-ink hover:text-white',
+    'bg-transparent text-ink border border-ink/25 hover:border-ink hover:bg-ink hover:text-paper',
   ghost: 'bg-transparent text-graphite border border-transparent hover:text-ink hover:bg-paper-2',
   inverse:
-    'bg-white text-ink border border-white hover:bg-green hover:border-green hover:text-white',
+    'bg-paper text-ink border border-paper hover:bg-green hover:border-green hover:text-paper',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

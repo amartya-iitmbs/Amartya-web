@@ -1,14 +1,14 @@
 /**
  * Live site content from Supabase (events, resources, site_settings).
  *
- * Each hook returns the bundled content immediately, then swaps in the
+ * Each hook returns the bundled content immediately, then merges in the
  * database version once it loads — so pages never wait on the network and
  * still work if Supabase is unreachable or not configured. Reads use the
  * public (publishable) key; row-level security allows select only. All
  * writes go through /api/admin on the server.
  */
 import { useSyncExternalStore } from 'react';
-import { eventsData, type AmartyaEvent, type EventKind } from '@/content/events';
+import { eventsData, recordedEvents, type AmartyaEvent, type EventKind } from '@/content/events';
 import { resourcesData, type Resource, type ResourceKind, type ResourceLevel } from '@/content/resources';
 import { siteConfig } from '@/config/site';
 
@@ -62,6 +62,7 @@ export type Contacts = { -readonly [K in keyof typeof siteConfig.contacts]: stri
 
 export function eventFromRow(r: EventRow): AmartyaEvent {
   return {
+    id: r.id ?? r.slug,
     slug: r.slug,
     title: r.title,
     kind: r.kind,
@@ -99,7 +100,6 @@ const SETTING_TO_CONTACT: Record<string, keyof Contacts> = {
   society_email: 'societyEmail',
   instagram_url: 'instagramUrl',
   instagram_handle: 'instagramHandle',
-  whatsapp_url: 'whatsappCommunityUrl',
   bootcamp_schedule_url: 'bootcampScheduleUrl',
 };
 
@@ -150,18 +150,47 @@ function createStore<T>(initial: T, load: () => Promise<T>) {
   };
 }
 
-const eventsStore = createStore<AmartyaEvent[]>(eventsData, async () => {
+// The public archive includes editorial detail beyond the admin table's
+// columns. Keep it even when an older seed is still live on Supabase.
+export const bundledEvents = [...eventsData, ...recordedEvents];
+
+export function mergeEvents(rows: EventRow[]) {
+  const merged = new Map(bundledEvents.map((event) => [event.slug, event]));
+  for (const row of rows) {
+    const stored = eventFromRow(row);
+    const local = merged.get(stored.slug);
+    if (!local) {
+      merged.set(stored.slug, stored);
+      continue;
+    }
+    if (!local.startDate || !stored.startDate) continue;
+    // Ignore the original mistimed seed, without writing to the database.
+    if (local.slug === 'winter-finance-bootcamp-2026' && stored.startDate.startsWith('2025-')) continue;
+    merged.set(stored.slug, {
+      ...local,
+      ...stored,
+      id: local.id ?? stored.id,
+      banner: stored.banner ?? local.banner,
+      links: [...stored.links, ...local.links.filter((link) => !stored.links.some((s) => s.url === link.url))],
+    });
+  }
+  return [...merged.values()];
+}
+
+const eventsStore = createStore<AmartyaEvent[]>(bundledEvents, async () => {
   const rows = await select<EventRow>('events', 'select=*&order=start_date.desc');
-  return rows.map(eventFromRow);
+  return mergeEvents(rows);
 });
 
 const resourcesStore = createStore<Resource[]>(resourcesData, async () => {
   const rows = await select<ResourceRow>('resources', 'select=*&order=sort_order.asc,title.asc');
-  return rows.map(resourceFromRow);
+  const live = rows.map(resourceFromRow);
+  const ids = new Set(live.map((item) => item.id));
+  return [...live, ...resourcesData.filter((item) => !ids.has(item.id))];
 });
 
 const contactsStore = createStore<Contacts>({ ...siteConfig.contacts }, async () =>
-  contactsFromRows(await select<SettingRow>('site_settings', 'select=key,value'))
+  contactsFromRows(await select<SettingRow>('site_settings', 'select=key,value&key=in.(' + Object.keys(SETTING_TO_CONTACT).join(',') + ')'))
 );
 
 export function useEvents(): AmartyaEvent[] {

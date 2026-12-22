@@ -15,27 +15,38 @@ export function RootLayout() {
     return initScrollReveal();
   }, [location.pathname]);
 
-  const { pathname, hash } = location;
+  // Run after the route and any fonts have settled. Hash changes, including
+  // activating the same link twice, should move keyboard focus as well.
   useEffect(() => {
-    if (!hash || hash.length < 2) return;
-    let tries = 0;
-    let timer = 0;
-    const scrollWhenReady = () => {
-      let exists: boolean;
-      try {
-        exists = document.querySelector(hash) !== null;
-      } catch {
-        return;
+    const { hash, pathname, search } = location;
+    if (search && !hash) return;
+    const id = hash ? hash.slice(1) : 'main-content';
+    if (!/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(id)) return;
+    let cancelled = false;
+    const visit = () => {
+      if (cancelled) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+      if (hash || location.key !== 'default') {
+        if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
       }
-      if (exists) smoothScrollTo(hash, -20);
-      else if (++tries < 40) timer = window.setTimeout(scrollWhenReady, 100);
+      if (hash) {
+        getLenis()?.resize();
+        smoothScrollTo('#' + id);
+      } else if (pathname === '/') {
+        smoothScrollTo(0);
+      }
     };
-    scrollWhenReady();
-    return () => window.clearTimeout(timer);
-  }, [pathname, hash]);
+    // Let responsive sections measure their content before reading the target.
+    void Promise.resolve(document.fonts?.ready).then(() => {
+      if (!cancelled) requestAnimationFrame(() => requestAnimationFrame(visit));
+    });
+    return () => { cancelled = true; };
+  }, [location]);
 
   return (
-    <div className="tex-grain relative flex min-h-screen flex-col bg-white text-ink">
+    <div className="tex-grain relative flex min-h-screen flex-col bg-paper text-ink">
       <Header />
       <main id="main-content" tabIndex={-1} className="relative z-[1] flex-1 focus:outline-none">
         <Outlet />

@@ -29,7 +29,7 @@ export function SearchField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={label}
-        className="min-h-[46px] w-full rounded-full border border-line bg-white py-2.5 pl-11 pr-11 text-[14px] text-ink transition-colors duration-300 placeholder:text-mute-2 hover:border-ink/40 focus:border-green focus:outline-none focus:ring-1 focus:ring-green [&::-webkit-search-cancel-button]:hidden"
+        className="min-h-[46px] w-full rounded-full border border-line bg-paper py-2.5 pl-11 pr-11 text-[14px] text-ink transition-colors duration-300 placeholder:text-mute hover:border-ink/40 focus:border-green focus:outline-none focus:ring-1 focus:ring-green [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button

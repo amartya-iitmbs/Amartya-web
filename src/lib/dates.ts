@@ -3,30 +3,69 @@ import type { AmartyaEvent, EventStatus } from '@/content/events';
 const TIMEZONE = 'Asia/Kolkata';
 
 export function parseDate(isoDateStr: string): Date {
-  const [year, month, day] = isoDateStr.split('-').map(Number);
-  // Construct date in local/IST representation without UTC shift issues
-  return new Date(year, (month || 1) - 1, day || 1);
+  return new Date(isoDateStr + 'T00:00:00+05:30');
 }
 
-export function getEventStatus(
-  event: AmartyaEvent,
-  now: Date = new Date()
-): EventStatus {
-  const start = parseDate(event.startDate);
-  start.setHours(0, 0, 0, 0);
+function instant(date: string, time: string): number {
+  return Date.parse(date + 'T' + time + '+05:30');
+}
 
-  const end = event.endDate ? parseDate(event.endDate) : new Date(start);
-  end.setHours(23, 59, 59, 999);
+function eventWindow(event: AmartyaEvent) {
+  if (!event.startDate) return;
+  const endDate = event.endDate ?? event.startDate;
+  return {
+    start: instant(event.startDate, event.startTime ?? '00:00'),
+    end: event.endTime ? instant(endDate, event.endTime) : instant(endDate, '00:00') + 86400000,
+  };
+}
 
-  const current = new Date(now);
+export function getEventStatus(event: AmartyaEvent, now: Date = new Date()): EventStatus {
+  const range = eventWindow(event);
+  if (!range || now.getTime() >= range.end) return 'past';
+  return now.getTime() < range.start ? 'upcoming' : 'live';
+}
 
-  if (current > end) {
-    return 'past';
+/** Only wake an open archive when a date, time or deadline changes its state. */
+export function nextCatalogChange(events: AmartyaEvent[], now = Date.now()) {
+  let next = Infinity;
+  for (const event of events) {
+    const range = eventWindow(event);
+    if (!range) continue;
+    const cutoff = event.registrationCloses && Date.parse(event.registrationCloses);
+    if (cutoff && cutoff > now) next = Math.min(next, cutoff);
+    if (range.start > now) next = Math.min(next, range.start);
+    if (range.end > now) next = Math.min(next, range.end);
   }
-  if (current >= start && current <= end) {
-    return 'live';
+  return next;
+}
+
+export function registrationOpen(event: AmartyaEvent, now: Date = new Date()): boolean {
+  return !!event.registrationUrl && getEventStatus(event, now) !== 'past'
+    && (!event.registrationCloses || Date.parse(event.registrationCloses) > now.getTime());
+}
+
+/** Google Calendar's end date is exclusive for all-day events. */
+export function calendarLink(event: AmartyaEvent, pageUrl: string, now: Date = new Date()) {
+  if (!event.startDate || getEventStatus(event, now) !== 'upcoming') return;
+  const end = event.endDate ?? event.startDate;
+  let dates: string;
+  if (event.startTime && event.endTime) {
+    dates = event.startDate + 'T' + event.startTime + '00/' + end + 'T' + event.endTime + '00';
+  } else if (!event.startTime && !event.endTime) {
+    const exclusive = new Date(Date.parse(end) + 86400000).toISOString().slice(0, 10);
+    dates = event.startDate + '/' + exclusive;
+  } else {
+    return; // A start time without an end time is not enough for a timed event.
   }
-  return 'upcoming';
+  const query = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: event.title,
+    dates: dates.replace(/[-:]/g, ''),
+    ctz: TIMEZONE,
+    details: pageUrl,
+    location: event.venue ?? '',
+  });
+  return 'https://calendar.google.com/calendar/render?' + query.toString();
 }
 
 const monthFormatter = new Intl.DateTimeFormat('en-IN', {
@@ -76,4 +115,13 @@ export function formatDateRange(startDateStr: string, endDateStr?: string): stri
   }
 
   return `${startDay} ${startMonth} ${startYear} – ${endDay} ${endMonth} ${endYear}`;
+}
+
+const fullDate = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: TIMEZONE,
+});
+
+export function formatFullDateRange(start: string, end?: string) {
+  const first = fullDate.format(parseDate(start));
+  return end && start !== end ? first + ' – ' + fullDate.format(parseDate(end)) : first;
 }

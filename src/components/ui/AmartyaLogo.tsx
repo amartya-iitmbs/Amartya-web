@@ -1,3 +1,4 @@
+import { useDarkMode } from '@/lib/theme';
 import { useId } from 'react';
 
 /* ─────────────────────────────────────────────────────────────────────
@@ -50,9 +51,10 @@ function Candles({ mono, idPrefix }: { mono: boolean; idPrefix: string }) {
 /** The candlestick mark alone — header, footer, small places. No baseline. */
 export function AmartyaLogo({ className = 'h-8 w-8', mono = false }: { className?: string; mono?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const dark = useDarkMode();
   return (
-    <svg viewBox="198 98 241 241" className={className} aria-hidden="true" fill="none">
-      <Candles mono={mono} idPrefix={`am${id}`} />
+    <svg viewBox="198 98 241 241" className={className} color={dark && !mono ? 'var(--color-green)' : undefined} aria-hidden="true" fill="none">
+      <Candles mono={mono || dark} idPrefix={`am${id}`} />
     </svg>
   );
 }

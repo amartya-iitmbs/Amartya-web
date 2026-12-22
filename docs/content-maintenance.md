@@ -1,0 +1,44 @@
+# Maintaining the Amartya website
+
+Use Node 24 and npm. Run `npm ci` and `npm run dev`. The public pages work without credentials. Edit the source files below and review the resulting pages locally.
+
+## Events
+
+1. In [events.ts](../src/content/events.ts), copy a similar entry. Give it a unique permanent `id` and lowercase, hyphenated `slug`. The route is `/events/<slug>`. Keep both identifiers when correcting an entry.
+2. Use `eventsData` for scheduled events with verified dates and mode. Use `recordedEvents` for past sessions supported by a recording, recap or confirmation from the organisers. Keep any original announcement linked. When a completed event's date is unknown, set `archived: true` and omit dates. Store announcements without evidence of completion in [event-review.json](event-review.json) for follow-up. Verify the actual event date separately from the post date.
+3. Enter dates as `YYYY-MM-DD`, times as `HH:mm` in India and deadlines as full ISO timestamps with an offset. Set `endDate` for multi-day programmes. Calendar links use both start and end times, or all-day dates when neither time is given. Keep `registrationUrl` and `registrationCloses` separate from permanent `links` so closed registration cannot appear in recaps.
+4. Add official source, recording and resource URLs to `links`. Use one entry with a `schedule` for a series. Optional fields include `speakers`, `venue`, `highlights` and `featured`. Only add `collaborators` for documented joint events. Past collaborations appear on the homepage. The first featured entry with a banner leads the homepage and the default Events view. The homepage also links the live, upcoming or most recent event when it differs. The archive’s chronological sorts override the featured placement.
+5. Open the archive and the new route. Check the date, year and kind filters, counts, external links and mobile layout. Never submit a registration during testing.
+
+## Media, feedback and community
+
+Save approved, compressed posters and photographs under `public/assets/images/`. A `banner` needs `src` beginning with `/assets/images/`, descriptive `alt`, original `width` and `height`, and an optional `source` permalink. Each `gallery` item uses the same fields with a required source. Omit private attendee data, codes, meeting links and QR invitations. Use the original public post link when rights are unclear.
+
+Add permission-cleared quotes under `testimonials` on the event, with `quote`, an approved `credit` and a public `source`. Leave unavailable fields out. Update selected social posts and the collaboration invitation in [community.ts](../src/content/community.ts).
+
+The Socials section embeds the official Instagram profile. It keeps profile and post links available when the frame cannot load. If the account changes, update its URL and handle in [site.ts](../src/config/site.ts) and review the matching profile embed path in both local header policies. Keep the URL’s trailing slash so the feed resolves to the correct account.
+
+## Society information
+
+- [stats.ts](../src/content/stats.ts) holds the displayed numbers, suffixes, labels and their source. Confirm all four with the society before setting `verified` to true. This flag records editorial status. The figures are visible during review.
+- [site.ts](../src/config/site.ts) holds the official form, programme site, inboxes, Instagram and LinkedIn. Change both `membershipUrl` and `membershipEmbedUrl` when switching forms. Use the iframe source provided by Google Forms and check both URLs while signed out. Update the expected URLs in the home and join tests. The embedded form loads on request, up to 640 px wide and 1,200 px tall. Keep the direct link available for sign-in. The local frame policies in `vercel.json` and `public/_headers` allow the Google Forms path and Amartya’s Instagram profile embed alongside same-origin frames. There is no local registration store or submission endpoint.
+- [domains.ts](../src/content/domains.ts) lists six study areas. Confirm any organisational change with the society first. Each area links to a slug in [learningPaths.ts](../src/content/learningPaths.ts).
+- [resources.ts](../src/content/resources.ts) holds provider, URL, description, level, access, topics and optional artwork. Verify the destination and price. Reference each resource's stable ID in the suggested reading order under `steps`. Check `/resources?path=markets` as an example.
+
+## Market Pulse and articles
+
+[newsletter.ts](../src/config/newsletter.ts) holds Substack URLs. The frame policy excludes Substack, so the subscription link opens Substack directly. The npm predev and prebuild hooks run [refresh-newsletter.mjs](../scripts/refresh-newsletter.mjs). The script accepts canonical publication links and plain-text previews, caches successful results for six hours in `.cache/market-pulse.json` and retains prior data if refresh fails. Visitors see the last built version. Rebuild to publish later posts.
+
+[articles.ts](../src/content/articles.ts) merges the feed with curated previews by slug. Keep curated descriptions brief and update topical tags there. Add original writing or research to `societyArticles` with a canonical URL, slug, title, summary, publication date, platform, tags and optional author or thumbnail. The navigation label Market Pulse points to `/articles`, the one archive for newsletter editions and articles. The homepage introduction at `#newsletter` links there without repeating the article list.
+
+## Appearance and motion
+
+The header button switches between light and dark. [theme.js](../public/theme.js) reads the system preference before the first paint and remembers an explicit choice under `amartya-theme` in local storage. Clear that entry to follow the system again. Use the paper, ink and green colour variables in [theme.css](../src/styles/theme.css) for new sections. Check the controls in both themes.
+
+The [opening animation](../src/components/fx/Preloader.tsx) runs once per session on the homepage. Use a fresh tab to review it. Direct section links and reduced motion skip the animation.
+
+## Build and verify
+
+Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run check-budgets`. Use `npm run preview` to check direct URLs and page metadata. The build prerenders public routes and generates `dist/sitemap.xml`. When adding routes, sync the default build's sitemap to `public/sitemap.xml` for local development.
+
+If Supabase is configured, public rows merge with bundled events by slug and resources by ID. The known mistimed bootcamp seed is ignored. Keep matching admin rows aligned with the files when editing or retiring entries. Removing only a live row leaves the bundled entry visible. Database-only entries require JavaScript until included in a build. The migration generator contains destructive SQL and is unnecessary for content updates.

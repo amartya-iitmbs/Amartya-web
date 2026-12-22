@@ -1,6 +1,8 @@
-import { useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { MaskLines, TextCta } from '@/components/fx/primitives';
-import type { AmartyaEvent, EventBanner, EventKind, EventStatus } from '@/content/events';
+import { Link } from 'react-router';
+import { modeLabels, kindLabels, type AmartyaEvent, type EventBanner, type EventKind, type EventStatus } from '@/content/events';
+import { EventActions } from './EventActions';
 import { formatDateRange, getEventStatus } from '@/lib/dates';
 import { useCatalog } from '@/lib/useCatalog';
 
@@ -12,38 +14,24 @@ import { useCatalog } from '@/lib/useCatalog';
 
 type ComputedEvent = AmartyaEvent & { status: EventStatus };
 
-const MODE_LABEL: Record<AmartyaEvent['mode'], string> = {
-  online: 'Online',
-  offline: 'In person',
-  hybrid: 'Hybrid',
-};
-
-const KIND_LABEL: Record<EventKind, string> = {
-  bootcamp: 'Bootcamp',
-  workshop: 'Workshop',
-  competition: 'Competition',
-  'speaker-session': 'Speaker session',
-  'case-study': 'Case study',
-};
-
 const FORMATS: { kind: EventKind; title: string; meta: string; body: string }[] = [
   {
     kind: 'bootcamp',
     title: 'Bootcamps',
     meta: 'Multi-week',
-    body: 'Cohort-style tracks that move from first principles of finance to applied analysis, one week at a time.',
+    body: 'Work through a topic with peers over several weeks and put it into practice with a case study.',
   },
   {
     kind: 'speaker-session',
     title: 'Speaker sessions',
     meta: 'In conversation',
-    body: 'Conversations with practitioners on markets, careers and policy, and the questions textbooks leave open.',
+    body: 'Ask finance professionals how they got started and what they look for when making decisions.',
   },
   {
     kind: 'competition',
     title: 'Competitions',
     meta: 'Teams',
-    body: 'Pitch, valuation and research challenges that put your conviction, and the numbers behind it, to the test.',
+    body: 'Work in a team to make a case, check the numbers and defend your conclusions.',
   },
 ];
 
@@ -71,7 +59,7 @@ export function StatusMark({ status, className = '' }: { status: EventStatus; cl
 
 /**
  * Event banner with a curtain reveal, slow hover zoom and a cursor-following
- * "View" disc. When `href` is given the whole frame opens it in a new tab
+ * "View" disc. When `href` is given the frame links to the event page
  * (the overlay is a mouse affordance only; keep a real text link nearby).
  */
 export function EventImageFrame({
@@ -79,11 +67,13 @@ export function EventImageFrame({
   href,
   className = '',
   sizes,
+  eager = false,
 }: {
   banner: EventBanner;
   href?: string;
   className?: string;
   sizes?: string;
+  eager?: boolean;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const discRef = useRef<HTMLSpanElement>(null);
@@ -101,9 +91,10 @@ export function EventImageFrame({
   return (
     <div
       ref={frameRef}
-      data-image-reveal
+      data-image-reveal={eager ? undefined : true}
       onPointerEnter={(e) => place(e, true)}
       onPointerMove={(e) => place(e, false)}
+      style={{ aspectRatio: banner.width / banner.height }}
       className={`group/frame relative overflow-hidden rounded-[2px] bg-paper-2 ${href ? '[@media(pointer:fine)]:cursor-none' : ''} ${className}`}
     >
       <img
@@ -112,18 +103,16 @@ export function EventImageFrame({
         width={banner.width}
         height={banner.height}
         sizes={sizes}
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
         decoding="async"
-        className="h-full w-full object-cover transition-transform duration-[1400ms] ease-[var(--ease-editorial)] group-hover/frame:scale-[1.045]"
+        className="h-full w-full object-contain motion-safe:transition-transform duration-[1400ms] ease-[var(--ease-editorial)] motion-safe:group-hover/frame:scale-[1.02]"
       />
       {/* Hairline inset frame for an engraved, printed feel */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-3 border border-white/40" />
       {href && (
         <>
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            to={href}
             tabIndex={-1}
             aria-hidden="true"
             className="absolute inset-0"
@@ -131,9 +120,9 @@ export function EventImageFrame({
           <span
             ref={discRef}
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 hidden h-24 w-24 -translate-x-1/2 -translate-y-1/2 scale-0 items-center justify-center rounded-full bg-ink text-white transition-[left,top,scale] duration-[600ms,600ms,500ms] ease-[var(--ease-editorial)] group-hover/frame:scale-100 [@media(pointer:fine)]:flex"
+            className="pointer-events-none absolute left-1/2 top-1/2 hidden h-24 w-24 -translate-x-1/2 -translate-y-1/2 scale-0 items-center justify-center rounded-full bg-ink text-paper transition-[left,top,scale] duration-[600ms,600ms,500ms] ease-[var(--ease-editorial)] group-hover/frame:scale-100 [@media(pointer:fine)]:flex"
           >
-            <span className="t-label">View ↗</span>
+            <span className="t-label">View →</span>
           </span>
         </>
       )}
@@ -305,31 +294,71 @@ export function FormatGlyph({ kind, className = '' }: { kind: EventKind; classNa
 
 /* ─── Section ─────────────────────────────────────────────────────────── */
 
-function pickFeatured(events: ComputedEvent[]): ComputedEvent | undefined {
+function pickTimelyEvent(events: ComputedEvent[]): ComputedEvent | undefined {
   const live = events.find((e) => e.status === 'live');
   if (live) return live;
   const upcoming = events
     .filter((e) => e.status === 'upcoming')
-    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+    .sort((a, b) => (a.startDate ?? '').localeCompare(b.startDate ?? ''));
   if (upcoming.length) return upcoming.find((e) => e.featured) ?? upcoming[0];
   const past = events
-    .filter((e) => e.status === 'past')
-    .sort((a, b) => (b.endDate ?? b.startDate).localeCompare(a.endDate ?? a.startDate));
+    .filter((e) => e.status === 'past' && e.startDate)
+    .sort((a, b) => (b.endDate ?? b.startDate ?? '').localeCompare(a.endDate ?? a.startDate ?? ''));
   return past[0];
+}
+
+export function FeaturedEvent({ event, home = false }: { event: AmartyaEvent; home?: boolean }) {
+  const Heading = home ? 'h3' : 'h2';
+  const path = '/events/' + event.slug;
+  const status = getEventStatus(event);
+  return (
+    <article className="grid items-center gap-7 border-y border-line py-8 md:grid-cols-12 md:gap-10 md:py-10">
+      <div className="min-w-0 md:col-span-7">
+        {event.banner ? (
+          <EventImageFrame
+            banner={event.banner}
+            href={path}
+            sizes="(min-width: 768px) 58vw, 100vw"
+            eager={!home}
+          />
+        ) : (
+          <div className="tex-ledger flex aspect-[16/9] items-center justify-center border border-line text-green">
+            <FormatGlyph kind={event.kind} className="w-[34%]" />
+          </div>
+        )}
+      </div>
+      <div className="min-w-0 md:col-span-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-green">
+          <span className="inline-flex items-center gap-2 font-medium">
+            <span aria-hidden="true">✦</span>
+            {event.featured ? 'Featured ' + kindLabels[event.kind].toLowerCase() : kindLabels[event.kind]}
+          </span>
+          <StatusMark status={status} />
+        </div>
+        <Heading className="t-display mt-5 text-[clamp(38px,4.5vw,76px)] text-ink [overflow-wrap:anywhere]">
+          <Link to={path} className="hover:text-green">{event.title}</Link>
+        </Heading>
+        <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-green">
+          {event.startDate && <span>{formatDateRange(event.startDate, event.endDate)}</span>}
+          {event.mode && <span>{modeLabels[event.mode]}</span>}
+        </div>
+        <p className="t-body mt-5 max-w-[50ch] text-graphite">{event.summary}</p>
+        <EventActions event={event} />
+      </div>
+    </article>
+  );
 }
 
 export function EventsSection() {
   const { events } = useCatalog();
-  const featured = useMemo(
-    () => pickFeatured(events.map((e) => ({ ...e, status: getEventStatus(e) }))),
-    [events]
-  );
+  const timely = pickTimelyEvent(events.map((e) => ({ ...e, status: getEventStatus(e) })));
+  const featured = events.find((event) => event.featured && event.banner) ?? timely;
 
   return (
     <section
       id="events"
       aria-labelledby="events-heading"
-      className="relative px-[var(--gutter)] py-[clamp(96px,14vw,200px)]"
+      className="relative px-[var(--gutter)] py-[clamp(56px,7vw,112px)]"
     >
       {/* ── Header ─────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-y-10 md:grid-cols-12 md:gap-x-10">
@@ -347,85 +376,35 @@ export function EventsSection() {
         </div>
         <div className="flex flex-col justify-end md:col-span-4" data-reveal-group>
           <p data-reveal className="t-body max-w-[34rem] text-graphite">
-            Bootcamps, speaker sessions and competitions that carry the BS curriculum out of the
-            lecture and onto the trading floor — built by students, for students.
+            Explore our bootcamp materials, revisit guest sessions and find out what’s coming up.
           </p>
         </div>
       </div>
 
       {/* ── Featured edition ───────────────────────────────────── */}
-      <div className="mt-[clamp(56px,8vw,120px)]">
-        <div data-reveal="rule" className="h-px w-full bg-line" />
+      <div className="mt-[clamp(36px,5vw,72px)]">
         {featured ? (
-          <article className="grid grid-cols-1 gap-10 pt-8 md:grid-cols-12 md:gap-x-10 md:pt-10">
-            <div className="md:col-span-7">
-              {featured.banner ? (
-                <EventImageFrame
-                  banner={featured.banner}
-                  href={featured.registrationUrl ?? featured.links[0]?.url}
-                  className="aspect-[16/9]"
-                  sizes="(min-width: 768px) 58vw, 100vw"
-                />
-              ) : (
-                <div className="tex-ledger flex aspect-[16/9] items-center justify-center rounded-[2px] border border-line text-green">
-                  <FormatGlyph kind={featured.kind} className="w-[34%]" />
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col md:col-span-5" data-reveal-group>
-              <div data-reveal>
-                <StatusMark status={featured.status} />
+          <>
+            <FeaturedEvent event={featured} home />
+            {timely && timely.slug !== featured.slug && (
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-5">
+                <span className="text-sm text-graphite">
+                  {timely.status === 'past' ? 'Latest event' : timely.status === 'live' ? 'Live now' : 'Up next'}
+                  {timely.startDate && ' · ' + formatDateRange(timely.startDate, timely.endDate)}
+                </span>
+                <TextCta to={'/events/' + timely.slug} className="text-green">{timely.title}</TextCta>
               </div>
-
-              <h3 data-reveal className="t-display mt-8 text-[clamp(34px,4vw,64px)] text-ink">
-                {featured.title}
-              </h3>
-
-              <dl data-reveal className="mt-8 grid grid-cols-3 border-t border-line">
-                {[
-                  ['Dates', formatDateRange(featured.startDate, featured.endDate)],
-                  ['Mode', MODE_LABEL[featured.mode]],
-                  ['Format', KIND_LABEL[featured.kind]],
-                ].map(([k, v], i) => (
-                  <div key={k} className={`pt-4 pr-3 ${i > 0 ? 'border-l border-line pl-3 sm:pl-4' : ''}`}>
-                    <dt className="t-label text-mute">{k}</dt>
-                    <dd className="mt-2 text-[13.5px] leading-snug text-ink">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <p data-reveal className="t-body mt-8 max-w-[34rem] text-graphite">
-                {featured.summary}
-              </p>
-
-              {(featured.registrationUrl || featured.links.length > 0) && (
-                <div data-reveal className="mt-auto flex flex-wrap gap-x-8 gap-y-4 pt-10">
-                  {featured.registrationUrl && (
-                    <TextCta to={featured.registrationUrl} external className="text-green">
-                      Register<span className="sr-only"> (opens in new tab)</span>
-                    </TextCta>
-                  )}
-                  {featured.links.map((link) => (
-                    <TextCta key={link.url} to={link.url} external>
-                      {link.label}
-                      <span className="sr-only"> (opens in new tab)</span>
-                    </TextCta>
-                  ))}
-                </div>
-              )}
-            </div>
-          </article>
+            )}
+          </>
         ) : (
           <div className="grid grid-cols-1 items-center gap-8 pt-10 md:grid-cols-12" data-reveal-group>
             <FormatGlyph kind="bootcamp" className="w-24 text-green md:col-span-2" />
             <div className="md:col-span-7">
               <p data-reveal className="t-display text-[clamp(28px,3.2vw,48px)] text-ink">
-                The next season is <em>being planned</em>.
+                No events scheduled yet.
               </p>
               <p data-reveal className="t-body mt-4 max-w-[34rem] text-graphite">
-                New sessions are announced to members first. Check the events page for the
-                full archive.
+                Visit the archive for past events and recordings.
               </p>
             </div>
           </div>
@@ -433,7 +412,7 @@ export function EventsSection() {
       </div>
 
       {/* ── Formats index ──────────────────────────────────────── */}
-      <div className="mt-[clamp(88px,12vw,180px)]">
+      <div className="mt-[clamp(44px,6vw,86px)]">
         <div className="flex items-end justify-between gap-6">
           <h3 className="font-display text-[clamp(22px,2vw,28px)] font-light italic text-ink">
             What we run

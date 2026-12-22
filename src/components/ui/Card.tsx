@@ -12,10 +12,10 @@ export interface CardProps extends HTMLAttributes<HTMLElement> {
 
 /* Hairline ledger panels — square-ish (4px), no heavy shadows. */
 const toneClasses: Record<CardTone, string> = {
-  paper: 'bg-white border border-line text-ink',
+  paper: 'bg-paper border border-line text-ink',
   recessed: 'bg-paper-2 border border-line text-ink',
-  float: 'bg-white border border-line text-ink shadow-[0_24px_48px_-32px_rgba(10,12,11,0.28)]',
-  ink: 'bg-ink border border-line-dark text-white',
+  float: 'bg-paper border border-line text-ink shadow-[0_24px_48px_-32px_rgba(10,12,11,0.28)]',
+  ink: 'bg-ink border border-line-dark text-paper',
 };
 
 export function Card({
