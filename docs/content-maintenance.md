@@ -5,7 +5,7 @@ Use Node 24 and npm. Run `npm ci` and `npm run dev`. The public pages work witho
 ## Events
 
 1. In [events.ts](../src/content/events.ts), copy a similar entry. Give it a unique permanent `id` and lowercase, hyphenated `slug`. The route is `/events/<slug>`. Keep both identifiers when correcting an entry.
-2. Use `eventsData` for scheduled events with verified dates and mode. Use `recordedEvents` for historical recordings and recaps. When a completed event's date is unknown, set `archived: true` and omit dates. Store announcements without evidence of completion in [event-review.json](event-review.json) for follow-up. Verify the actual event date separately from the post date.
+2. Use `eventsData` for scheduled events with verified dates and mode. Use `recordedEvents` for past sessions supported by a recording, recap or confirmation from the organisers. Keep any original announcement linked. When a completed event's date is unknown, set `archived: true` and omit dates. Store announcements without evidence of completion in [event-review.json](event-review.json) for follow-up. Verify the actual event date separately from the post date.
 3. Enter dates as `YYYY-MM-DD`, times as `HH:mm` in India and deadlines as full ISO timestamps with an offset. Set `endDate` for multi-day programmes. Calendar links use both start and end times, or all-day dates when neither time is given. Keep `registrationUrl` and `registrationCloses` separate from permanent `links` so closed registration cannot appear in recaps.
 4. Add official source, recording and resource URLs to `links`. Use one entry with a `schedule` for a series. Optional fields include `speakers`, `venue`, `highlights` and `featured`. Only add `collaborators` for documented joint events. Past collaborations appear on the homepage. The homepage prioritises live events, then featured or nearest upcoming sessions, then the latest completed event with a date.
 5. Open the archive and the new route. Check the date, year and kind filters, counts, external links and mobile layout. Never submit a registration during testing.
@@ -19,15 +19,21 @@ Add permission-cleared quotes under `testimonials` on the event, with `quote`, a
 ## Society information
 
 - [stats.ts](../src/content/stats.ts) holds the displayed numbers, suffixes, labels and their source. Confirm all four with the society before setting `verified` to true. This flag records editorial status. The figures are visible during review.
-- [site.ts](../src/config/site.ts) holds the official form, programme site, inboxes and Instagram account. Check a new `membershipUrl` while signed out. Keep registration on Google Forms and update the expected destination in the home test. There is no local registration store or submission endpoint.
+- [site.ts](../src/config/site.ts) holds the official form, programme site, inboxes, Instagram and LinkedIn. Change both `membershipUrl` and `membershipEmbedUrl` when switching forms. Use the iframe source provided by Google Forms and check both URLs while signed out. Update the expected URLs in the home and join tests. The embedded form loads on request, up to 640 px wide and 1,200 px tall. Keep the direct link available for sign-in. Both local header policies allow frames from `https://docs.google.com/forms/` only in addition to the site itself. There is no local registration store or submission endpoint.
 - [domains.ts](../src/content/domains.ts) lists six study areas. Confirm any organisational change with the society first. Each area links to a slug in [learningPaths.ts](../src/content/learningPaths.ts).
 - [resources.ts](../src/content/resources.ts) holds provider, URL, description, level, access, topics and optional artwork. Verify the destination and price. Reference each resource's stable ID in the suggested reading order under `steps`. Check `/resources?path=markets` as an example.
 
 ## Market Pulse and articles
 
-[newsletter.ts](../src/config/newsletter.ts) holds Substack URLs. The existing hosting policy blocks external frames, so the subscription link opens Substack. The npm predev and prebuild hooks run [refresh-newsletter.mjs](../scripts/refresh-newsletter.mjs). The script accepts canonical publication links and plain-text previews, caches successful results for six hours in `.cache/market-pulse.json` and retains prior data if refresh fails. Visitors see the last built version. Rebuild to publish later posts.
+[newsletter.ts](../src/config/newsletter.ts) holds Substack URLs. The frame policy excludes Substack, so the subscription link opens Substack directly. The npm predev and prebuild hooks run [refresh-newsletter.mjs](../scripts/refresh-newsletter.mjs). The script accepts canonical publication links and plain-text previews, caches successful results for six hours in `.cache/market-pulse.json` and retains prior data if refresh fails. Visitors see the last built version. Rebuild to publish later posts.
 
-[articles.ts](../src/content/articles.ts) merges the feed with curated previews by slug. Keep curated descriptions brief and update topical tags there. Add original writing or research to `societyArticles` with a canonical URL, slug, title, summary, publication date, platform, tags and optional author or thumbnail. Only Substack posts appear in the homepage newsletter.
+[articles.ts](../src/content/articles.ts) merges the feed with curated previews by slug. Keep curated descriptions brief and update topical tags there. Add original writing or research to `societyArticles` with a canonical URL, slug, title, summary, publication date, platform, tags and optional author or thumbnail. The navigation label Market Pulse points to `/articles`, the one archive for newsletter editions and articles. The homepage introduction at `#newsletter` links there without repeating the article list.
+
+## Appearance and motion
+
+The header button switches between light and dark. [theme.js](../public/theme.js) reads the system preference before the first paint and remembers an explicit choice under `amartya-theme` in local storage. Clear that entry to follow the system again. Use the paper, ink and green colour variables in [theme.css](../src/styles/theme.css) for new sections. Check the controls in both themes.
+
+The [opening animation](../src/components/fx/Preloader.tsx) runs once per session on the homepage. Use a fresh tab to review it. Direct section links and reduced motion skip the animation.
 
 ## Build and verify
 
