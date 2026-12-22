@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/refresh-newsletter.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/refresh-newsletter.mjs",
     "build": "tsc -b && vite build && node scripts/generate-sitemap.mjs",
     "typecheck": "tsc -b",
     "lint": "eslint .",
