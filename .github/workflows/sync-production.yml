@@ -1,0 +1,286 @@
+name: Sync Production Repository
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    if: github.repository == 'amartya-iitmbs/Amartya-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      snapshot: ${{ steps.export.outputs.snapshot }}
+      current: ${{ steps.head.outputs.current }}
+    steps:
+      - &source
+        if: env.SUPERSEDED != 'true'
+        name: Check out the triggering commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: source
+          persist-credentials: false
+
+      # Export the same tracked blobs twice. No build artifacts or scripts from
+      # the validation runner are trusted by the job with production access.
+      - &export
+        if: env.SUPERSEDED != 'true'
+        name: Prepare the Vercel source snapshot
+        id: export
+        shell: python
+        run: |
+          import hashlib, json, os, re, subprocess
+          from pathlib import Path
+
+          def git(*args):
+              return subprocess.check_output(["git", "-C", "source", *args])
+
+          if git("rev-parse", "HEAD").decode().strip() != os.environ["GITHUB_SHA"]:
+              raise SystemExit("Source checkout does not match the requested commit.")
+
+          # Review this list when adding a new build input or public file type.
+          required = set("""
+              index.html package.json package-lock.json vite.config.ts vercel.json
+              tsconfig.json tsconfig.app.json tsconfig.node.json src/main.tsx src/App.tsx src/vite-env.d.ts
+              api/admin.ts api/catalog.ts public/theme.js public/robots.txt public/sitemap.xml
+              public/fonts/OFL.txt public/_headers public/_redirects
+              scripts/refresh-newsletter.mjs scripts/generate-sitemap.mjs scripts/check-budgets.mjs
+          """.split())
+          assets = set(".woff .woff2 .png .jpg .jpeg .gif .webp .avif .svg .ico .mp4 .webm .webmanifest".split())
+          allowed = {"src": assets | {".ts", ".tsx", ".css"}, "api": {".ts"}, "public": assets}
+          blocked = set("node_modules dist build out coverage test tests __tests__ docs logs tmp temp backups".split())
+          sensitive = re.compile(
+              r"(^|[._-])(env|secrets?|creds?|credentials?|keys?|private[-_]?key|passwords?|tokens?|"
+              r"service[-_]?account|id_rsa|id_ed25519|test|spec|local|tmp|temp|temporary|bak|backup|log)([._-]|$)", re.I
+          )
+          private_data = re.compile(
+              rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|github_pat_[A-Za-z0-9_]{30,}|"
+              rb"gh[pousr]_[A-Za-z0-9]{30,}|sb_secret_[A-Za-z0-9_-]{20,}"
+          )
+
+          release = Path("release")
+          release.mkdir()
+          manifest = {}
+          for entry in git("ls-tree", "-rz", "HEAD").split(b"\0"):
+              if not entry:
+                  continue
+              metadata, raw = entry.split(b"\t", 1)
+              mode, kind, oid = metadata.split()
+              name = raw.decode()
+              path = Path(name)
+              if name not in required and path.suffix.lower() not in allowed.get(path.parts[0], set()):
+                  continue
+              if name not in required and any(p.startswith(".") or p.lower() in blocked or sensitive.search(p) for p in path.parts):
+                  continue
+              if mode not in (b"100644", b"100755") or kind != b"blob":
+                  raise SystemExit("Links and submodules cannot be deployed.")
+              data = git("cat-file", "blob", oid.decode())
+              if private_data.search(data):
+                  raise SystemExit("Possible private key or access token in the release. Review the source.")
+              target = release / path
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(data)
+              target.chmod(int(mode, 8) & 0o777)
+              manifest[name] = hashlib.sha256(data).hexdigest()
+
+          missing = {name for name in required if name not in manifest or not (release / name).stat().st_size}
+          if missing or len(manifest) < 60:
+              raise SystemExit(f"Incomplete website snapshot. Missing inputs: {sorted(missing)}")
+          digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("snapshot=" + digest.hexdigest(), file=out)
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Validate the development tree
+        working-directory: source
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+
+      - name: Build from just the files Vercel will receive
+        working-directory: release
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_LAUNCH_ROUTES: ${{ vars.VITE_LAUNCH_ROUTES }}
+        run: |
+          npm ci
+          npm run build
+          npm run check-budgets
+
+      # A late validation must not displace a newer run in the sync queue.
+      - &head
+        name: Check the current source main branch
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          [[ "$tip" =~ ^[a-f0-9]{40}$ ]] || { echo "::error::Invalid source branch response"; exit 1; }
+          if [[ "$tip" == "$GITHUB_SHA" ]]; then
+            echo 'current=yes' >> "$GITHUB_OUTPUT"
+          else
+            echo 'SUPERSEDED=true' >> "$GITHUB_ENV"
+          fi
+
+      - name: Report validation
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          CURRENT: ${{ steps.head.outputs.current }}
+        run: |
+          echo "Validation of $GITHUB_SHA — $RESULT" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$RESULT" != success ]]; then
+            echo "Sync skipped. No destination changes." >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$CURRENT" != yes ]]; then
+            echo "Sync skipped. A newer commit is on main." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  sync:
+    needs: validate
+    if: github.repository == 'amartya-iitmbs/Amartya-web' && github.ref == 'refs/heads/main' && needs.validate.result == 'success' && needs.validate.outputs.current == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: amartya-production-main
+      cancel-in-progress: false
+    env:
+      DESTINATION: financesociety-droid/amartya-production
+    steps:
+      - *head
+      - *source
+      - *export
+
+      - name: Verify private destination and release author
+        if: steps.head.outputs.current == 'yes'
+        id: identity
+        env:
+          GH_TOKEN: ${{ secrets.PRODUCTION_SYNC_TOKEN }}
+        run: |
+          : "${GH_TOKEN:?Set the PRODUCTION_SYNC_TOKEN Actions secret}"
+          user=$(gh api user --jq '[.login, .id] | @tsv')
+          read -r login uid <<< "$user"
+          repo=$(gh api "repos/$DESTINATION" --jq 'select(.private and .default_branch == "main" and .owner.type == "User" and (.archived | not)) | [.full_name, .owner.id] | @tsv')
+          # Pin the verified owner ID too, in case the username is reassigned.
+          [[ "$login/amartya-production" == "$DESTINATION" && "$uid" == 260720361 && "$repo" == "$DESTINATION"$'\t'"$uid" ]] || {
+            echo "::error::Expected a private main repository owned by the signed-in Finance Society account."
+            exit 1
+          }
+          echo "author=$login" >> "$GITHUB_OUTPUT"
+          echo "email=$uid+$login@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+
+      - name: Check out production history
+        if: steps.head.outputs.current == 'yes'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.DESTINATION }}
+          ref: main
+          path: destination
+          token: ${{ secrets.PRODUCTION_SYNC_TOKEN }}
+          persist-credentials: false
+
+      - name: Mirror only the validated snapshot
+        id: mirror
+        if: steps.head.outputs.current == 'yes'
+        env:
+          VALIDATED: ${{ needs.validate.outputs.snapshot }}
+          AUTHOR: ${{ steps.identity.outputs.author }}
+          EMAIL: ${{ steps.identity.outputs.email }}
+        run: |
+          # Rehash the actual files immediately before any deletion. No extra files, links or partial trees.
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+
+          root = Path("release")
+          manifest = {}
+          for path in root.rglob("*"):
+              if path.is_symlink():
+                  raise SystemExit("Unexpected link in release directory.")
+              if path.is_file():
+                  manifest[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+          digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+          if not manifest or digest != os.environ["VALIDATED"]:
+              raise SystemExit("Release contents do not match the validated snapshot.")
+          PY
+          [[ -d destination/.git && ! -L destination && ! -L release ]] || { echo "::error::Invalid checkout"; exit 1; }
+          [[ "$(git -C destination rev-parse --show-toplevel)" == "$GITHUB_WORKSPACE/destination" ]] || exit 1
+          remote=$(git -C destination remote get-url --push origin)
+          [[ "${remote%.git}" == "https://github.com/$DESTINATION" ]] || { echo "::error::Unexpected push target"; exit 1; }
+          dirty=$(git -C destination status --porcelain)
+          [[ -z "$dirty" ]] || { echo "::error::Dirty destination checkout"; exit 1; }
+
+          # Preserve destination metadata and README. Stop large removals before touching files.
+          options=(-a --checksum --delete --exclude=/.git --exclude=/.github --exclude=/README.md)
+          removals=$(rsync "${options[@]}" --dry-run --itemize-changes release/ destination/ |
+            awk '$1 == "*deleting" {count++} END {print count+0}')
+          if (( removals > 25 )); then
+            echo "::error::Refusing $removals deletions. Review the snapshot and deletion limit."
+            exit 1
+          fi
+          rsync "${options[@]}" --max-delete=25 release/ destination/
+          cd destination
+          git add -A -- . ':(exclude).github' ':(exclude)README.md'
+          changes=$(git diff --cached --shortstat)
+          echo "changes=$changes" >> "$GITHUB_OUTPUT"
+          if git diff --cached --quiet; then
+            echo 'status=Unchanged' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git -c user.name="$AUTHOR" -c user.email="$EMAIL" commit --quiet \
+            -m "deploy: sync production from ${GITHUB_SHA:0:12}" -m "Source-Commit: $GITHUB_SHA"
+          commit=$(git rev-parse HEAD)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Publish only if this commit still heads main
+        if: steps.mirror.outputs.commit != ''
+        id: publish
+        working-directory: destination
+        env:
+          SOURCE_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.PRODUCTION_SYNC_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          tip=$(GH_TOKEN="$SOURCE_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          [[ "$tip" =~ ^[a-f0-9]{40}$ ]] || { echo "::error::Invalid source branch response"; exit 1; }
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then exit 0; fi
+          # No token in the URL or stored Git config. A concurrent remote change rejects the push.
+          git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
+            push --quiet origin HEAD:refs/heads/main
+          echo 'status=Published' >> "$GITHUB_OUTPUT"
+
+      - name: Report synchronization
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          STATUS: ${{ steps.publish.outputs.status || steps.mirror.outputs.status || 'Superseded' }}
+          COMMIT: ${{ steps.mirror.outputs.commit }}
+          CHANGES: ${{ steps.mirror.outputs.changes }}
+        run: |
+          if [[ "$RESULT" != success ]]; then STATUS="$RESULT"; fi
+          {
+            echo '## Production repository'
+            echo "- Source commit: $GITHUB_SHA"
+            echo "- Sync status: $STATUS"
+            echo "- Changes: ${CHANGES:-None}"
+            if [[ "$STATUS" == Published ]]; then
+              echo "- Destination commit: $COMMIT"
+            elif [[ -n "$COMMIT" ]]; then
+              echo "- Prepared commit (publication unconfirmed): $COMMIT"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
