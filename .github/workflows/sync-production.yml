@@ -184,8 +184,30 @@ jobs:
           echo "author=$login" >> "$GITHUB_OUTPUT"
           echo "email=$uid+$login@users.noreply.github.com" >> "$GITHUB_OUTPUT"
 
-      - name: Check out production history
+      # A new private repo can have main as its default without a first commit.
+      # Only a successful, empty ref listing permits creating an independent root.
+      - name: Check for an uninitialized production repository
         if: steps.head.outputs.current == 'yes'
+        id: history
+        env:
+          GH_TOKEN: ${{ secrets.PRODUCTION_SYNC_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          url="https://github.com/$DESTINATION"
+          if git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
+            ls-remote --exit-code --refs "$url" > /dev/null; then
+            echo 'empty=no' >> "$GITHUB_OUTPUT"
+          elif [[ $? == 2 ]]; then
+            git init --quiet --initial-branch=main destination
+            git -C destination remote add origin "$url"
+            echo 'empty=yes' >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not read the production references."
+            exit 1
+          fi
+
+      - name: Check out production history
+        if: steps.history.outputs.empty == 'no'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.DESTINATION }}
@@ -253,12 +275,18 @@ jobs:
         working-directory: destination
         env:
           SOURCE_TOKEN: ${{ github.token }}
+          EMPTY: ${{ steps.history.outputs.empty }}
           GH_TOKEN: ${{ secrets.PRODUCTION_SYNC_TOKEN }}
           GIT_TERMINAL_PROMPT: '0'
         run: |
           tip=$(GH_TOKEN="$SOURCE_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           [[ "$tip" =~ ^[a-f0-9]{40}$ ]] || { echo "::error::Invalid source branch response"; exit 1; }
           if [[ "$tip" != "$GITHUB_SHA" ]]; then exit 0; fi
+          if [[ "$EMPTY" == yes ]]; then
+            refs=$(git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
+              ls-remote --refs origin)
+            [[ -z "$refs" ]] || { echo "::error::Production was initialized during the sync."; exit 1; }
+          fi
           # No token in the URL or stored Git config. A concurrent remote change rejects the push.
           git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
             push --quiet origin HEAD:refs/heads/main
